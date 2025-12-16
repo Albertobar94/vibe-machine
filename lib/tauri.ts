@@ -1,0 +1,92 @@
+import { invoke } from "@tauri-apps/api/tauri";
+import { open } from "@tauri-apps/api/dialog";
+
+export interface TrackMetadata {
+  filepath: string;
+  artist?: string;
+  title?: string;
+  album?: string;
+  genre?: string;
+  key?: string;
+  bpm?: string;
+  duration: number;
+  fileSize: number;
+  fileType: string;
+  hasArtwork: boolean;
+}
+
+export interface ScanResult {
+  tracks: string[];
+  ignored: number;
+  alreadyLiked: number;
+}
+
+export interface SessionStats {
+  total: number;
+  liked: number;
+  likedWithArtwork: number;
+  likedWithoutArtwork: number;
+  likedInPlace: number;
+  likedInPlaceNoArt: number;
+  disliked: number;
+  skipped: number;
+}
+
+// Scan folder for audio files
+export async function scanFolder(path: string, shuffle: boolean = false): Promise<ScanResult> {
+  return invoke("scan_folder", { path, shuffle });
+}
+
+// Get track metadata
+export async function getTrackMetadata(path: string): Promise<TrackMetadata> {
+  return invoke("get_track_metadata", { path });
+}
+
+// Get artwork as base64
+export async function getArtwork(path: string): Promise<string | null> {
+  return invoke("get_artwork", { path });
+}
+
+// Move file to destination
+export async function moveFile(
+  sourcePath: string,
+  destinationPath: string,
+  removeArtwork: boolean = false
+): Promise<boolean> {
+  return invoke("move_file", { sourcePath, destinationPath, removeArtwork });
+}
+
+// Move file to trash
+export async function moveToTrash(sourcePath: string, trashPath: string): Promise<boolean> {
+  return invoke("move_to_trash", { sourcePath, trashPath });
+}
+
+// Mark track as liked in history
+export async function markLiked(path: string, action: string): Promise<void> {
+  return invoke("mark_liked", { path, action });
+}
+
+// Check if track is already liked
+export async function isLiked(path: string): Promise<boolean> {
+  return invoke("is_liked", { path });
+}
+
+// Select folder with native dialog (using frontend API)
+export async function selectFolder(title: string): Promise<string | null> {
+  const selected = await open({
+    directory: true,
+    multiple: false,
+    title: title,
+  });
+
+  if (Array.isArray(selected)) {
+    return selected[0] || null;
+  }
+
+  return selected;
+}
+
+// Remove artwork from file
+export async function removeArtwork(path: string): Promise<boolean> {
+  return invoke("remove_artwork", { path });
+}

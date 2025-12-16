@@ -1,0 +1,227 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  /* Default theme (Rave) */
+  --theme-bg: #000000;
+  --theme-bg-card: rgba(0, 0, 0, 0.7);
+  --theme-bg-card-rgb: 0, 0, 0;
+  --theme-bg-overlay: rgba(0, 0, 0, 0.85);
+  --theme-primary: #a3e635;
+  --theme-primary-rgb: 163, 230, 53;
+  --theme-secondary: #71717a;
+  --theme-secondary-rgb: 113, 113, 122;
+  --theme-success: #a3e635;
+  --theme-success-rgb: 163, 230, 53;
+  --theme-danger: #ef4444;
+  --theme-danger-rgb: 239, 68, 68;
+  --theme-text: #ffffff;
+  --theme-text-secondary: #a3e635;
+  --theme-text-muted: #71717a;
+  --theme-border: #27272a;
+  --theme-border-light: rgba(63, 63, 70, 0.5);
+}
+
+* {
+  box-sizing: border-box;
+  padding: 0;
+  margin: 0;
+}
+
+html,
+body {
+  max-width: 100vw;
+  overflow-x: hidden;
+  background: var(--theme-bg);
+  color: var(--theme-text);
+}
+
+body {
+  min-height: 100vh;
+}
+
+/* Theme color utilities */
+.text-theme {
+  color: var(--theme-text);
+}
+
+.text-theme-secondary {
+  color: var(--theme-text-secondary);
+}
+
+.text-theme-muted {
+  color: var(--theme-text-muted);
+}
+
+.bg-theme {
+  background-color: var(--theme-bg);
+}
+
+.bg-theme-card {
+  background-color: var(--theme-bg-card);
+}
+
+.bg-theme-overlay {
+  background-color: var(--theme-bg-overlay);
+}
+
+.bg-theme-primary {
+  background-color: var(--theme-primary);
+}
+
+.bg-theme-secondary {
+  background-color: var(--theme-secondary);
+}
+
+.bg-theme-success {
+  background-color: var(--theme-success);
+}
+
+.bg-theme-danger {
+  background-color: var(--theme-danger);
+}
+
+.border-theme {
+  border-color: var(--theme-border);
+}
+
+.border-theme-light {
+  border-color: var(--theme-border-light);
+}
+
+/* Primary gradient */
+.bg-gradient-theme-primary {
+  background: linear-gradient(to bottom right, var(--theme-primary), color-mix(in srgb, var(--theme-primary) 70%, black));
+}
+
+/* Success gradient */
+.bg-gradient-theme-success {
+  background: linear-gradient(to bottom right, var(--theme-success), color-mix(in srgb, var(--theme-success) 70%, black));
+}
+
+/* Danger gradient */
+.bg-gradient-theme-danger {
+  background: linear-gradient(to bottom right, var(--theme-danger), color-mix(in srgb, var(--theme-danger) 70%, black));
+}
+
+/* Glow effects */
+.shadow-theme-primary {
+  box-shadow: 0 10px 15px -3px rgba(var(--theme-primary-rgb), 0.3);
+}
+
+.shadow-theme-success {
+  box-shadow: 0 10px 15px -3px rgba(var(--theme-success-rgb), 0.4);
+}
+
+.shadow-theme-danger {
+  box-shadow: 0 10px 15px -3px rgba(var(--theme-danger-rgb), 0.3);
+}
+
+/* Ring effects */
+.ring-theme-primary {
+  --tw-ring-color: rgba(var(--theme-primary-rgb), 0.5);
+}
+
+/* Scrollbar */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--theme-border);
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--theme-text-muted);
+}
+
+/* Focus states for accessibility */
+*:focus-visible {
+  outline: 2px solid var(--theme-primary);
+  outline-offset: 2px;
+}
+
+/* Button reset for accessibility */
+button:focus-visible {
+  outline: 2px solid var(--theme-primary);
+  outline-offset: 2px;
+}
+
+/* Skip link for accessibility */
+.skip-link {
+  position: absolute;
+  top: -40px;
+  left: 0;
+  background: var(--theme-primary);
+  color: black;
+  padding: 8px;
+  z-index: 100;
+  transition: top 0.3s;
+}
+
+.skip-link:focus {
+  top: 0;
+}
+
+@layer base {
+  :root {
+    --background: 0 0% 100%;
+    --foreground: 0 0% 3.9%;
+    --card: 0 0% 100%;
+    --card-foreground: 0 0% 3.9%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 0 0% 3.9%;
+    --primary: 0 0% 9%;
+    --primary-foreground: 0 0% 98%;
+    --secondary: 0 0% 96.1%;
+    --secondary-foreground: 0 0% 9%;
+    --muted: 0 0% 96.1%;
+    --muted-foreground: 0 0% 45.1%;
+    --accent: 0 0% 96.1%;
+    --accent-foreground: 0 0% 9%;
+    --destructive: 0 84.2% 60.2%;
+    --destructive-foreground: 0 0% 98%;
+    --border: 0 0% 89.8%;
+    --input: 0 0% 89.8%;
+    --ring: 0 0% 3.9%;
+    --radius: 0.5rem;
+  }
+
+  .dark {
+    --background: 0 0% 3.9%;
+    --foreground: 0 0% 98%;
+    --card: 0 0% 3.9%;
+    --card-foreground: 0 0% 98%;
+    --popover: 0 0% 3.9%;
+    --popover-foreground: 0 0% 98%;
+    --primary: 0 0% 98%;
+    --primary-foreground: 0 0% 9%;
+    --secondary: 0 0% 14.9%;
+    --secondary-foreground: 0 0% 98%;
+    --muted: 0 0% 14.9%;
+    --muted-foreground: 0 0% 63.9%;
+    --accent: 0 0% 14.9%;
+    --accent-foreground: 0 0% 98%;
+    --destructive: 0 62.8% 30.6%;
+    --destructive-foreground: 0 0% 98%;
+    --border: 0 0% 14.9%;
+    --input: 0 0% 14.9%;
+    --ring: 0 0% 83.1%;
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+  body {
+    @apply bg-background text-foreground;
+  }
+}

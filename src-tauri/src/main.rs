@@ -1,0 +1,30 @@
+// Prevents additional console window on Windows in release
+#![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
+
+mod audio;
+mod history;
+mod file_ops;
+
+use audio::{get_track_metadata, get_artwork};
+use history::{mark_liked, is_liked, init_history};
+use file_ops::{scan_folder, move_file, move_to_trash, remove_artwork};
+
+fn main() {
+    // Initialize history on startup
+    init_history();
+
+    tauri::Builder::default()
+        .invoke_handler(tauri::generate_handler![
+            scan_folder,
+            get_track_metadata,
+            get_artwork,
+            move_file,
+            move_to_trash,
+            mark_liked,
+            is_liked,
+            remove_artwork,
+        ])
+        .run(tauri::generate_context!())
+        .expect("error while running tauri application");
+}
+
