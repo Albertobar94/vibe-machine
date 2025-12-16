@@ -134,9 +134,6 @@ pub fn get_history(folder: Option<String>) -> Result<Vec<HistoryEntry>, String> 
     if let Ok(history) = HISTORY.lock() {
         let mut entries: Vec<HistoryEntry> = history.values()
             .filter(|entry| {
-                // Check if file still exists and update status
-                let exists = Path::new(&entry.path).exists();
-                
                 // Filter by folder if specified
                 if let Some(ref folder_path) = folder {
                     entry.folder.starts_with(folder_path)

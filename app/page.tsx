@@ -34,6 +34,10 @@ export default function Home() {
     setAppState("summary");
   };
 
+  const handleBack = () => {
+    setAppState("setup");
+  };
+
   const handleRestart = () => {
     setAppState("setup");
     setSessionStats({ total: 0, liked: 0, disliked: 0, skipped: 0 });
@@ -41,8 +45,8 @@ export default function Home() {
 
   return (
     <div
-      className="min-h-screen flex flex-col"
-      style={{ backgroundColor: "var(--theme-bg)", minWidth: "480px" }}
+      className="fixed inset-0 flex flex-col overflow-hidden"
+      style={{ backgroundColor: "var(--theme-bg)" }}
     >
       {/* Skip to main content link for accessibility */}
       <a href="#main-content" className="skip-link">
@@ -51,7 +55,7 @@ export default function Home() {
 
       {/* Fixed Header with Logo and Buttons */}
       <header
-        className="sticky top-0 z-40 flex items-center justify-between px-4 py-3 border-b"
+        className="flex-shrink-0 flex items-center justify-between px-4 py-3 border-b"
         style={{
           backgroundColor: "var(--theme-bg)",
           borderColor: "var(--theme-border)",
@@ -79,10 +83,12 @@ export default function Home() {
           <button
             onClick={() => setHistoryOpen(true)}
             className="flex items-center gap-2 px-3 py-2 rounded-lg border transition-all hover:bg-white/5 focus:outline-none focus:ring-2"
-            style={{
-              borderColor: "var(--theme-border)",
-              "--tw-ring-color": "rgba(var(--theme-primary-rgb), 0.5)",
-            } as React.CSSProperties}
+            style={
+              {
+                borderColor: "var(--theme-border)",
+                "--tw-ring-color": "rgba(var(--theme-primary-rgb), 0.5)",
+              } as React.CSSProperties
+            }
             title="View History"
             aria-label="View track history"
           >
@@ -94,10 +100,12 @@ export default function Home() {
           <button
             onClick={() => setSettingsOpen(true)}
             className="flex items-center gap-2 px-3 py-2 rounded-lg border transition-all hover:bg-white/5 focus:outline-none focus:ring-2"
-            style={{
-              borderColor: "var(--theme-border)",
-              "--tw-ring-color": "rgba(var(--theme-primary-rgb), 0.5)",
-            } as React.CSSProperties}
+            style={
+              {
+                borderColor: "var(--theme-border)",
+                "--tw-ring-color": "rgba(var(--theme-primary-rgb), 0.5)",
+              } as React.CSSProperties
+            }
             title="Settings"
             aria-label="Open settings"
           >
@@ -116,7 +124,7 @@ export default function Home() {
       />
 
       {/* Main Content */}
-      <main id="main-content" className="flex-1">
+      <main id="main-content" className="flex-1 min-h-0 overflow-hidden">
         {appState === "setup" && <FolderSelector onStart={handleStart} />}
 
         {appState === "playing" && (
@@ -124,6 +132,7 @@ export default function Home() {
             sourcePath={sourcePath}
             destinationPath={destinationPath}
             onSessionEnd={handleSessionEnd}
+            onBack={handleBack}
           />
         )}
 

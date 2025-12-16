@@ -49,10 +49,10 @@
         "fullscreen": false,
         "resizable": true,
         "title": "Vibe Machine",
-        "width": 1200,
-        "height": 800,
-        "minWidth": 1000,
-        "minHeight": 700
+        "width": 1400,
+        "height": 900,
+        "minWidth": 1200,
+        "minHeight": 800
       }
     ]
   }

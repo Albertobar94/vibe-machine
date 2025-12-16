@@ -1,34 +1,16 @@
 "use client";
 
-import {
-  Heart,
-  Trash2,
-  SkipForward,
-  RotateCcw,
-  LogOut,
-  Check,
-  ImageOff,
-  Sparkles,
-} from "lucide-react";
+import { Heart, Trash2, SkipForward, RotateCcw, LogOut, FolderInput } from "lucide-react";
 import { motion } from "framer-motion";
 import { Decision } from "./player-interface";
-import { useKeyboardShortcuts } from "@/lib/keyboard";
 
 interface ControlButtonsProps {
   onDecision: (decision: Decision) => void;
   onReplay: () => void;
   hasDestination: boolean;
-  hasArtwork: boolean;
 }
 
-export function ControlButtons({
-  onDecision,
-  onReplay,
-  hasDestination,
-  hasArtwork,
-}: ControlButtonsProps) {
-  useKeyboardShortcuts(onDecision, onReplay, hasDestination, hasArtwork);
-
+export function ControlButtons({ onDecision, onReplay, hasDestination }: ControlButtonsProps) {
   return (
     <motion.div
       initial={{ y: 100, opacity: 0 }}
@@ -51,46 +33,16 @@ export function ControlButtons({
           {/* Primary Actions */}
           <div className="flex items-center justify-center gap-2 sm:gap-4 mb-4">
             <ActionButton
-              icon={<Heart className="w-6 h-6" />}
-              label="Keep"
-              shortcut="K"
-              onClick={() => onDecision("keep_in_place")}
-              variant="success"
-              size="lg"
+              icon={
+                hasDestination ? <FolderInput className="w-6 h-6" /> : <Heart className="w-6 h-6" />
+              }
+              label={hasDestination ? "Move" : "Keep"}
+              shortcut="A"
+              onClick={() => onDecision("like")}
+              variant="primary"
+              size="xl"
+              featured
             />
-
-            {hasDestination && (
-              <ActionButton
-                icon={<Sparkles className="w-6 h-6" />}
-                label={hasArtwork ? "Move+Art" : "Move"}
-                shortcut="A"
-                onClick={() => onDecision("like_with_artwork")}
-                variant="primary"
-                size="xl"
-                featured
-              />
-            )}
-
-            {hasDestination && (
-              <ActionButton
-                icon={<Check className="w-6 h-6" />}
-                label="Move"
-                shortcut="L"
-                onClick={() => onDecision("like_without_artwork")}
-                variant="secondary"
-                size="lg"
-              />
-            )}
-
-            {hasArtwork && (
-              <ActionButton
-                icon={<ImageOff className="w-5 h-5" />}
-                label="Strip Art"
-                shortcut="X"
-                onClick={() => onDecision("keep_in_place_no_art")}
-                variant="muted"
-              />
-            )}
 
             {/* Divider */}
             <div
@@ -101,7 +53,7 @@ export function ControlButtons({
 
             <ActionButton
               icon={<Trash2 className="w-6 h-6" />}
-              label="Trash"
+              label="Delete"
               shortcut="D"
               onClick={() => onDecision("dislike")}
               variant="danger"

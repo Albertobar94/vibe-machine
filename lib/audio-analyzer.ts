@@ -13,6 +13,15 @@ export interface WaveformData {
   duration: number;
   cuePoints: CuePoint[];
   sampleRate: number;
+  frequencyData?: FrequencyBand[]; // Frequency analysis for coloring
+}
+
+export interface FrequencyBand {
+  bass: number;    // 0-250 Hz
+  midLow: number;  // 250-500 Hz
+  mid: number;     // 500-2000 Hz
+  midHigh: number; // 2000-4000 Hz
+  high: number;    // 4000+ Hz
 }
 
 const CUE_COLORS: Record<CueType, string> = {
@@ -111,6 +120,9 @@ function processAudioBuffer(audioBuffer: AudioBuffer): WaveformData {
   const maxPeak = Math.max(...peaks);
   const normalizedPeaks = peaks.map(p => p / (maxPeak || 1));
   
+  // Analyze frequency content for waveform coloring
+  const frequencyData = analyzeFrequencyContent(audioBuffer, peakCount);
+  
   // Find intelligent cue points based on dance music arrangement
   const cuePoints = findDanceMusicCues(normalizedRms, transientValues, duration);
   
@@ -119,7 +131,99 @@ function processAudioBuffer(audioBuffer: AudioBuffer): WaveformData {
     duration,
     cuePoints,
     sampleRate,
+    frequencyData,
   };
+}
+
+function analyzeFrequencyContent(audioBuffer: AudioBuffer, segmentCount: number): FrequencyBand[] {
+  const channelData = audioBuffer.getChannelData(0);
+  const sampleRate = audioBuffer.sampleRate;
+  const samplesPerSegment = Math.floor(channelData.length / segmentCount);
+  const frequencyBands: FrequencyBand[] = [];
+  
+  // Use simpler approach: analyze energy in different frequency ranges
+  // by looking at sample variance in different scales
+  // This is much faster than FFT and gives good approximation
+  
+  for (let i = 0; i < segmentCount; i++) {
+    const start = i * samplesPerSegment;
+    const end = Math.min(start + samplesPerSegment, channelData.length);
+    const segmentLength = end - start;
+    
+    if (segmentLength < 100) {
+      // Too short, use neutral values
+      frequencyBands.push({
+        bass: 0.2,
+        midLow: 0.2,
+        mid: 0.2,
+        midHigh: 0.2,
+        high: 0.2,
+      });
+      continue;
+    }
+    
+    // Calculate RMS energy (represents overall loudness)
+    let rmsEnergy = 0;
+    for (let j = start; j < end; j++) {
+      rmsEnergy += channelData[j] * channelData[j];
+    }
+    rmsEnergy = Math.sqrt(rmsEnergy / segmentLength);
+    
+    // Estimate frequency content by analyzing zero-crossing rate and energy distribution
+    let zeroCrossings = 0;
+    let highFreqEnergy = 0;
+    let lowFreqEnergy = 0;
+    
+    for (let j = start + 1; j < end; j++) {
+      // Count zero crossings (high frequency indicator)
+      if ((channelData[j] >= 0 && channelData[j - 1] < 0) ||
+          (channelData[j] < 0 && channelData[j - 1] >= 0)) {
+        zeroCrossings++;
+      }
+      
+      // High frequency energy (rapid changes)
+      const diff = Math.abs(channelData[j] - channelData[j - 1]);
+      highFreqEnergy += diff * diff;
+      
+      // Low frequency energy (slow changes, use every 8th sample)
+      if (j % 8 === 0 && j >= start + 8) {
+        const slowDiff = Math.abs(channelData[j] - channelData[j - 8]);
+        lowFreqEnergy += slowDiff * slowDiff;
+      }
+    }
+    
+    highFreqEnergy = Math.sqrt(highFreqEnergy / segmentLength);
+    lowFreqEnergy = Math.sqrt(lowFreqEnergy / (segmentLength / 8));
+    
+    // Zero crossing rate normalized
+    const zcr = zeroCrossings / segmentLength;
+    
+    // Estimate frequency bands based on these metrics
+    // Low ZCR + high low-freq energy = bass
+    // Medium ZCR = mids
+    // High ZCR + high high-freq energy = highs
+    
+    const zcrNorm = Math.min(1, zcr * sampleRate / 1000); // Normalize ZCR
+    
+    let bass = lowFreqEnergy * (1 - zcrNorm) * rmsEnergy;
+    let midLow = rmsEnergy * (1 - Math.abs(zcrNorm - 0.3)) * 0.5;
+    let mid = rmsEnergy * (1 - Math.abs(zcrNorm - 0.5)) * 0.8;
+    let midHigh = rmsEnergy * (1 - Math.abs(zcrNorm - 0.7)) * 0.5;
+    let high = highFreqEnergy * zcrNorm * rmsEnergy;
+    
+    // Normalize
+    const total = bass + midLow + mid + midHigh + high + 0.0001;
+    
+    frequencyBands.push({
+      bass: bass / total,
+      midLow: midLow / total,
+      mid: mid / total,
+      midHigh: midHigh / total,
+      high: high / total,
+    });
+  }
+  
+  return frequencyBands;
 }
 
 function findDanceMusicCues(
@@ -157,21 +261,19 @@ function findDanceMusicCues(
   // Detect arrangement sections
   const sections = detectSections(smoothedRms, timePerChunk, duration);
   
-  // Intro detection (first low-energy section)
-  if (sections.length > 0 && sections[0].type === "low") {
-    const introEnd = Math.min(sections[0].end, duration * 0.15);
-    if (introEnd > minStartDistance) {
+  // Intro is always at 00:00
       cuePoints.push({
-        time: minStartDistance,
+    time: 0,
         type: "intro",
         intensity: 0.3,
         label: "Intro",
         color: CUE_COLORS.intro,
       });
-    }
-  }
   
   // Find drops (transition from low to high energy with transients)
+  // Prioritize drops in typical DJ track positions
+  const dropsFound: number[] = [];
+  
   for (let i = 1; i < sections.length; i++) {
     const prevSection = sections[i - 1];
     const currentSection = sections[i];
@@ -180,7 +282,7 @@ function findDanceMusicCues(
       const dropTime = currentSection.start;
       
       // Skip if too close to start or end
-      if (dropTime < minStartDistance || dropTime > duration - minEndDistance) continue;
+      if (dropTime < 20 || dropTime > duration - minEndDistance) continue;
       
       // Check for transient peak near this transition
       const transientIndex = Math.floor(dropTime / timePerChunk);
@@ -191,15 +293,50 @@ function findDanceMusicCues(
       const hasStrongTransient = nearbyTransients.some(t => t > transientThreshold);
       
       if (hasStrongTransient) {
-        cuePoints.push({
-          time: dropTime,
-          type: "drop",
-          intensity: currentSection.avgEnergy,
-          label: "Drop",
-          color: CUE_COLORS.drop,
-        });
+        dropsFound.push(dropTime);
       }
     }
+  }
+  
+  // Ensure first drop is around 30s-60s if possible
+  const firstDropTarget = dropsFound.find(t => t >= 30 && t <= 75);
+  if (firstDropTarget) {
+    cuePoints.push({
+      time: firstDropTarget,
+          type: "drop",
+      intensity: 0.9,
+      label: "Drop 1",
+      color: CUE_COLORS.drop,
+    });
+  } else if (dropsFound.length > 0 && dropsFound[0] >= 20) {
+    cuePoints.push({
+      time: dropsFound[0],
+      type: "drop",
+      intensity: 0.9,
+      label: "Drop 1",
+      color: CUE_COLORS.drop,
+    });
+  }
+  
+  // Add remaining drops
+  let dropCount = 2;
+  for (const dropTime of dropsFound) {
+    if (dropTime === firstDropTarget || (dropsFound[0] && dropTime === dropsFound[0])) continue;
+    
+    // Ensure minimum distance from previous cues
+    const tooClose = cuePoints.some(c => Math.abs(c.time - dropTime) < 15);
+    if (tooClose) continue;
+    
+    cuePoints.push({
+      time: dropTime,
+      type: "drop",
+      intensity: 0.9,
+      label: `Drop ${dropCount}`,
+          color: CUE_COLORS.drop,
+        });
+    dropCount++;
+    
+    if (dropCount > 3) break; // Max 3 drops
   }
   
   // Find breakdowns (transition from high to low energy)
@@ -309,8 +446,8 @@ function findDanceMusicCues(
     }
   }
   
-  // Limit to 6 cues maximum for clean UI
-  return filteredCues.slice(0, 6);
+  // Limit to 8 cues maximum (Rekordbox style)
+  return filteredCues.slice(0, 8);
 }
 
 interface Section {

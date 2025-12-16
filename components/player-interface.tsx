@@ -5,7 +5,10 @@ import { motion, AnimatePresence } from "framer-motion";
 import { TrackDisplay } from "./track-display";
 import { ControlButtons } from "./control-buttons";
 import { StatsBar } from "./stats-bar";
-import { Loader2, FolderOpen, Sparkles, Trophy, Zap, AlertCircle } from "lucide-react";
+import { KeyboardLegend } from "./keyboard-legend";
+import { OperationQueueIndicator } from "./operation-queue-indicator";
+import { Loader2, FolderOpen, Trophy, AlertCircle, ArrowLeft } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import {
   scanFolder,
   getTrackMetadata,
@@ -15,6 +18,7 @@ import {
   removeArtwork,
   type TrackMetadata,
 } from "@/lib/tauri";
+import { useKeyboardShortcuts } from "@/lib/keyboard";
 
 interface PlayerInterfaceProps {
   sourcePath: string;
@@ -25,21 +29,20 @@ interface PlayerInterfaceProps {
     disliked: number;
     skipped: number;
   }) => void;
+  onBack: () => void;
 }
 
 export type Decision =
-  | "like_with_artwork"
-  | "like_without_artwork"
-  | "keep_in_place"
-  | "keep_in_place_no_art"
-  | "dislike"
-  | "skip"
-  | "quit";
+  | "like" // Move to destination (if destination exists) or keep in place
+  | "dislike" // Move to trash
+  | "skip" // Skip without processing
+  | "quit"; // End session
 
 export function PlayerInterface({
   sourcePath,
   destinationPath,
   onSessionEnd,
+  onBack,
 }: PlayerInterfaceProps) {
   const [tracks, setTracks] = useState<string[]>([]);
   const [currentIndex, setCurrentIndex] = useState(0);
@@ -53,9 +56,21 @@ export function PlayerInterface({
     disliked: 0,
     skipped: 0,
   });
-  const [streak, setStreak] = useState(0);
-  const [showXpPopup, setShowXpPopup] = useState<{ xp: number; x: number; y: number } | null>(null);
+  const [smartPlayActive, setSmartPlayActive] = useState(false);
+  const [processingOperation, setProcessingOperation] = useState(false);
+  const [operationQueue, setOperationQueue] = useState<
+    Array<{
+      id: string;
+      type: string;
+      track: string;
+      status: "pending" | "processing" | "completed" | "error";
+    }>
+  >([]);
+  const smartPlayStopRef = useRef<(() => void) | null>(null);
+  const smartPlayNextRef = useRef<(() => void) | null>(null);
+  const smartPlayPrevRef = useRef<(() => void) | null>(null);
   const audioRef = useRef<HTMLAudioElement>(null);
+  const operationIdCounter = useRef(0);
 
   // Get trash path from source
   const trashPath = `${sourcePath}/.vibe_machine_trash`;
@@ -98,14 +113,6 @@ export function PlayerInterface({
     loadTrack();
   }, [tracks, currentIndex]);
 
-  const showXp = useCallback((xp: number) => {
-    // Show XP popup at random position near center
-    const x = window.innerWidth / 2 + (Math.random() - 0.5) * 100;
-    const y = window.innerHeight / 2 + (Math.random() - 0.5) * 50;
-    setShowXpPopup({ xp, x, y });
-    setTimeout(() => setShowXpPopup(null), 1000);
-  }, []);
-
   const handleReplay = useCallback(() => {
     if (audioRef.current) {
       audioRef.current.currentTime = 0;
@@ -118,67 +125,58 @@ export function PlayerInterface({
       if (!currentMetadata) return;
 
       const currentTrack = tracks[currentIndex];
+      const opId = `op-${++operationIdCounter.current}`;
+
+      // Queue the operation for background processing
+      const queueOperation = (type: string) => {
+        setOperationQueue((prev) => [
+          ...prev,
+          { id: opId, type, track: currentTrack, status: "pending" },
+        ]);
+      };
 
       try {
-        let xpGained = 0;
-
+        // Update stats immediately for instant UI feedback
         switch (decision) {
-          case "like_with_artwork":
-            if (destinationPath) {
-              await moveFile(currentTrack, destinationPath, false);
-              await markLiked(currentTrack, "like_with_artwork");
-              setStats((prev) => ({ ...prev, liked: prev.liked + 1, total: prev.total + 1 }));
-              setStreak((prev) => prev + 1);
-              xpGained = 100;
-            }
-            break;
-          case "like_without_artwork":
-            if (destinationPath) {
-              await moveFile(currentTrack, destinationPath, true);
-              await markLiked(currentTrack, "like_without_artwork");
-              setStats((prev) => ({ ...prev, liked: prev.liked + 1, total: prev.total + 1 }));
-              setStreak((prev) => prev + 1);
-              xpGained = 100;
-            }
-            break;
-          case "keep_in_place":
-            await markLiked(currentTrack, "keep_in_place");
+          case "like":
             setStats((prev) => ({ ...prev, liked: prev.liked + 1, total: prev.total + 1 }));
-            setStreak((prev) => prev + 1);
-            xpGained = 100;
-            break;
-          case "keep_in_place_no_art":
-            await removeArtwork(currentTrack);
-            await markLiked(currentTrack, "keep_in_place_no_art");
-            setStats((prev) => ({ ...prev, liked: prev.liked + 1, total: prev.total + 1 }));
-            setStreak((prev) => prev + 1);
-            xpGained = 100;
+            if (destinationPath) {
+              // Move to destination folder
+              queueOperation("move");
+              processFileOperation(opId, async () => {
+                await moveFile(currentTrack, destinationPath, false);
+                await markLiked(currentTrack, "like_with_artwork");
+              });
+            } else {
+              // Keep in place
+              queueOperation("keep");
+              processFileOperation(opId, async () => {
+                await markLiked(currentTrack, "keep_in_place");
+              });
+            }
             break;
           case "dislike":
-            await moveToTrash(currentTrack, trashPath);
-            await markLiked(currentTrack, "dislike"); // Save dislike to history
             setStats((prev) => ({ ...prev, disliked: prev.disliked + 1, total: prev.total + 1 }));
-            setStreak(0);
-            xpGained = 50;
+            queueOperation("trash");
+            processFileOperation(opId, async () => {
+              await moveToTrash(currentTrack, trashPath);
+              await markLiked(currentTrack, "dislike");
+            });
             break;
           case "skip":
-            await markLiked(currentTrack, "skip"); // Save skip to history
             setStats((prev) => ({ ...prev, skipped: prev.skipped + 1, total: prev.total + 1 }));
-            setStreak(0);
-            xpGained = 10;
+            queueOperation("skip");
+            processFileOperation(opId, async () => {
+              await markLiked(currentTrack, "skip");
+            });
             break;
           case "quit":
             onSessionEnd(stats);
             return;
         }
 
-        // Show XP gained
-        if (xpGained > 0) {
-          showXp(xpGained);
-        }
-
-        // Brief delay for animation
-        await new Promise((resolve) => setTimeout(resolve, 250));
+        // Move to next track immediately (non-blocking)
+        await new Promise((resolve) => setTimeout(resolve, 200));
 
         if (currentIndex < tracks.length - 1) {
           setCurrentIndex((prev) => prev + 1);
@@ -189,7 +187,43 @@ export function PlayerInterface({
         console.error("Action failed:", err);
       }
     },
-    [currentMetadata, currentIndex, tracks, destinationPath, trashPath, stats, onSessionEnd, showXp]
+    [currentMetadata, currentIndex, tracks, destinationPath, trashPath, stats, onSessionEnd]
+  );
+
+  // Process file operations in background
+  const processFileOperation = useCallback(async (opId: string, operation: () => Promise<void>) => {
+    setOperationQueue((prev) =>
+      prev.map((op) => (op.id === opId ? { ...op, status: "processing" as const } : op))
+    );
+
+    try {
+      await operation();
+      setOperationQueue((prev) =>
+        prev.map((op) => (op.id === opId ? { ...op, status: "completed" as const } : op))
+      );
+
+      // Auto-remove completed operations after 3 seconds
+      setTimeout(() => {
+        setOperationQueue((prev) => prev.filter((op) => op.id !== opId));
+      }, 3000);
+    } catch (error) {
+      console.error("File operation failed:", error);
+      setOperationQueue((prev) =>
+        prev.map((op) => (op.id === opId ? { ...op, status: "error" as const } : op))
+      );
+    }
+  }, []);
+
+  // Enable keyboard shortcuts
+  useKeyboardShortcuts(
+    handleDecision,
+    handleReplay,
+    !!destinationPath,
+    audioRef,
+    () => smartPlayStopRef.current?.(),
+    smartPlayActive,
+    () => smartPlayNextRef.current?.(),
+    () => smartPlayPrevRef.current?.()
   );
 
   if (loading) {
@@ -226,9 +260,21 @@ export function PlayerInterface({
           <p className="text-theme-muted mb-4">
             You've already processed all {alreadyProcessed} tracks in this folder.
           </p>
-          <p className="text-sm text-theme-muted">
+          <p className="text-sm text-theme-muted mb-6">
             To start fresh, open History and clear the history for this folder.
           </p>
+          <Button
+            onClick={onBack}
+            variant="outline"
+            className="gap-2"
+            style={{
+              borderColor: "var(--theme-border)",
+              backgroundColor: "rgba(255,255,255,0.03)",
+            }}
+          >
+            <ArrowLeft className="w-4 h-4" />
+            Back to Folder Selection
+          </Button>
         </div>
       </div>
     );
@@ -248,85 +294,48 @@ export function PlayerInterface({
         </motion.div>
         <div className="text-center max-w-md">
           <h3 className="text-2xl font-bold text-theme mb-3">No Tracks Found</h3>
-          <p className="text-theme-muted">
+          <p className="text-theme-muted mb-4">
             The selected folder doesn't contain any supported audio files (MP3, WAV, FLAC, M4A,
             AIFF).
           </p>
           {alreadyProcessed > 0 && (
-            <p className="text-sm text-theme-muted mt-4 flex items-center justify-center gap-2">
+            <p className="text-sm text-theme-muted mb-4 flex items-center justify-center gap-2">
               <AlertCircle className="w-4 h-4" />
               {alreadyProcessed} tracks were already processed
             </p>
           )}
+          <Button
+            onClick={onBack}
+            variant="outline"
+            className="gap-2"
+            style={{
+              borderColor: "var(--theme-border)",
+              backgroundColor: "rgba(255,255,255,0.03)",
+            }}
+          >
+            <ArrowLeft className="w-4 h-4" />
+            Back to Folder Selection
+          </Button>
         </div>
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen flex flex-col">
+    <div className="h-full w-full flex flex-col overflow-hidden">
       <audio ref={audioRef} preload="auto" />
 
-      {/* XP Popup */}
-      <AnimatePresence>
-        {showXpPopup && (
-          <motion.div
-            initial={{ opacity: 0, scale: 0.5, y: 0 }}
-            animate={{ opacity: 1, scale: 1, y: -50 }}
-            exit={{ opacity: 0, y: -100 }}
-            className="fixed z-50 pointer-events-none flex items-center gap-2 px-4 py-2 rounded-full"
-            style={{
-              left: showXpPopup.x,
-              top: showXpPopup.y,
-              backgroundColor: "var(--theme-primary)",
-              boxShadow: "0 4px 20px rgba(var(--theme-primary-rgb), 0.5)",
-            }}
-          >
-            <Zap className="w-5 h-5 text-black" />
-            <span className="text-lg font-black text-black">+{showXpPopup.xp} XP</span>
-          </motion.div>
-        )}
-      </AnimatePresence>
+      {/* Keyboard Legend */}
+      <KeyboardLegend />
 
-      {/* Streak Celebration */}
-      <AnimatePresence>
-        {streak === 5 && (
-          <motion.div
-            initial={{ opacity: 0, scale: 0 }}
-            animate={{ opacity: 1, scale: 1 }}
-            exit={{ opacity: 0 }}
-            className="fixed inset-0 z-40 flex items-center justify-center pointer-events-none"
-          >
-            <motion.div
-              animate={{ scale: [1, 1.2, 1] }}
-              transition={{ duration: 0.5 }}
-              className="flex items-center gap-3 px-6 py-4 rounded-2xl"
-              style={{
-                background: "linear-gradient(135deg, #f97316, #ef4444)",
-                boxShadow: "0 10px 40px rgba(249, 115, 22, 0.5)",
-              }}
-            >
-              <Trophy className="w-8 h-8 text-white" />
-              <span className="text-2xl font-black text-white">5 STREAK!</span>
-              <Sparkles className="w-6 h-6 text-yellow-300" />
-            </motion.div>
-          </motion.div>
-        )}
-      </AnimatePresence>
-
-      <div className="flex-1 flex flex-col pb-48">
+      <div className="flex-1 flex flex-col overflow-hidden">
         {/* Header */}
-        <div className="p-4 sm:p-6 pb-0">
-          <StatsBar
-            currentTrack={currentIndex + 1}
-            totalTracks={tracks.length}
-            stats={stats}
-            streak={streak}
-          />
+        <div className="flex-shrink-0 p-3 sm:p-4">
+          <StatsBar currentTrack={currentIndex + 1} totalTracks={tracks.length} stats={stats} />
         </div>
 
         {/* Main Content */}
-        <div className="flex-1 flex items-center justify-center p-4 sm:p-6">
+        <div className="flex-1 flex items-center justify-center p-3 sm:p-4 overflow-hidden">
           <AnimatePresence mode="wait">
             {currentMetadata && (
               <motion.div
@@ -337,20 +346,28 @@ export function PlayerInterface({
                 transition={{ duration: 0.35, ease: "easeOut" }}
                 className="w-full max-w-5xl"
               >
-                <TrackDisplay metadata={currentMetadata} audioRef={audioRef} />
+                <TrackDisplay
+                  metadata={currentMetadata}
+                  audioRef={audioRef}
+                  onDecision={handleDecision}
+                  hasDestination={!!destinationPath}
+                  onSmartPlayStopReady={(stopFn) => {
+                    smartPlayStopRef.current = stopFn;
+                  }}
+                  onSmartPlayNavigationReady={(nextFn, prevFn) => {
+                    smartPlayNextRef.current = nextFn;
+                    smartPlayPrevRef.current = prevFn;
+                  }}
+                  onSmartPlayStateChange={setSmartPlayActive}
+                />
               </motion.div>
             )}
           </AnimatePresence>
         </div>
       </div>
 
-      {/* Controls */}
-      <ControlButtons
-        onDecision={handleDecision}
-        onReplay={handleReplay}
-        hasDestination={!!destinationPath}
-        hasArtwork={currentMetadata?.hasArtwork || false}
-      />
+      {/* Operation Queue Indicator */}
+      <OperationQueueIndicator operations={operationQueue} />
     </div>
   );
 }

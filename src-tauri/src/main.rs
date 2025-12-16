@@ -7,7 +7,7 @@ mod file_ops;
 
 use audio::{get_track_metadata, get_artwork};
 use history::{mark_liked, is_liked, init_history, get_history, get_history_stats, clear_history, remove_from_history};
-use file_ops::{scan_folder, move_file, move_to_trash, remove_artwork};
+use file_ops::{scan_folder, move_file, move_to_trash, remove_artwork, batch_move_files, batch_trash_files};
 
 fn main() {
     // Initialize history on startup
@@ -20,6 +20,8 @@ fn main() {
             get_artwork,
             move_file,
             move_to_trash,
+            batch_move_files,
+            batch_trash_files,
             mark_liked,
             is_liked,
             remove_artwork,

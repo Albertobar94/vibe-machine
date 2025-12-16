@@ -1,19 +1,20 @@
 "use client";
 
-import React, {
-  createContext,
-  useContext,
-  useState,
-  useEffect,
-  useCallback,
-} from "react";
+import React, { createContext, useContext, useState, useEffect, useCallback } from "react";
 import { Theme, themes, getTheme, getThemeCssVariables } from "./themes";
 
 // Profile types
+export interface SmartPlaySettings {
+  enabled: boolean;
+  duration: number; // seconds per clip
+  timestamps: number[]; // array of timestamps in seconds
+}
+
 export interface Profile {
   id: string;
   name: string;
   activeThemeId: string;
+  smartPlay: SmartPlaySettings;
   createdAt: number;
 }
 
@@ -26,6 +27,11 @@ const defaultProfile: Profile = {
   id: "default",
   name: "Default",
   activeThemeId: "rave",
+  smartPlay: {
+    enabled: true,
+    duration: 8,
+    timestamps: [45, 90, 180, 270], // 00:45, 01:30, 03:00, 04:30
+  },
   createdAt: Date.now(),
 };
 
@@ -37,9 +43,15 @@ const defaultSettings: ProfileSettings = {
 // Local storage keys
 const STORAGE_KEY = "vibe-machine-settings";
 
+const defaultSmartPlay: SmartPlaySettings = {
+  enabled: true,
+  duration: 8,
+  timestamps: [45, 90, 180, 270], // 00:45, 01:30, 03:00, 04:30
+};
+
 function getProfileSettings(): ProfileSettings {
   if (typeof window === "undefined") return defaultSettings;
-  
+
   try {
     const saved = localStorage.getItem(STORAGE_KEY);
     if (saved) {
@@ -51,6 +63,11 @@ function getProfileSettings(): ProfileSettings {
       if (!parsed.activeProfileId) {
         parsed.activeProfileId = "default";
       }
+      // Migrate profiles that don't have smartPlay settings
+      parsed.profiles = parsed.profiles.map((p: Profile) => ({
+        ...p,
+        smartPlay: p.smartPlay || defaultSmartPlay,
+      }));
       return parsed;
     }
   } catch (e) {
@@ -61,7 +78,7 @@ function getProfileSettings(): ProfileSettings {
 
 function saveProfileSettings(settings: ProfileSettings): void {
   if (typeof window === "undefined") return;
-  
+
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(settings));
   } catch (e) {
@@ -77,6 +94,7 @@ interface AppContextType {
   setProfile: (profileId: string) => void;
   addProfile: (name: string) => Profile;
   deleteProfile: (profileId: string) => void;
+  updateSmartPlaySettings: (settings: SmartPlaySettings) => void;
 }
 
 const AppContext = createContext<AppContextType | undefined>(undefined);
@@ -120,13 +138,13 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       // Update profile's theme and save
       const updatedProfile = { ...currentProfile, activeThemeId: themeId };
       setCurrentProfile(updatedProfile);
-      
+
       const settings = getProfileSettings();
       const updatedProfiles = settings.profiles.map((p) =>
         p.id === updatedProfile.id ? updatedProfile : p
       );
       setAllProfiles(updatedProfiles);
-      
+
       saveProfileSettings({
         ...settings,
         profiles: updatedProfiles,
@@ -138,10 +156,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const setProfile = useCallback(
     (profileId: string) => {
       const settings = getProfileSettings();
-      const newProfile =
-        settings.profiles.find((p) => p.id === profileId) || defaultProfile;
+      const newProfile = settings.profiles.find((p) => p.id === profileId) || defaultProfile;
       setCurrentProfile(newProfile);
-      
+
       // Apply the profile's theme
       const profileTheme = getTheme(newProfile.activeThemeId);
       setCurrentTheme(profileTheme);
@@ -155,25 +172,52 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     [applyTheme]
   );
 
-  const addProfile = useCallback((name: string): Profile => {
-    const newProfile: Profile = {
-      id: `profile-${Date.now()}`,
-      name,
-      activeThemeId: currentTheme.id,
-      createdAt: Date.now(),
-    };
+  const addProfile = useCallback(
+    (name: string): Profile => {
+      const newProfile: Profile = {
+        id: `profile-${Date.now()}`,
+        name,
+        activeThemeId: currentTheme.id,
+        smartPlay: {
+          enabled: true,
+          duration: 5,
+          timestamps: [0, 60, 120, 180, 240, 300],
+        },
+        createdAt: Date.now(),
+      };
 
-    const settings = getProfileSettings();
-    const updatedProfiles = [...settings.profiles, newProfile];
-    setAllProfiles(updatedProfiles);
+      const settings = getProfileSettings();
+      const updatedProfiles = [...settings.profiles, newProfile];
+      setAllProfiles(updatedProfiles);
 
-    saveProfileSettings({
-      ...settings,
-      profiles: updatedProfiles,
-    });
+      saveProfileSettings({
+        ...settings,
+        profiles: updatedProfiles,
+      });
 
-    return newProfile;
-  }, [currentTheme.id]);
+      return newProfile;
+    },
+    [currentTheme.id]
+  );
+
+  const updateSmartPlaySettings = useCallback(
+    (smartPlaySettings: SmartPlaySettings) => {
+      const updatedProfile = { ...currentProfile, smartPlay: smartPlaySettings };
+      setCurrentProfile(updatedProfile);
+
+      const settings = getProfileSettings();
+      const updatedProfiles = settings.profiles.map((p) =>
+        p.id === updatedProfile.id ? updatedProfile : p
+      );
+      setAllProfiles(updatedProfiles);
+
+      saveProfileSettings({
+        ...settings,
+        profiles: updatedProfiles,
+      });
+    },
+    [currentProfile]
+  );
 
   const deleteProfile = useCallback(
     (profileId: string) => {
@@ -214,6 +258,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         setProfile,
         addProfile,
         deleteProfile,
+        updateSmartPlaySettings,
       }}
     >
       {children}

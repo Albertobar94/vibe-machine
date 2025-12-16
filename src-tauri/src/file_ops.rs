@@ -5,6 +5,7 @@ use std::path::Path;
 use walkdir::WalkDir;
 use rand::seq::SliceRandom;
 use crate::history;
+use trash;
 
 #[derive(Debug, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -147,30 +148,48 @@ pub fn move_file(
 }
 
 #[tauri::command]
-pub fn move_to_trash(source_path: String, trash_path: String) -> Result<bool, String> {
+pub fn move_to_trash(source_path: String, _trash_path: String) -> Result<bool, String> {
     let source = Path::new(&source_path);
-    let trash_dir = Path::new(&trash_path);
 
     if !source.exists() {
         return Err("Source file does not exist".to_string());
     }
 
-    // Create trash directory if needed
-    fs::create_dir_all(trash_dir)
-        .map_err(|e| format!("Failed to create trash directory: {}", e))?;
-
-    // Get filename and create destination path
-    let filename = source
-        .file_name()
-        .ok_or("Invalid filename")?;
-    
-    let dest_path = trash_dir.join(filename);
-
-    // Move the file
-    fs::rename(&source, &dest_path)
-        .map_err(|e| format!("Failed to move file to trash: {}", e))?;
+    // Move to system trash using the trash crate
+    trash::delete(source)
+        .map_err(|e| format!("Failed to move file to system trash: {}", e))?;
 
     Ok(true)
+}
+
+// Batch operation for moving multiple files
+#[tauri::command]
+pub async fn batch_move_files(
+    operations: Vec<(String, String, bool)>, // (source, dest, remove_artwork)
+) -> Result<Vec<Result<bool, String>>, String> {
+    let mut results = Vec::new();
+    
+    for (source, dest, remove_art) in operations {
+        let result = move_file(source, dest, remove_art);
+        results.push(result);
+    }
+    
+    Ok(results)
+}
+
+// Batch operation for trashing multiple files  
+#[tauri::command]
+pub async fn batch_trash_files(
+    file_paths: Vec<String>,
+) -> Result<Vec<Result<bool, String>>, String> {
+    let mut results = Vec::new();
+    
+    for path in file_paths {
+        let result = move_to_trash(path, String::new());
+        results.push(result);
+    }
+    
+    Ok(results)
 }
 
 #[tauri::command]

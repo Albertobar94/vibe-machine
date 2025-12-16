@@ -103,7 +103,7 @@ export function HistoryView({ isOpen, onClose, folder }: HistoryViewProps) {
   const filteredEntries = entries.filter((entry) => {
     switch (filter) {
       case "liked":
-        return entry.action.startsWith("like") || entry.action.startsWith("keep");
+        return entry.action.startsWith("like") || entry.action.startsWith("keep") || entry.action === "like";
       case "disliked":
         return entry.action === "dislike";
       case "missing":
@@ -339,18 +339,36 @@ export function HistoryView({ isOpen, onClose, folder }: HistoryViewProps) {
                             <p className="text-xs text-theme-muted truncate">{entry.folder}</p>
                           </div>
                           <div className="flex items-center gap-2 flex-shrink-0">
-                            {!entry.fileExists && (
+                            {!entry.fileExists && entry.action !== "dislike" && (
                               <Badge
                                 variant="outline"
                                 className="text-[10px] px-2 py-0.5"
                                 style={{
-                                  backgroundColor: "rgba(251, 146, 60, 0.1)",
-                                  color: "#fb923c",
-                                  borderColor: "rgba(251, 146, 60, 0.3)",
+                                  backgroundColor: 
+                                    (entry.action === "like_with_artwork" || entry.action === "like_without_artwork")
+                                      ? "rgba(var(--theme-primary-rgb), 0.1)"
+                                      : "rgba(251, 146, 60, 0.1)",
+                                  color: 
+                                    (entry.action === "like_with_artwork" || entry.action === "like_without_artwork")
+                                      ? "var(--theme-primary)"
+                                      : "#fb923c",
+                                  borderColor: 
+                                    (entry.action === "like_with_artwork" || entry.action === "like_without_artwork")
+                                      ? "rgba(var(--theme-primary-rgb), 0.3)"
+                                      : "rgba(251, 146, 60, 0.3)",
                                 }}
                               >
+                                {(entry.action === "like_with_artwork" || entry.action === "like_without_artwork") ? (
+                                  <>
+                                    <Check className="w-3 h-3 mr-1" />
+                                    Moved
+                                  </>
+                                ) : (
+                                  <>
                                 <AlertTriangle className="w-3 h-3 mr-1" />
                                 Missing
+                                  </>
+                                )}
                               </Badge>
                             )}
                             <span className="text-[10px] text-theme-muted">

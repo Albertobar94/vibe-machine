@@ -1,7 +1,7 @@
 "use client";
 
-import { Heart, Trash2, SkipForward, Disc3, Flame, Trophy, Zap, Star } from "lucide-react";
-import { motion, AnimatePresence } from "framer-motion";
+import { Heart, Trash2, SkipForward, Disc3 } from "lucide-react";
+import { motion } from "framer-motion";
 
 interface StatsBarProps {
   currentTrack: number;
@@ -12,21 +12,15 @@ interface StatsBarProps {
     disliked: number;
     skipped: number;
   };
-  streak?: number;
 }
 
-export function StatsBar({ currentTrack, totalTracks, stats, streak = 0 }: StatsBarProps) {
+export function StatsBar({ currentTrack, totalTracks, stats }: StatsBarProps) {
   const progress = totalTracks > 0 ? (currentTrack / totalTracks) * 100 : 0;
-  const xp = stats.liked * 100 + stats.disliked * 50 + stats.skipped * 10;
-  const level = Math.floor(xp / 500) + 1;
-  const xpInLevel = xp % 500;
-  const xpToNextLevel = 500;
 
   return (
     <motion.div
       initial={{ y: -30, opacity: 0 }}
       animate={{ y: 0, opacity: 1 }}
-      className="space-y-3"
     >
       {/* Main Stats Bar */}
       <div
@@ -74,24 +68,14 @@ export function StatsBar({ currentTrack, totalTracks, stats, streak = 0 }: Stats
               </span>
             </div>
             <p className="text-xs sm:text-sm text-theme-muted">
-              {totalTracks - currentTrack} tracks remaining
+              {totalTracks - currentTrack} remaining
             </p>
           </div>
         </div>
 
-        {/* Center: Progress & Level */}
+        {/* Center: Session Progress */}
         <div className="hidden md:flex flex-col items-center gap-2 flex-1 max-w-sm">
-          {/* XP Bar */}
           <div className="w-full">
-            <div className="flex justify-between items-center mb-1">
-              <div className="flex items-center gap-1.5">
-                <Star className="w-4 h-4" style={{ color: "var(--theme-primary)" }} />
-                <span className="text-sm font-bold text-theme">Level {level}</span>
-              </div>
-              <span className="text-xs text-theme-muted">
-                {xpInLevel} / {xpToNextLevel} XP
-              </span>
-            </div>
             <div
               className="h-2 rounded-full overflow-hidden"
               style={{ backgroundColor: "rgba(255,255,255,0.1)" }}
@@ -100,22 +84,6 @@ export function StatsBar({ currentTrack, totalTracks, stats, streak = 0 }: Stats
                 className="h-full rounded-full"
                 style={{ backgroundColor: "var(--theme-primary)" }}
                 initial={{ width: 0 }}
-                animate={{ width: `${(xpInLevel / xpToNextLevel) * 100}%` }}
-                transition={{ duration: 0.5 }}
-              />
-            </div>
-          </div>
-
-          {/* Session Progress */}
-          <div className="w-full">
-            <div
-              className="h-1 rounded-full overflow-hidden"
-              style={{ backgroundColor: "rgba(255,255,255,0.05)" }}
-            >
-              <motion.div
-                className="h-full rounded-full"
-                style={{ backgroundColor: "var(--theme-text-muted)" }}
-                initial={{ width: 0 }}
                 animate={{ width: `${progress}%` }}
                 transition={{ duration: 0.3 }}
               />
@@ -123,27 +91,7 @@ export function StatsBar({ currentTrack, totalTracks, stats, streak = 0 }: Stats
           </div>
         </div>
 
-        {/* Right: Stats & Streak */}
-        <div className="flex items-center gap-2 sm:gap-3">
-          {/* Streak */}
-          <AnimatePresence>
-            {streak >= 2 && (
-              <motion.div
-                initial={{ scale: 0, opacity: 0 }}
-                animate={{ scale: 1, opacity: 1 }}
-                exit={{ scale: 0, opacity: 0 }}
-                className="flex items-center gap-1 px-3 py-2 rounded-full"
-                style={{
-                  background: "linear-gradient(135deg, #f97316, #ef4444)",
-                  boxShadow: "0 4px 15px rgba(249, 115, 22, 0.4)",
-                }}
-              >
-                <Flame className="w-4 h-4 text-white" />
-                <span className="text-sm font-black text-white">{streak}</span>
-              </motion.div>
-            )}
-          </AnimatePresence>
-
+        {/* Right: Stats */}
           <div className="flex items-center gap-1.5 sm:gap-2">
             <StatPill
               icon={<Heart className="w-4 h-4" />}
@@ -164,24 +112,6 @@ export function StatsBar({ currentTrack, totalTracks, stats, streak = 0 }: Stats
               label="Skipped"
               hideOnMobile
             />
-          </div>
-        </div>
-      </div>
-
-      {/* XP Points Indicator (Mobile) */}
-      <div
-        className="flex md:hidden items-center justify-between px-4 py-2 rounded-xl"
-        style={{ backgroundColor: "rgba(var(--theme-primary-rgb), 0.1)" }}
-      >
-        <div className="flex items-center gap-2">
-          <Zap className="w-4 h-4" style={{ color: "var(--theme-primary)" }} />
-          <span className="text-sm font-bold" style={{ color: "var(--theme-primary)" }}>
-            {xp} XP
-          </span>
-        </div>
-        <div className="flex items-center gap-2">
-          <Trophy className="w-4 h-4" style={{ color: "var(--theme-primary)" }} />
-          <span className="text-sm font-bold text-theme">Level {level}</span>
         </div>
       </div>
     </motion.div>

@@ -2,7 +2,7 @@
 
 import { useRef, useState, useCallback, useEffect } from "react";
 import { motion } from "framer-motion";
-import type { CuePoint } from "@/lib/audio-analyzer";
+import type { CuePoint, FrequencyBand } from "@/lib/audio-analyzer";
 
 interface SeekableProgressProps {
   currentTime: number;
@@ -12,6 +12,7 @@ interface SeekableProgressProps {
   isLoaded?: boolean;
   cuePoints?: CuePoint[];
   waveformPeaks?: number[]; // Real waveform data
+  frequencyData?: FrequencyBand[]; // Frequency analysis for coloring
 }
 
 export function SeekableProgress({
@@ -22,6 +23,7 @@ export function SeekableProgress({
   isLoaded = true,
   cuePoints = [],
   waveformPeaks,
+  frequencyData,
 }: SeekableProgressProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const [isHovering, setIsHovering] = useState(false);
@@ -37,6 +39,32 @@ export function SeekableProgress({
     const seed = Math.sin(i * 0.5) * 0.5 + Math.sin(i * 0.3) * 0.3 + Math.sin(i * 0.7) * 0.2;
     return Math.max(0.1, Math.min(1, 0.3 + seed * 0.5 + Math.sin(i * 0.2) * 0.2));
   });
+
+  // Get color based on dominant frequency (Rekordbox-style)
+  const getFrequencyColor = (freqBand: FrequencyBand | undefined, isActive: boolean): string => {
+    if (!freqBand) {
+      return isActive ? "var(--theme-primary)" : "rgba(255,255,255,0.15)";
+    }
+
+    // Find dominant frequency
+    const { bass, midLow, mid, midHigh, high } = freqBand;
+    const max = Math.max(bass, midLow, mid, midHigh, high);
+
+    let color: string;
+    if (bass === max) {
+      color = isActive ? "#ef4444" : "rgba(239, 68, 68, 0.3)"; // Red for bass
+    } else if (midLow === max) {
+      color = isActive ? "#f97316" : "rgba(249, 115, 22, 0.3)"; // Orange for mid-low
+    } else if (mid === max) {
+      color = isActive ? "#eab308" : "rgba(234, 179, 8, 0.3)"; // Yellow for mid
+    } else if (midHigh === max) {
+      color = isActive ? "#22c55e" : "rgba(34, 197, 94, 0.3)"; // Green for mid-high
+    } else {
+      color = isActive ? "#3b82f6" : "rgba(59, 130, 246, 0.3)"; // Blue for high
+    }
+
+    return color;
+  };
 
   const calculateTimeFromPosition = useCallback(
     (clientX: number): { percentage: number; time: number } | null => {
@@ -126,7 +154,7 @@ export function SeekableProgress({
       {/* Waveform Container */}
       <div
         ref={containerRef}
-        className={`relative h-24 rounded-xl overflow-hidden transition-opacity ${
+        className={`relative h-16 lg:h-20 rounded-xl overflow-hidden transition-opacity ${
           isLoaded ? "cursor-pointer" : "cursor-not-allowed opacity-50"
         }`}
         style={{ backgroundColor: "rgba(255,255,255,0.02)" }}
@@ -161,8 +189,14 @@ export function SeekableProgress({
             const isActive = barProgress <= progress;
             const isHovered = (isHovering || isDragging) && barProgress <= hoverPosition && !isActive;
             
-            // Height ranges from 15% to 95%
-            const barHeight = 15 + height * 80;
+            // Height ranges from 15% to 75% (reduced from 95% for better dynamics visibility)
+            const barHeight = 15 + height * 60;
+
+            // Get frequency data for this bar if available
+            const freqIndex = frequencyData && frequencyData.length > 0 
+              ? Math.floor((i / bars.length) * frequencyData.length)
+              : undefined;
+            const freqBand = freqIndex !== undefined ? frequencyData?.[freqIndex] : undefined;
 
             return (
               <div
@@ -170,11 +204,9 @@ export function SeekableProgress({
                 className="flex-1 rounded-sm transition-colors duration-75"
                 style={{
                   height: `${barHeight}%`,
-                  backgroundColor: isActive
-                    ? "var(--theme-primary)"
-                    : isHovered
+                  backgroundColor: isHovered
                     ? "rgba(var(--theme-primary-rgb), 0.4)"
-                    : "rgba(255,255,255,0.15)",
+                    : getFrequencyColor(freqBand, isActive),
                   opacity: isActive ? 1 : 0.8,
                 }}
               />

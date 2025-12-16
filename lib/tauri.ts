@@ -13,6 +13,9 @@ export interface TrackMetadata {
   fileSize: number;
   fileType: string;
   hasArtwork: boolean;
+  year?: number;
+  bitrate?: number;
+  sampleRate?: number;
 }
 
 export interface ScanResult {
@@ -89,11 +92,12 @@ export async function isLiked(path: string): Promise<boolean> {
 }
 
 // Select folder with native dialog (using frontend API)
-export async function selectFolder(title: string): Promise<string | null> {
+export async function selectFolder(title: string, defaultPath?: string): Promise<string | null> {
   const selected = await open({
     directory: true,
     multiple: false,
     title: title,
+    defaultPath: defaultPath,
   });
 
   if (Array.isArray(selected)) {
@@ -126,4 +130,17 @@ export async function clearHistory(folder?: string): Promise<number> {
 // Remove single entry from history
 export async function removeFromHistory(path: string): Promise<boolean> {
   return invoke("remove_from_history", { path });
+}
+
+// Batch operations for better performance
+export async function batchMoveFiles(
+  operations: Array<[string, string, boolean]> // [sourcePath, destPath, removeArtwork]
+): Promise<Array<{ success: boolean; error?: string }>> {
+  return invoke("batch_move_files", { operations });
+}
+
+export async function batchTrashFiles(
+  filePaths: string[]
+): Promise<Array<{ success: boolean; error?: string }>> {
+  return invoke("batch_trash_files", { filePaths });
 }

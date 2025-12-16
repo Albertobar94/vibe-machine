@@ -21,6 +21,8 @@ sha2 = "0.10"
 rand = "0.8"
 lazy_static = "1.4"
 dirs = "5.0"
+trash = "3.0"
+mp3-metadata = "0.3"
 
 [features]
 custom-protocol = ["tauri/custom-protocol"]
