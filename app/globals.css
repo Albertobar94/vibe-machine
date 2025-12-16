@@ -29,10 +29,15 @@
   margin: 0;
 }
 
+html {
+  /* Minimum width to ensure content fits */
+  min-width: 480px;
+}
+
 html,
 body {
   max-width: 100vw;
-  overflow-x: hidden;
+  overflow-x: auto;
   background: var(--theme-bg);
   color: var(--theme-text);
 }
@@ -161,13 +166,36 @@ button:focus-visible {
   left: 0;
   background: var(--theme-primary);
   color: black;
-  padding: 8px;
+  padding: 8px 16px;
   z-index: 100;
   transition: top 0.3s;
+  font-weight: 600;
+  border-radius: 0 0 8px 0;
 }
 
 .skip-link:focus {
   top: 0;
+}
+
+/* Modal backdrop - enhanced blur and dim */
+.modal-backdrop {
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+
+/* Truncate path with ellipsis in the middle */
+.path-truncate {
+  display: block;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  direction: rtl;
+  text-align: left;
+}
+
+.path-truncate::before {
+  content: '\200E'; /* Left-to-right mark to keep text flow */
 }
 
 @layer base {

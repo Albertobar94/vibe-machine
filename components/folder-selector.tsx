@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Folder, FolderOpen, Music, Sparkles, Shuffle } from "lucide-react";
+import { Folder, FolderOpen, Music, Sparkles, Shuffle, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -11,6 +11,35 @@ import { useApp } from "@/lib/store";
 
 interface FolderSelectorProps {
   onStart: (source: string, destination: string) => void;
+}
+
+function truncatePath(path: string, maxLength: number = 40): string {
+  if (path.length <= maxLength) return path;
+
+  const parts = path.split("/");
+  const filename = parts[parts.length - 1];
+
+  // If just the filename is too long, truncate it
+  if (filename.length > maxLength - 5) {
+    return "..." + filename.slice(-(maxLength - 3));
+  }
+
+  // Otherwise, show start and end
+  let result = "";
+  let endParts = [];
+  let remaining = maxLength - 3; // for '...'
+
+  // Add filename and work backwards
+  for (let i = parts.length - 1; i >= 0 && remaining > 0; i--) {
+    if (parts[i].length + 1 <= remaining) {
+      endParts.unshift(parts[i]);
+      remaining -= parts[i].length + 1;
+    } else {
+      break;
+    }
+  }
+
+  return ".../" + endParts.join("/");
 }
 
 export function FolderSelector({ onStart }: FolderSelectorProps) {
@@ -41,6 +70,16 @@ export function FolderSelector({ onStart }: FolderSelectorProps) {
     }
   };
 
+  const handleClearSource = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    setSourcePath("");
+  };
+
+  const handleClearDestination = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    setDestinationPath("");
+  };
+
   const handleStart = () => {
     if (sourcePath) {
       onStart(sourcePath, destinationPath);
@@ -48,7 +87,7 @@ export function FolderSelector({ onStart }: FolderSelectorProps) {
   };
 
   return (
-    <div className="flex items-center justify-center min-h-screen p-4 sm:p-8">
+    <div className="flex items-center justify-center min-h-[calc(100vh-60px)] p-4 sm:p-8">
       <motion.div
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
@@ -113,24 +152,40 @@ export function FolderSelector({ onStart }: FolderSelectorProps) {
               <label className="text-sm font-medium text-theme-muted" htmlFor="source-folder">
                 Source Folder
               </label>
-              <Button
-                id="source-folder"
-                onClick={handleSelectSource}
-                variant="outline"
-                className="w-full h-14 justify-start text-left font-normal"
-                style={{
-                  borderColor: "var(--theme-border)",
-                  backgroundColor: "rgba(255,255,255,0.03)",
-                }}
-              >
-                <Folder
-                  className="mr-3 h-5 w-5"
-                  style={{ color: sourcePath ? "var(--theme-primary)" : "var(--theme-text-muted)" }}
-                />
-                <span className={sourcePath ? "text-theme" : "text-theme-muted"}>
-                  {sourcePath || "Select folder with audio files..."}
-                </span>
-              </Button>
+              <div className="relative">
+                <Button
+                  id="source-folder"
+                  onClick={handleSelectSource}
+                  variant="outline"
+                  className="w-full h-14 justify-start text-left font-normal pr-10 overflow-hidden"
+                  style={{
+                    borderColor: "var(--theme-border)",
+                    backgroundColor: "rgba(255,255,255,0.03)",
+                  }}
+                >
+                  <Folder
+                    className="mr-3 h-5 w-5 flex-shrink-0"
+                    style={{
+                      color: sourcePath ? "var(--theme-primary)" : "var(--theme-text-muted)",
+                    }}
+                  />
+                  <span
+                    className={`truncate ${sourcePath ? "text-theme" : "text-theme-muted"}`}
+                    title={sourcePath || "Select folder with audio files..."}
+                  >
+                    {sourcePath ? truncatePath(sourcePath) : "Select folder with audio files..."}
+                  </span>
+                </Button>
+                {sourcePath && (
+                  <button
+                    onClick={handleClearSource}
+                    className="absolute right-2 top-1/2 -translate-y-1/2 p-1.5 rounded-md hover:bg-white/10 transition-colors"
+                    aria-label="Clear source folder"
+                  >
+                    <X className="w-4 h-4 text-theme-muted" />
+                  </button>
+                )}
+              </div>
             </div>
 
             {/* Destination Folder */}
@@ -139,26 +194,40 @@ export function FolderSelector({ onStart }: FolderSelectorProps) {
                 Destination Folder{" "}
                 <span style={{ color: "rgba(255,255,255,0.3)" }}>(optional)</span>
               </label>
-              <Button
-                id="dest-folder"
-                onClick={handleSelectDestination}
-                variant="outline"
-                className="w-full h-14 justify-start text-left font-normal"
-                style={{
-                  borderColor: "var(--theme-border)",
-                  backgroundColor: "rgba(255,255,255,0.03)",
-                }}
-              >
-                <FolderOpen
-                  className="mr-3 h-5 w-5"
+              <div className="relative">
+                <Button
+                  id="dest-folder"
+                  onClick={handleSelectDestination}
+                  variant="outline"
+                  className="w-full h-14 justify-start text-left font-normal pr-10 overflow-hidden"
                   style={{
-                    color: destinationPath ? "var(--theme-primary)" : "var(--theme-text-muted)",
+                    borderColor: "var(--theme-border)",
+                    backgroundColor: "rgba(255,255,255,0.03)",
                   }}
-                />
-                <span className={destinationPath ? "text-theme" : "text-theme-muted"}>
-                  {destinationPath || "Keep in place"}
-                </span>
-              </Button>
+                >
+                  <FolderOpen
+                    className="mr-3 h-5 w-5 flex-shrink-0"
+                    style={{
+                      color: destinationPath ? "var(--theme-primary)" : "var(--theme-text-muted)",
+                    }}
+                  />
+                  <span
+                    className={`truncate ${destinationPath ? "text-theme" : "text-theme-muted"}`}
+                    title={destinationPath || "Keep in place"}
+                  >
+                    {destinationPath ? truncatePath(destinationPath) : "Keep in place"}
+                  </span>
+                </Button>
+                {destinationPath && (
+                  <button
+                    onClick={handleClearDestination}
+                    className="absolute right-2 top-1/2 -translate-y-1/2 p-1.5 rounded-md hover:bg-white/10 transition-colors"
+                    aria-label="Clear destination folder"
+                  >
+                    <X className="w-4 h-4 text-theme-muted" />
+                  </button>
+                )}
+              </div>
               <p className="text-xs text-theme-muted">
                 Leave empty to mark tracks without moving them
               </p>

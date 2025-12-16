@@ -22,7 +22,7 @@ export function TrackDisplay({ metadata, audioRef }: TrackDisplayProps) {
   const [duration, setDuration] = useState(0);
   const [isPlaying, setIsPlaying] = useState(false);
   const [isLoaded, setIsLoaded] = useState(false);
-  const [cuePoints, setCuePoints] = useState<CuePoint[]>([]);
+  const [waveformData, setWaveformData] = useState<WaveformData | null>(null);
   const [isAnalyzing, setIsAnalyzing] = useState(false);
 
   // Load artwork
@@ -53,7 +53,7 @@ export function TrackDisplay({ metadata, audioRef }: TrackDisplayProps) {
     setDuration(metadata.duration || 0);
     setIsLoaded(false);
     setIsPlaying(false);
-    setCuePoints([]);
+    setWaveformData(null);
 
     // Set source
     audio.src = `asset://localhost/${encodeURIComponent(metadata.filepath)}`;
@@ -67,8 +67,8 @@ export function TrackDisplay({ metadata, audioRef }: TrackDisplayProps) {
       }
       setIsLoaded(true);
       
-      // Analyze audio for cue points after loading
-      analyzeForCuePoints();
+      // Analyze audio for waveform and cue points after loading
+      analyzeForWaveform();
     };
 
     const handleCanPlay = () => {
@@ -114,14 +114,14 @@ export function TrackDisplay({ metadata, audioRef }: TrackDisplayProps) {
     };
   }, [metadata, audioRef]);
 
-  const analyzeForCuePoints = async () => {
+  const analyzeForWaveform = async () => {
     if (!audioRef.current) return;
     
     setIsAnalyzing(true);
     try {
-      const waveformData = await analyzeAudio(audioRef.current);
-      if (waveformData) {
-        setCuePoints(waveformData.cuePoints);
+      const data = await analyzeAudio(audioRef.current);
+      if (data) {
+        setWaveformData(data);
       }
     } catch (error) {
       console.error("Analysis error:", error);
@@ -311,29 +311,40 @@ export function TrackDisplay({ metadata, audioRef }: TrackDisplayProps) {
               )}
             </motion.div>
 
-            {/* Seekable Progress */}
+            {/* Seekable Progress with Real Waveform */}
             <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.2 }}>
               <SeekableProgress
                 currentTime={currentTime}
                 duration={duration}
                 onSeek={handleSeek}
                 isPlaying={isPlaying}
-                isLoaded={isLoaded}
-                cuePoints={cuePoints}
+                isLoaded={isLoaded && !isAnalyzing}
+                cuePoints={waveformData?.cuePoints || []}
+                waveformPeaks={waveformData?.peaks}
               />
             </motion.div>
 
             {/* Cue Points */}
-            {cuePoints.length > 0 && (
+            {waveformData && waveformData.cuePoints.length > 0 && (
               <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.3 }}>
-                <CuePointsBar cuePoints={cuePoints} duration={duration} onSeek={handleSeek} />
+                <CuePointsBar cuePoints={waveformData.cuePoints} duration={duration} onSeek={handleSeek} />
               </motion.div>
             )}
 
             {isAnalyzing && (
-              <p className="text-xs text-theme-muted animate-pulse mt-2">
-                Analyzing audio for cue points...
-              </p>
+              <motion.p
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                className="text-xs text-theme-muted mt-2 flex items-center gap-2"
+              >
+                <motion.span
+                  animate={{ opacity: [0.5, 1, 0.5] }}
+                  transition={{ duration: 1.5, repeat: Infinity }}
+                >
+                  ⏳
+                </motion.span>
+                Analyzing audio waveform...
+              </motion.p>
             )}
 
             {/* File Info */}

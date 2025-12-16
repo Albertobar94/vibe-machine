@@ -11,6 +11,7 @@ interface SeekableProgressProps {
   isPlaying: boolean;
   isLoaded?: boolean;
   cuePoints?: CuePoint[];
+  waveformPeaks?: number[]; // Real waveform data
 }
 
 export function SeekableProgress({
@@ -20,6 +21,7 @@ export function SeekableProgress({
   isPlaying,
   isLoaded = true,
   cuePoints = [],
+  waveformPeaks,
 }: SeekableProgressProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const [isHovering, setIsHovering] = useState(false);
@@ -28,6 +30,13 @@ export function SeekableProgress({
   const [isDragging, setIsDragging] = useState(false);
 
   const progress = duration > 0 ? (currentTime / duration) * 100 : 0;
+
+  // Use real waveform data or generate placeholder
+  const barCount = waveformPeaks ? waveformPeaks.length : 100;
+  const bars = waveformPeaks || Array.from({ length: barCount }).map((_, i) => {
+    const seed = Math.sin(i * 0.5) * 0.5 + Math.sin(i * 0.3) * 0.3 + Math.sin(i * 0.7) * 0.2;
+    return Math.max(0.1, Math.min(1, 0.3 + seed * 0.5 + Math.sin(i * 0.2) * 0.2));
+  });
 
   const calculateTimeFromPosition = useCallback(
     (clientX: number): { percentage: number; time: number } | null => {
@@ -112,38 +121,15 @@ export function SeekableProgress({
     return `${mins}:${secs.toString().padStart(2, "0")}`;
   };
 
-  // Generate waveform bars
-  const barCount = 60;
-  const bars = Array.from({ length: barCount }).map((_, i) => {
-    const seed = Math.sin(i * 0.5) * 0.5 + Math.sin(i * 0.3) * 0.3 + Math.sin(i * 0.7) * 0.2;
-    const height = 25 + seed * 45 + Math.sin(i * 0.2) * 25;
-    return Math.max(12, Math.min(80, height));
-  });
-
-  const getCueColor = (type: CuePoint["type"]) => {
-    switch (type) {
-      case "drop":
-        return "#ef4444";
-      case "break":
-        return "#3b82f6";
-      case "loud":
-        return "#f97316";
-      case "quiet":
-        return "#8b5cf6";
-      default:
-        return "var(--theme-primary)";
-    }
-  };
-
   return (
     <div className="space-y-3">
       {/* Waveform Container */}
       <div
         ref={containerRef}
-        className={`relative h-20 rounded-xl overflow-hidden transition-opacity ${
+        className={`relative h-24 rounded-xl overflow-hidden transition-opacity ${
           isLoaded ? "cursor-pointer" : "cursor-not-allowed opacity-50"
         }`}
-        style={{ backgroundColor: "rgba(255,255,255,0.03)" }}
+        style={{ backgroundColor: "rgba(255,255,255,0.02)" }}
         onMouseEnter={() => setIsHovering(true)}
         onMouseLeave={handleMouseLeave}
         onMouseMove={handleMouseMove}
@@ -168,68 +154,85 @@ export function SeekableProgress({
           }
         }}
       >
-        {/* Waveform Bars */}
-        <div className="absolute inset-0 flex items-center gap-[2px] px-2">
+        {/* Waveform Visualization */}
+        <div className="absolute inset-0 flex items-center gap-px px-1">
           {bars.map((height, i) => {
-            const barProgress = ((i + 0.5) / barCount) * 100;
+            const barProgress = ((i + 0.5) / bars.length) * 100;
             const isActive = barProgress <= progress;
             const isHovered = (isHovering || isDragging) && barProgress <= hoverPosition && !isActive;
+            
+            // Height ranges from 15% to 95%
+            const barHeight = 15 + height * 80;
 
             return (
-              <motion.div
+              <div
                 key={i}
                 className="flex-1 rounded-sm transition-colors duration-75"
                 style={{
-                  height: `${height}%`,
+                  height: `${barHeight}%`,
                   backgroundColor: isActive
                     ? "var(--theme-primary)"
                     : isHovered
                     ? "rgba(var(--theme-primary-rgb), 0.4)"
-                    : "rgba(255,255,255,0.12)",
+                    : "rgba(255,255,255,0.15)",
+                  opacity: isActive ? 1 : 0.8,
                 }}
-                initial={false}
               />
             );
           })}
         </div>
 
-        {/* Cue Point Markers on waveform */}
+        {/* Cue Point Markers */}
         {cuePoints.map((cue, index) => {
           const position = (cue.time / duration) * 100;
-          const color = getCueColor(cue.type);
 
           return (
             <motion.div
               key={`cue-${cue.type}-${cue.time}`}
-              initial={{ opacity: 0, scale: 0 }}
-              animate={{ opacity: 1, scale: 1 }}
-              transition={{ delay: index * 0.1 }}
-              className="absolute top-1 bottom-1 w-1 rounded-full cursor-pointer hover:w-2 transition-all z-10"
-              style={{
-                left: `calc(${position}% - 2px)`,
-                backgroundColor: color,
-                boxShadow: `0 0 8px ${color}`,
-              }}
+              initial={{ opacity: 0, scaleY: 0 }}
+              animate={{ opacity: 1, scaleY: 1 }}
+              transition={{ delay: index * 0.08, duration: 0.3 }}
+              className="absolute top-0 bottom-0 cursor-pointer group z-10"
+              style={{ left: `calc(${position}% - 1px)` }}
               onClick={(e) => {
                 e.stopPropagation();
                 onSeek(cue.time);
               }}
-              title={`${cue.label} - Click to jump`}
-            />
+              title={`${cue.label} - ${formatTime(cue.time)}`}
+            >
+              {/* Cue line */}
+              <div
+                className="w-0.5 h-full group-hover:w-1 transition-all"
+                style={{
+                  backgroundColor: cue.color,
+                  boxShadow: `0 0 8px ${cue.color}`,
+                }}
+              />
+              {/* Cue label - show on hover */}
+              <div
+                className="absolute top-1 left-1/2 -translate-x-1/2 px-1.5 py-0.5 rounded text-[9px] font-bold opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap pointer-events-none"
+                style={{
+                  backgroundColor: cue.color,
+                  color: "#000",
+                }}
+              >
+                {cue.label}
+              </div>
+            </motion.div>
           );
         })}
 
         {/* Playhead */}
         {duration > 0 && (
           <motion.div
-            className="absolute top-1 bottom-1 w-1.5 rounded-full z-20"
+            className="absolute top-0 bottom-0 w-1 rounded-full z-20"
             style={{
-              left: `calc(${progress}% - 3px)`,
+              left: `calc(${progress}% - 2px)`,
               backgroundColor: "#fff",
-              boxShadow: `0 0 15px rgba(255,255,255,0.8)`,
+              boxShadow: `0 0 12px rgba(255,255,255,0.9)`,
             }}
-            animate={isPlaying ? { opacity: [1, 0.6, 1] } : { opacity: 1 }}
-            transition={isPlaying ? { duration: 0.8, repeat: Infinity } : {}}
+            animate={isPlaying ? { opacity: [1, 0.7, 1] } : { opacity: 1 }}
+            transition={isPlaying ? { duration: 0.6, repeat: Infinity } : {}}
           />
         )}
 
@@ -238,13 +241,13 @@ export function SeekableProgress({
           <motion.div
             initial={{ opacity: 0, y: 5 }}
             animate={{ opacity: 1, y: 0 }}
-            className="absolute -top-12 px-4 py-2 rounded-xl text-sm font-mono font-bold pointer-events-none z-30"
+            className="absolute -top-10 px-3 py-1.5 rounded-lg text-sm font-mono font-bold pointer-events-none z-30"
             style={{
               left: `${hoverPosition}%`,
               transform: "translateX(-50%)",
               backgroundColor: "var(--theme-primary)",
               color: "#000",
-              boxShadow: "0 4px 15px rgba(var(--theme-primary-rgb), 0.4)",
+              boxShadow: "0 4px 12px rgba(var(--theme-primary-rgb), 0.5)",
             }}
           >
             {formatTime(hoverTime)}
@@ -257,15 +260,15 @@ export function SeekableProgress({
             className="absolute top-0 bottom-0 w-px pointer-events-none z-10"
             style={{
               left: `${hoverPosition}%`,
-              backgroundColor: "rgba(var(--theme-primary-rgb), 0.6)",
+              backgroundColor: "rgba(255,255,255,0.4)",
             }}
           />
         )}
 
         {/* Loading overlay */}
         {!isLoaded && (
-          <div className="absolute inset-0 flex items-center justify-center">
-            <span className="text-sm text-theme-muted">Loading...</span>
+          <div className="absolute inset-0 flex items-center justify-center bg-black/50">
+            <span className="text-sm text-theme-muted">Loading waveform...</span>
           </div>
         )}
       </div>
