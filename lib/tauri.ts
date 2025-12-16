@@ -21,6 +21,23 @@ export interface ScanResult {
   alreadyLiked: number;
 }
 
+export interface HistoryEntry {
+  path: string;
+  filename: string;
+  folder: string;
+  action: string;
+  timestamp: number;
+  fileExists: boolean;
+}
+
+export interface HistoryStats {
+  total: number;
+  liked: number;
+  disliked: number;
+  skipped: number;
+  filesMissing: number;
+}
+
 export interface SessionStats {
   total: number;
   liked: number;
@@ -89,4 +106,24 @@ export async function selectFolder(title: string): Promise<string | null> {
 // Remove artwork from file
 export async function removeArtwork(path: string): Promise<boolean> {
   return invoke("remove_artwork", { path });
+}
+
+// Get history entries
+export async function getHistory(folder?: string): Promise<HistoryEntry[]> {
+  return invoke("get_history", { folder: folder || null });
+}
+
+// Get history statistics
+export async function getHistoryStats(folder?: string): Promise<HistoryStats> {
+  return invoke("get_history_stats", { folder: folder || null });
+}
+
+// Clear history
+export async function clearHistory(folder?: string): Promise<number> {
+  return invoke("clear_history", { folder: folder || null });
+}
+
+// Remove single entry from history
+export async function removeFromHistory(path: string): Promise<boolean> {
+  return invoke("remove_from_history", { path });
 }

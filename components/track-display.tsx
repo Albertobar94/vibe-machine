@@ -1,13 +1,15 @@
 "use client";
 
-import { useEffect, useState, useCallback, useRef } from "react";
+import { useEffect, useState, useCallback } from "react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Disc3, Clock, HardDrive, Tag, Zap, KeyRound, Volume2, Play, Pause } from "lucide-react";
+import { Disc3, Clock, HardDrive, Tag, Zap, KeyRound, Volume2, Play, Pause, Image } from "lucide-react";
 import { formatTime, formatFileSize } from "@/lib/utils";
 import { getArtwork, type TrackMetadata } from "@/lib/tauri";
+import { analyzeAudio, type CuePoint, type WaveformData } from "@/lib/audio-analyzer";
 import { motion } from "framer-motion";
 import { SeekableProgress } from "./seekable-progress";
+import { CuePointsBar } from "./cue-points";
 
 interface TrackDisplayProps {
   metadata: TrackMetadata;
@@ -20,6 +22,8 @@ export function TrackDisplay({ metadata, audioRef }: TrackDisplayProps) {
   const [duration, setDuration] = useState(0);
   const [isPlaying, setIsPlaying] = useState(false);
   const [isLoaded, setIsLoaded] = useState(false);
+  const [cuePoints, setCuePoints] = useState<CuePoint[]>([]);
+  const [isAnalyzing, setIsAnalyzing] = useState(false);
 
   // Load artwork
   useEffect(() => {
@@ -49,24 +53,26 @@ export function TrackDisplay({ metadata, audioRef }: TrackDisplayProps) {
     setDuration(metadata.duration || 0);
     setIsLoaded(false);
     setIsPlaying(false);
+    setCuePoints([]);
 
     // Set source
     audio.src = `asset://localhost/${encodeURIComponent(metadata.filepath)}`;
     audio.load();
 
     const handleLoadedMetadata = () => {
-      // Get duration from audio element (more reliable)
       if (audio.duration && isFinite(audio.duration)) {
         setDuration(audio.duration);
       } else if (metadata.duration) {
         setDuration(metadata.duration);
       }
       setIsLoaded(true);
+      
+      // Analyze audio for cue points after loading
+      analyzeForCuePoints();
     };
 
     const handleCanPlay = () => {
       setIsLoaded(true);
-      // Auto-play when ready
       audio.play().catch(console.error);
     };
 
@@ -108,19 +114,32 @@ export function TrackDisplay({ metadata, audioRef }: TrackDisplayProps) {
     };
   }, [metadata, audioRef]);
 
+  const analyzeForCuePoints = async () => {
+    if (!audioRef.current) return;
+    
+    setIsAnalyzing(true);
+    try {
+      const waveformData = await analyzeAudio(audioRef.current);
+      if (waveformData) {
+        setCuePoints(waveformData.cuePoints);
+      }
+    } catch (error) {
+      console.error("Analysis error:", error);
+    }
+    setIsAnalyzing(false);
+  };
+
   const handleSeek = useCallback(
     (time: number) => {
       const audio = audioRef.current;
       if (!audio || !isLoaded) return;
 
-      // Ensure time is valid
       const seekTime = Math.max(0, Math.min(time, duration));
 
       try {
         audio.currentTime = seekTime;
         setCurrentTime(seekTime);
 
-        // Resume playing if was playing
         if (!isPlaying) {
           audio.play().catch(console.error);
         }
@@ -153,7 +172,7 @@ export function TrackDisplay({ metadata, audioRef }: TrackDisplayProps) {
       <CardContent className="p-0">
         <div className="flex flex-col lg:flex-row">
           {/* Artwork Section */}
-          <div className="relative lg:w-[380px] flex-shrink-0">
+          <div className="relative lg:w-[400px] flex-shrink-0">
             <div
               className="aspect-square relative overflow-hidden cursor-pointer group"
               style={{ backgroundColor: "rgba(0,0,0,0.5)" }}
@@ -162,22 +181,36 @@ export function TrackDisplay({ metadata, audioRef }: TrackDisplayProps) {
               aria-label={isPlaying ? "Pause" : "Play"}
             >
               {artworkUrl ? (
-                <motion.img
-                  initial={{ scale: 1.1, opacity: 0 }}
-                  animate={{ scale: 1, opacity: 1 }}
-                  transition={{ duration: 0.5 }}
-                  src={artworkUrl}
-                  alt={`Album artwork for ${metadata.title}`}
-                  className="w-full h-full object-cover"
-                />
+                <>
+                  <motion.img
+                    initial={{ scale: 1.1, opacity: 0 }}
+                    animate={{ scale: 1, opacity: 1 }}
+                    transition={{ duration: 0.5 }}
+                    src={artworkUrl}
+                    alt={`Album artwork for ${metadata.title}`}
+                    className="w-full h-full object-cover"
+                  />
+                  {/* Artwork indicator badge */}
+                  <div
+                    className="absolute top-4 right-4 px-2 py-1 rounded-lg flex items-center gap-1 text-xs font-medium"
+                    style={{
+                      backgroundColor: "rgba(var(--theme-primary-rgb), 0.9)",
+                      color: "#000",
+                    }}
+                  >
+                    <Image className="w-3 h-3" />
+                    Artwork
+                  </div>
+                </>
               ) : (
-                <div className="w-full h-full flex items-center justify-center">
+                <div className="w-full h-full flex flex-col items-center justify-center gap-3">
                   <motion.div
                     animate={isPlaying ? { rotate: 360 } : {}}
                     transition={{ duration: 3, repeat: Infinity, ease: "linear" }}
                   >
                     <Disc3 className="w-32 h-32 text-theme-muted opacity-20" />
                   </motion.div>
+                  <p className="text-sm text-theme-muted opacity-50">No Artwork</p>
                 </div>
               )}
 
@@ -186,13 +219,16 @@ export function TrackDisplay({ metadata, audioRef }: TrackDisplayProps) {
                 <motion.div
                   whileHover={{ scale: 1.1 }}
                   whileTap={{ scale: 0.95 }}
-                  className="w-20 h-20 rounded-full flex items-center justify-center"
-                  style={{ backgroundColor: "var(--theme-primary)" }}
+                  className="w-24 h-24 rounded-full flex items-center justify-center shadow-2xl"
+                  style={{
+                    backgroundColor: "var(--theme-primary)",
+                    boxShadow: "0 0 40px rgba(var(--theme-primary-rgb), 0.5)",
+                  }}
                 >
                   {isPlaying ? (
-                    <Pause className="w-8 h-8 text-black" />
+                    <Pause className="w-10 h-10 text-black" />
                   ) : (
-                    <Play className="w-8 h-8 text-black ml-1" />
+                    <Play className="w-10 h-10 text-black ml-1" />
                   )}
                 </motion.div>
               </div>
@@ -201,7 +237,7 @@ export function TrackDisplay({ metadata, audioRef }: TrackDisplayProps) {
               {isPlaying && (
                 <motion.div
                   className="absolute bottom-4 left-4 flex items-center gap-2 px-4 py-2 rounded-full backdrop-blur-md"
-                  style={{ backgroundColor: "rgba(0,0,0,0.8)" }}
+                  style={{ backgroundColor: "rgba(0,0,0,0.85)" }}
                   initial={{ opacity: 0, y: 10 }}
                   animate={{ opacity: 1, y: 0 }}
                 >
@@ -211,19 +247,19 @@ export function TrackDisplay({ metadata, audioRef }: TrackDisplayProps) {
                         key={i}
                         className="w-1 rounded-full"
                         style={{ backgroundColor: "var(--theme-primary)" }}
-                        animate={{ height: [6, 18, 6] }}
+                        animate={{ height: [6, 20, 6] }}
                         transition={{ duration: 0.5, repeat: Infinity, delay: i * 0.1 }}
                       />
                     ))}
                   </motion.div>
-                  <span className="text-sm text-theme font-semibold">NOW PLAYING</span>
+                  <span className="text-sm text-theme font-bold">NOW PLAYING</span>
                 </motion.div>
               )}
             </div>
           </div>
 
           {/* Info Section */}
-          <div className="flex-1 p-6 lg:p-8 flex flex-col justify-between min-h-[300px] lg:min-h-[380px]">
+          <div className="flex-1 p-6 lg:p-8 flex flex-col justify-between min-h-[320px] lg:min-h-[400px]">
             {/* Header */}
             <div className="space-y-3">
               <motion.h1
@@ -260,7 +296,7 @@ export function TrackDisplay({ metadata, audioRef }: TrackDisplayProps) {
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               transition={{ delay: 0.15 }}
-              className="flex flex-wrap gap-2 my-5"
+              className="flex flex-wrap gap-2 my-4"
             >
               <MetadataBadge icon={<Clock className="w-3.5 h-3.5" />} value={formatTime(duration)} />
               <MetadataBadge icon={<HardDrive className="w-3.5 h-3.5" />} value={formatFileSize(metadata.fileSize)} />
@@ -283,15 +319,29 @@ export function TrackDisplay({ metadata, audioRef }: TrackDisplayProps) {
                 onSeek={handleSeek}
                 isPlaying={isPlaying}
                 isLoaded={isLoaded}
+                cuePoints={cuePoints}
               />
             </motion.div>
+
+            {/* Cue Points */}
+            {cuePoints.length > 0 && (
+              <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.3 }}>
+                <CuePointsBar cuePoints={cuePoints} duration={duration} onSeek={handleSeek} />
+              </motion.div>
+            )}
+
+            {isAnalyzing && (
+              <p className="text-xs text-theme-muted animate-pulse mt-2">
+                Analyzing audio for cue points...
+              </p>
+            )}
 
             {/* File Info */}
             <motion.div
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               transition={{ delay: 0.25 }}
-              className="flex items-center gap-2 pt-5 border-t"
+              className="flex items-center gap-2 pt-4 border-t mt-4"
               style={{ borderColor: "var(--theme-border-light)" }}
             >
               <Badge
@@ -316,6 +366,7 @@ export function TrackDisplay({ metadata, audioRef }: TrackDisplayProps) {
                     borderColor: "rgba(var(--theme-primary-rgb), 0.3)",
                   }}
                 >
+                  <Image className="w-3 h-3 mr-1.5" />
                   Has Artwork
                 </Badge>
               )}

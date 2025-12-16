@@ -1,112 +1,221 @@
 "use client";
 
-import React, { createContext, useContext, useEffect, useState } from "react";
-import { Theme, getTheme, defaultTheme, applyTheme } from "./themes";
-import {
-  Profile,
-  getActiveProfile,
-  getProfileSettings,
-  saveProfileSettings,
-  setActiveProfile,
-} from "./profiles";
+import React, {
+  createContext,
+  useContext,
+  useState,
+  useEffect,
+  useCallback,
+} from "react";
+import { Theme, themes, getTheme, getThemeCssVariables } from "./themes";
 
-interface AppState {
-  theme: Theme;
-  profile: Profile;
-  setTheme: (themeId: string) => void;
-  setProfile: (profileId: string) => void;
-  updateCurrentProfile: (updates: Partial<Profile>) => void;
+// Profile types
+export interface Profile {
+  id: string;
+  name: string;
+  activeThemeId: string;
+  createdAt: number;
 }
 
-const AppContext = createContext<AppState | undefined>(undefined);
+interface ProfileSettings {
+  activeProfileId: string;
+  profiles: Profile[];
+}
+
+const defaultProfile: Profile = {
+  id: "default",
+  name: "Default",
+  activeThemeId: "rave",
+  createdAt: Date.now(),
+};
+
+const defaultSettings: ProfileSettings = {
+  activeProfileId: "default",
+  profiles: [defaultProfile],
+};
+
+// Local storage keys
+const STORAGE_KEY = "vibe-machine-settings";
+
+function getProfileSettings(): ProfileSettings {
+  if (typeof window === "undefined") return defaultSettings;
+  
+  try {
+    const saved = localStorage.getItem(STORAGE_KEY);
+    if (saved) {
+      const parsed = JSON.parse(saved);
+      // Ensure default profile exists
+      if (!parsed.profiles?.length) {
+        parsed.profiles = [defaultProfile];
+      }
+      if (!parsed.activeProfileId) {
+        parsed.activeProfileId = "default";
+      }
+      return parsed;
+    }
+  } catch (e) {
+    console.error("Failed to load settings:", e);
+  }
+  return defaultSettings;
+}
+
+function saveProfileSettings(settings: ProfileSettings): void {
+  if (typeof window === "undefined") return;
+  
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(settings));
+  } catch (e) {
+    console.error("Failed to save settings:", e);
+  }
+}
+
+interface AppContextType {
+  theme: Theme;
+  profile: Profile;
+  profiles: Profile[];
+  setTheme: (themeId: string) => void;
+  setProfile: (profileId: string) => void;
+  addProfile: (name: string) => Profile;
+  deleteProfile: (profileId: string) => void;
+}
+
+const AppContext = createContext<AppContextType | undefined>(undefined);
 
 export function AppProvider({ children }: { children: React.ReactNode }) {
-  const [theme, setThemeState] = useState<Theme>(defaultTheme);
-  const [profile, setProfileState] = useState<Profile>(() => ({
-    id: "default",
-    name: "Default",
-    themeId: "rave",
-    createdAt: Date.now(),
-    lastUsed: Date.now(),
-  }));
-  const [mounted, setMounted] = useState(false);
+  const [currentTheme, setCurrentTheme] = useState<Theme>(themes[0]);
+  const [currentProfile, setCurrentProfile] = useState<Profile>(defaultProfile);
+  const [allProfiles, setAllProfiles] = useState<Profile[]>([defaultProfile]);
+  const [isInitialized, setIsInitialized] = useState(false);
 
-  // Load initial state from localStorage and apply theme
-  useEffect(() => {
-    const activeProfile = getActiveProfile();
-    const activeTheme = getTheme(activeProfile.themeId);
-    setProfileState(activeProfile);
-    setThemeState(activeTheme);
-    applyTheme(activeTheme);
-    setMounted(true);
+  const applyTheme = useCallback((theme: Theme) => {
+    const cssVariables = getThemeCssVariables(theme);
+    for (const [key, value] of Object.entries(cssVariables)) {
+      document.documentElement.style.setProperty(key, value);
+    }
+    // Also update body background directly
+    document.body.style.backgroundColor = theme.colors.bg;
+    document.body.style.color = theme.colors.text;
   }, []);
 
-  const setTheme = (themeId: string) => {
-    const newTheme = getTheme(themeId);
-    setThemeState(newTheme);
-    applyTheme(newTheme);
-
-    // Also update profile's theme preference
+  useEffect(() => {
+    // Load settings from localStorage on mount
     const settings = getProfileSettings();
-    const profileIndex = settings.profiles.findIndex((p) => p.id === profile.id);
-    if (profileIndex !== -1) {
-      settings.profiles[profileIndex].themeId = themeId;
-      saveProfileSettings(settings);
-      setProfileState({ ...profile, themeId });
-    }
-  };
+    const activeProfile =
+      settings.profiles.find((p) => p.id === settings.activeProfileId) || defaultProfile;
+    const activeTheme = getTheme(activeProfile.activeThemeId);
 
-  const setProfile = (profileId: string) => {
-    setActiveProfile(profileId);
-    const newProfile = getActiveProfile();
-    const newTheme = getTheme(newProfile.themeId);
-    setProfileState(newProfile);
-    setThemeState(newTheme);
-    applyTheme(newTheme);
-  };
+    setCurrentProfile(activeProfile);
+    setAllProfiles(settings.profiles);
+    setCurrentTheme(activeTheme);
+    applyTheme(activeTheme);
+    setIsInitialized(true);
+  }, [applyTheme]);
 
-  const updateCurrentProfile = (updates: Partial<Profile>) => {
+  const setTheme = useCallback(
+    (themeId: string) => {
+      const newTheme = getTheme(themeId);
+      setCurrentTheme(newTheme);
+      applyTheme(newTheme);
+
+      // Update profile's theme and save
+      const updatedProfile = { ...currentProfile, activeThemeId: themeId };
+      setCurrentProfile(updatedProfile);
+      
+      const settings = getProfileSettings();
+      const updatedProfiles = settings.profiles.map((p) =>
+        p.id === updatedProfile.id ? updatedProfile : p
+      );
+      setAllProfiles(updatedProfiles);
+      
+      saveProfileSettings({
+        ...settings,
+        profiles: updatedProfiles,
+      });
+    },
+    [currentProfile, applyTheme]
+  );
+
+  const setProfile = useCallback(
+    (profileId: string) => {
+      const settings = getProfileSettings();
+      const newProfile =
+        settings.profiles.find((p) => p.id === profileId) || defaultProfile;
+      setCurrentProfile(newProfile);
+      
+      // Apply the profile's theme
+      const profileTheme = getTheme(newProfile.activeThemeId);
+      setCurrentTheme(profileTheme);
+      applyTheme(profileTheme);
+
+      saveProfileSettings({
+        ...settings,
+        activeProfileId: newProfile.id,
+      });
+    },
+    [applyTheme]
+  );
+
+  const addProfile = useCallback((name: string): Profile => {
+    const newProfile: Profile = {
+      id: `profile-${Date.now()}`,
+      name,
+      activeThemeId: currentTheme.id,
+      createdAt: Date.now(),
+    };
+
     const settings = getProfileSettings();
-    const profileIndex = settings.profiles.findIndex((p) => p.id === profile.id);
-    if (profileIndex !== -1) {
-      const updatedProfile = { ...settings.profiles[profileIndex], ...updates };
-      settings.profiles[profileIndex] = updatedProfile;
-      saveProfileSettings(settings);
-      setProfileState(updatedProfile);
+    const updatedProfiles = [...settings.profiles, newProfile];
+    setAllProfiles(updatedProfiles);
 
-      if (updates.themeId) {
-        const newTheme = getTheme(updates.themeId);
-        setThemeState(newTheme);
-        applyTheme(newTheme);
+    saveProfileSettings({
+      ...settings,
+      profiles: updatedProfiles,
+    });
+
+    return newProfile;
+  }, [currentTheme.id]);
+
+  const deleteProfile = useCallback(
+    (profileId: string) => {
+      if (profileId === "default") return; // Can't delete default profile
+
+      const settings = getProfileSettings();
+      const updatedProfiles = settings.profiles.filter((p) => p.id !== profileId);
+      setAllProfiles(updatedProfiles);
+
+      // If deleting the active profile, switch to default
+      const newActiveId =
+        settings.activeProfileId === profileId ? "default" : settings.activeProfileId;
+
+      saveProfileSettings({
+        activeProfileId: newActiveId,
+        profiles: updatedProfiles,
+      });
+
+      if (settings.activeProfileId === profileId) {
+        setProfile("default");
       }
-    }
-  };
+    },
+    [setProfile]
+  );
 
-  // Prevent hydration mismatch
-  if (!mounted) {
-    return (
-      <AppContext.Provider
-        value={{
-          theme: defaultTheme,
-          profile: {
-            id: "default",
-            name: "Default",
-            themeId: "rave",
-            createdAt: Date.now(),
-            lastUsed: Date.now(),
-          },
-          setTheme: () => {},
-          setProfile: () => {},
-          updateCurrentProfile: () => {},
-        }}
-      >
-        {children}
-      </AppContext.Provider>
-    );
+  // Don't render children until initialized to avoid flash
+  if (!isInitialized) {
+    return null;
   }
 
   return (
-    <AppContext.Provider value={{ theme, profile, setTheme, setProfile, updateCurrentProfile }}>
+    <AppContext.Provider
+      value={{
+        theme: currentTheme,
+        profile: currentProfile,
+        profiles: allProfiles,
+        setTheme,
+        setProfile,
+        addProfile,
+        deleteProfile,
+      }}
+    >
       {children}
     </AppContext.Provider>
   );
@@ -114,8 +223,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
 export function useApp() {
   const context = useContext(AppContext);
-  if (!context) {
-    throw new Error("useApp must be used within AppProvider");
+  if (context === undefined) {
+    throw new Error("useApp must be used within an AppProvider");
   }
   return context;
 }

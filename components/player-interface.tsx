@@ -5,7 +5,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { TrackDisplay } from "./track-display";
 import { ControlButtons } from "./control-buttons";
 import { StatsBar } from "./stats-bar";
-import { Loader2, FolderOpen, Sparkles, Trophy, Zap } from "lucide-react";
+import { Loader2, FolderOpen, Sparkles, Trophy, Zap, AlertCircle } from "lucide-react";
 import {
   scanFolder,
   getTrackMetadata,
@@ -46,6 +46,7 @@ export function PlayerInterface({
   const [currentMetadata, setCurrentMetadata] = useState<TrackMetadata | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [alreadyProcessed, setAlreadyProcessed] = useState(0);
   const [stats, setStats] = useState({
     total: 0,
     liked: 0,
@@ -66,8 +67,11 @@ export function PlayerInterface({
       setError(null);
       try {
         const result = await scanFolder(sourcePath);
-        if (result.tracks.length === 0) {
+        setAlreadyProcessed(result.alreadyLiked);
+        if (result.tracks.length === 0 && result.alreadyLiked === 0) {
           setError("No audio files found");
+        } else if (result.tracks.length === 0 && result.alreadyLiked > 0) {
+          setError("all_processed");
         }
         setTracks(result.tracks);
       } catch (err) {
@@ -152,13 +156,15 @@ export function PlayerInterface({
             break;
           case "dislike":
             await moveToTrash(currentTrack, trashPath);
+            await markLiked(currentTrack, "dislike"); // Save dislike to history
             setStats((prev) => ({ ...prev, disliked: prev.disliked + 1, total: prev.total + 1 }));
-            setStreak(0); // Reset streak on dislike
+            setStreak(0);
             xpGained = 50;
             break;
           case "skip":
+            await markLiked(currentTrack, "skip"); // Save skip to history
             setStats((prev) => ({ ...prev, skipped: prev.skipped + 1, total: prev.total + 1 }));
-            setStreak(0); // Reset streak on skip
+            setStreak(0);
             xpGained = 10;
             break;
           case "quit":
@@ -203,6 +209,31 @@ export function PlayerInterface({
     );
   }
 
+  if (error === "all_processed") {
+    return (
+      <div className="flex flex-col items-center justify-center min-h-screen gap-8 p-4">
+        <motion.div
+          initial={{ scale: 0 }}
+          animate={{ scale: 1 }}
+          transition={{ type: "spring", stiffness: 200 }}
+          className="w-32 h-32 rounded-full flex items-center justify-center"
+          style={{ backgroundColor: "rgba(var(--theme-success-rgb), 0.1)" }}
+        >
+          <Trophy className="w-16 h-16" style={{ color: "var(--theme-success)" }} />
+        </motion.div>
+        <div className="text-center max-w-md">
+          <h3 className="text-2xl font-bold text-theme mb-3">All Caught Up!</h3>
+          <p className="text-theme-muted mb-4">
+            You've already processed all {alreadyProcessed} tracks in this folder.
+          </p>
+          <p className="text-sm text-theme-muted">
+            To start fresh, open History and clear the history for this folder.
+          </p>
+        </div>
+      </div>
+    );
+  }
+
   if (error || tracks.length === 0) {
     return (
       <div className="flex flex-col items-center justify-center min-h-screen gap-8 p-4">
@@ -221,6 +252,12 @@ export function PlayerInterface({
             The selected folder doesn't contain any supported audio files (MP3, WAV, FLAC, M4A,
             AIFF).
           </p>
+          {alreadyProcessed > 0 && (
+            <p className="text-sm text-theme-muted mt-4 flex items-center justify-center gap-2">
+              <AlertCircle className="w-4 h-4" />
+              {alreadyProcessed} tracks were already processed
+            </p>
+          )}
         </div>
       </div>
     );

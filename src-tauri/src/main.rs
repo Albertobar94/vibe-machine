@@ -6,7 +6,7 @@ mod history;
 mod file_ops;
 
 use audio::{get_track_metadata, get_artwork};
-use history::{mark_liked, is_liked, init_history};
+use history::{mark_liked, is_liked, init_history, get_history, get_history_stats, clear_history, remove_from_history};
 use file_ops::{scan_folder, move_file, move_to_trash, remove_artwork};
 
 fn main() {
@@ -23,8 +23,11 @@ fn main() {
             mark_liked,
             is_liked,
             remove_artwork,
+            get_history,
+            get_history_stats,
+            clear_history,
+            remove_from_history,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
 }
-

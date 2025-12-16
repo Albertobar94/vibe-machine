@@ -42,7 +42,7 @@ export function ControlButtons({
       <div
         className="absolute inset-0 pointer-events-none"
         style={{
-          background: "linear-gradient(to top, var(--theme-bg) 70%, transparent)",
+          background: "linear-gradient(to top, var(--theme-bg) 60%, transparent)",
         }}
       />
 
@@ -219,7 +219,9 @@ function ActionButton({
       whileTap={{ scale: 0.95 }}
       onClick={onClick}
       disabled={disabled}
-      className={`relative flex flex-col items-center justify-center gap-1.5 rounded-2xl font-bold transition-all disabled:opacity-40 disabled:cursor-not-allowed ${sizeStyles[size]} ${featured ? "ring-2 ring-white/20" : ""}`}
+      className={`relative flex flex-col items-center justify-center gap-1.5 rounded-2xl font-bold transition-all disabled:opacity-40 disabled:cursor-not-allowed ${
+        sizeStyles[size]
+      } ${featured ? "ring-2 ring-white/20" : ""}`}
       style={getVariantStyles()}
       aria-label={`${label} (${shortcut})`}
     >
@@ -263,11 +265,13 @@ function SecondaryButton({ icon, label, shortcut, onClick }: SecondaryButtonProp
     <button
       onClick={onClick}
       className="flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm transition-all hover:bg-white/10 focus:outline-none focus:ring-2"
-      style={{
-        backgroundColor: "rgba(255,255,255,0.05)",
-        color: "var(--theme-text-muted)",
-        "--tw-ring-color": "rgba(var(--theme-primary-rgb), 0.5)",
-      } as React.CSSProperties}
+      style={
+        {
+          backgroundColor: "rgba(255,255,255,0.05)",
+          color: "var(--theme-text-muted)",
+          "--tw-ring-color": "rgba(var(--theme-primary-rgb), 0.5)",
+        } as React.CSSProperties
+      }
       aria-label={`${label} (${shortcut})`}
     >
       {icon}

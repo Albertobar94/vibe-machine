@@ -4,16 +4,9 @@ import { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { X, Palette, User, Plus, Trash2, Check, Settings, History } from "lucide-react";
-import { useApp } from "@/lib/store";
+import { X, Palette, User, Plus, Trash2, Check, Settings } from "lucide-react";
+import { useApp, Profile } from "@/lib/store";
 import { themes, Theme } from "@/lib/themes";
-import {
-  getProfileSettings,
-  createProfile,
-  addProfile,
-  deleteProfile,
-  Profile,
-} from "@/lib/profiles";
 
 interface SettingsModalProps {
   isOpen: boolean;
@@ -21,44 +14,23 @@ interface SettingsModalProps {
 }
 
 export function SettingsModal({ isOpen, onClose }: SettingsModalProps) {
-  const { theme, profile, setTheme, setProfile } = useApp();
+  const { theme, profile, profiles, setTheme, setProfile, addProfile, deleteProfile } = useApp();
   const [activeTab, setActiveTab] = useState<"themes" | "profiles">("themes");
   const [newProfileName, setNewProfileName] = useState("");
   const [showNewProfileInput, setShowNewProfileInput] = useState(false);
-  const [settings, setSettings] = useState(getProfileSettings());
-
-  // Refresh settings when modal opens
-  useEffect(() => {
-    if (isOpen) {
-      setSettings(getProfileSettings());
-    }
-  }, [isOpen]);
 
   const handleCreateProfile = () => {
     if (!newProfileName.trim()) return;
 
-    const newProfile = createProfile(newProfileName.trim(), theme.id);
-    addProfile(newProfile);
+    const newProfile = addProfile(newProfileName.trim());
     setProfile(newProfile.id);
     setNewProfileName("");
     setShowNewProfileInput(false);
-    setSettings(getProfileSettings());
   };
 
   const handleDeleteProfile = (profileId: string) => {
-    if (settings.profiles.length <= 1) return;
+    if (profiles.length <= 1) return;
     deleteProfile(profileId);
-
-    if (profileId === profile.id) {
-      const newSettings = getProfileSettings();
-      setProfile(newSettings.activeProfileId);
-    }
-    setSettings(getProfileSettings());
-  };
-
-  const handleSelectProfile = (profileId: string) => {
-    setProfile(profileId);
-    setSettings(getProfileSettings());
   };
 
   // Close on Escape key
@@ -97,12 +69,12 @@ export function SettingsModal({ isOpen, onClose }: SettingsModalProps) {
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.95, y: 20 }}
             transition={{ type: "spring", duration: 0.4 }}
-            className="relative w-full max-w-md max-h-[85vh] rounded-2xl overflow-hidden shadow-2xl"
+            className="relative w-full max-w-md max-h-[85vh] rounded-2xl overflow-hidden shadow-2xl flex flex-col"
             style={{ backgroundColor: "var(--theme-bg-card)" }}
           >
             {/* Header */}
             <header
-              className="flex items-center justify-between p-5 border-b"
+              className="flex items-center justify-between p-5 border-b flex-shrink-0"
               style={{ borderColor: "var(--theme-border)" }}
             >
               <div className="flex items-center gap-3">
@@ -127,7 +99,7 @@ export function SettingsModal({ isOpen, onClose }: SettingsModalProps) {
 
             {/* Tabs */}
             <nav
-              className="flex border-b"
+              className="flex border-b flex-shrink-0"
               style={{ borderColor: "var(--theme-border)" }}
               role="tablist"
               aria-label="Settings sections"
@@ -147,7 +119,7 @@ export function SettingsModal({ isOpen, onClose }: SettingsModalProps) {
             </nav>
 
             {/* Content */}
-            <div className="overflow-y-auto p-5" style={{ maxHeight: "calc(85vh - 180px)" }}>
+            <div className="flex-1 overflow-y-auto p-5">
               {activeTab === "themes" && (
                 <div className="space-y-3" role="tabpanel" aria-labelledby="themes-tab">
                   <p className="text-sm text-theme-muted mb-4">Choose your visual style</p>
@@ -170,13 +142,13 @@ export function SettingsModal({ isOpen, onClose }: SettingsModalProps) {
 
                   {/* Profile List */}
                   <div className="space-y-2">
-                    {settings.profiles.map((p) => (
+                    {profiles.map((p) => (
                       <ProfileCard
                         key={p.id}
-                        profile={p}
+                        profileData={p}
                         isActive={profile.id === p.id}
-                        canDelete={settings.profiles.length > 1}
-                        onSelect={() => handleSelectProfile(p.id)}
+                        canDelete={profiles.length > 1 && p.id !== "default"}
+                        onSelect={() => setProfile(p.id)}
                         onDelete={() => handleDeleteProfile(p.id)}
                       />
                     ))}
@@ -203,7 +175,8 @@ export function SettingsModal({ isOpen, onClose }: SettingsModalProps) {
                       />
                       <Button
                         onClick={handleCreateProfile}
-                        className="px-4 bg-theme-primary text-black hover:opacity-90"
+                        className="px-4"
+                        style={{ backgroundColor: "var(--theme-primary)", color: "#000" }}
                         aria-label="Create profile"
                       >
                         <Check className="w-5 h-5" />
@@ -237,12 +210,12 @@ export function SettingsModal({ isOpen, onClose }: SettingsModalProps) {
 
             {/* Footer */}
             <footer
-              className="p-4 border-t text-center"
+              className="p-4 border-t text-center flex-shrink-0"
               style={{ borderColor: "var(--theme-border)" }}
             >
               <p className="text-xs text-theme-muted">
-                Active: <span className="text-theme-secondary">{profile.name}</span> • Theme:{" "}
-                <span className="text-theme-secondary">{theme.name}</span>
+                Active: <span style={{ color: "var(--theme-text-secondary)" }}>{profile.name}</span> • Theme:{" "}
+                <span style={{ color: "var(--theme-text-secondary)" }}>{theme.name}</span>
               </p>
             </footer>
           </motion.div>
@@ -309,7 +282,10 @@ function ThemeCard({
       aria-pressed={isActive}
     >
       <div className="flex items-center justify-between mb-3">
-        <span className="font-semibold text-theme">{themeOption.name}</span>
+        <div>
+          <span className="font-semibold text-theme">{themeOption.name}</span>
+          <p className="text-xs text-theme-muted">{themeOption.description}</p>
+        </div>
         {isActive && (
           <Badge
             className="text-xs font-semibold"
@@ -321,22 +297,22 @@ function ThemeCard({
       </div>
       <div className="flex gap-2">
         <div
-          className="w-8 h-8 rounded-lg"
+          className="w-8 h-8 rounded-lg border border-white/10"
           style={{ backgroundColor: c.primary }}
           aria-hidden="true"
         />
         <div
-          className="w-8 h-8 rounded-lg"
+          className="w-8 h-8 rounded-lg border border-white/10"
           style={{ backgroundColor: c.success }}
           aria-hidden="true"
         />
         <div
-          className="w-8 h-8 rounded-lg"
+          className="w-8 h-8 rounded-lg border border-white/10"
           style={{ backgroundColor: c.danger }}
           aria-hidden="true"
         />
         <div
-          className="w-8 h-8 rounded-lg"
+          className="w-8 h-8 rounded-lg border border-white/10"
           style={{ backgroundColor: c.secondary }}
           aria-hidden="true"
         />
@@ -346,13 +322,13 @@ function ThemeCard({
 }
 
 function ProfileCard({
-  profile,
+  profileData,
   isActive,
   canDelete,
   onSelect,
   onDelete,
 }: {
-  profile: Profile;
+  profileData: Profile;
   isActive: boolean;
   canDelete: boolean;
   onSelect: () => void;
@@ -386,9 +362,9 @@ function ProfileCard({
             />
           </div>
           <div>
-            <p className="font-medium text-theme">{profile.name}</p>
+            <p className="font-medium text-theme">{profileData.name}</p>
             <p className="text-xs text-theme-muted">
-              Created {new Date(profile.createdAt).toLocaleDateString()}
+              Created {new Date(profileData.createdAt).toLocaleDateString()}
             </p>
           </div>
         </button>
@@ -405,24 +381,13 @@ function ProfileCard({
               Active
             </Badge>
           )}
-          <button
-            onClick={() => console.log("Clear history for:", profile.id)}
-            className="p-2 rounded-lg hover:bg-white/10 text-theme-muted hover:text-theme transition-colors focus:outline-none focus:ring-2"
-            style={
-              { "--tw-ring-color": "rgba(var(--theme-primary-rgb), 0.5)" } as React.CSSProperties
-            }
-            title="Clear history"
-            aria-label={`Clear history for ${profile.name}`}
-          >
-            <History className="w-4 h-4" />
-          </button>
           {canDelete && (
             <button
               onClick={onDelete}
               className="p-2 rounded-lg hover:bg-red-500/20 text-theme-muted hover:text-red-400 transition-colors focus:outline-none focus:ring-2"
               style={{ "--tw-ring-color": "rgba(239, 68, 68, 0.5)" } as React.CSSProperties}
               title="Delete profile"
-              aria-label={`Delete ${profile.name}`}
+              aria-label={`Delete ${profileData.name}`}
             >
               <Trash2 className="w-4 h-4" />
             </button>

@@ -5,7 +5,8 @@ import { FolderSelector } from "@/components/folder-selector";
 import { PlayerInterface } from "@/components/player-interface";
 import { SessionSummary } from "@/components/session-summary";
 import { SettingsModal } from "@/components/settings-modal";
-import { Settings } from "lucide-react";
+import { HistoryView } from "@/components/history-view";
+import { Settings, History } from "lucide-react";
 
 export type AppState = "setup" | "playing" | "summary";
 
@@ -14,6 +15,7 @@ export default function Home() {
   const [sourcePath, setSourcePath] = useState<string>("");
   const [destinationPath, setDestinationPath] = useState<string>("");
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [historyOpen, setHistoryOpen] = useState(false);
   const [sessionStats, setSessionStats] = useState({
     total: 0,
     liked: 0,
@@ -44,25 +46,46 @@ export default function Home() {
         Skip to main content
       </a>
 
-      {/* Settings Button - Always visible */}
-      <button
-        onClick={() => setSettingsOpen(true)}
-        className="fixed top-4 right-4 z-40 p-3 rounded-xl border transition-all hover:scale-105 focus:outline-none focus:ring-2"
-        style={
-          {
+      {/* Top Bar Buttons */}
+      <div className="fixed top-4 right-4 z-40 flex items-center gap-2">
+        {/* History Button */}
+        <button
+          onClick={() => setHistoryOpen(true)}
+          className="p-3 rounded-xl border transition-all hover:scale-105 focus:outline-none focus:ring-2"
+          style={{
             backgroundColor: "rgba(255,255,255,0.05)",
             borderColor: "var(--theme-border)",
             "--tw-ring-color": "rgba(var(--theme-primary-rgb), 0.5)",
-          } as React.CSSProperties
-        }
-        title="Settings"
-        aria-label="Open settings"
-      >
-        <Settings className="w-5 h-5 text-theme-muted" />
-      </button>
+          } as React.CSSProperties}
+          title="View History"
+          aria-label="View track history"
+        >
+          <History className="w-5 h-5 text-theme-muted" />
+        </button>
 
-      {/* Settings Modal */}
+        {/* Settings Button */}
+        <button
+          onClick={() => setSettingsOpen(true)}
+          className="p-3 rounded-xl border transition-all hover:scale-105 focus:outline-none focus:ring-2"
+          style={{
+            backgroundColor: "rgba(255,255,255,0.05)",
+            borderColor: "var(--theme-border)",
+            "--tw-ring-color": "rgba(var(--theme-primary-rgb), 0.5)",
+          } as React.CSSProperties}
+          title="Settings"
+          aria-label="Open settings"
+        >
+          <Settings className="w-5 h-5 text-theme-muted" />
+        </button>
+      </div>
+
+      {/* Modals */}
       <SettingsModal isOpen={settingsOpen} onClose={() => setSettingsOpen(false)} />
+      <HistoryView
+        isOpen={historyOpen}
+        onClose={() => setHistoryOpen(false)}
+        folder={sourcePath || undefined}
+      />
 
       <div id="main-content">
         {appState === "setup" && <FolderSelector onStart={handleStart} />}

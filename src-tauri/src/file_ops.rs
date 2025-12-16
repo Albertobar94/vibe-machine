@@ -4,6 +4,7 @@ use std::fs;
 use std::path::Path;
 use walkdir::WalkDir;
 use rand::seq::SliceRandom;
+use crate::history;
 
 #[derive(Debug, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -32,8 +33,12 @@ pub fn scan_folder(path: String, shuffle: bool) -> Result<ScanResult, String> {
         return Err("Folder does not exist".to_string());
     }
 
+    // Get already processed paths
+    let processed_paths = history::get_processed_paths();
+    
     let mut tracks = Vec::new();
     let mut ignored = 0;
+    let mut already_liked = 0;
 
     for entry in WalkDir::new(root)
         .follow_links(false)
@@ -42,8 +47,11 @@ pub fn scan_folder(path: String, shuffle: bool) -> Result<ScanResult, String> {
     {
         let path = entry.path();
         
-        // Skip _trash folder
-        if path.components().any(|c| c.as_os_str() == "_trash") {
+        // Skip _trash folder and .vibe_machine_trash
+        if path.components().any(|c| {
+            let s = c.as_os_str().to_string_lossy();
+            s == "_trash" || s == ".vibe_machine_trash"
+        }) {
             ignored += 1;
             continue;
         }
@@ -59,6 +67,11 @@ pub fn scan_folder(path: String, shuffle: bool) -> Result<ScanResult, String> {
             if let Some(ext_str) = ext.to_str() {
                 if AUDIO_EXTENSIONS.contains(&ext_str.to_lowercase().as_str()) {
                     if let Some(path_str) = path.to_str() {
+                        // Check if already processed
+                        if processed_paths.contains(&path_str.to_string()) {
+                            already_liked += 1;
+                            continue;
+                        }
                         tracks.push(path_str.to_string());
                     }
                 }
@@ -77,7 +90,7 @@ pub fn scan_folder(path: String, shuffle: bool) -> Result<ScanResult, String> {
     Ok(ScanResult {
         tracks,
         ignored,
-        already_liked: 0, // This would need integration with history
+        already_liked,
     })
 }
 
@@ -185,7 +198,3 @@ fn remove_artwork_from_file(path: &Path) -> Result<bool, String> {
 
     Ok(true)
 }
-
-// Note: select_folder is now handled on the frontend using @tauri-apps/api/dialog
-// This avoids the callback-based Rust dialog API complexity
-

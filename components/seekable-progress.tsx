@@ -2,6 +2,7 @@
 
 import { useRef, useState, useCallback, useEffect } from "react";
 import { motion } from "framer-motion";
+import type { CuePoint } from "@/lib/audio-analyzer";
 
 interface SeekableProgressProps {
   currentTime: number;
@@ -9,6 +10,7 @@ interface SeekableProgressProps {
   onSeek: (time: number) => void;
   isPlaying: boolean;
   isLoaded?: boolean;
+  cuePoints?: CuePoint[];
 }
 
 export function SeekableProgress({
@@ -17,6 +19,7 @@ export function SeekableProgress({
   onSeek,
   isPlaying,
   isLoaded = true,
+  cuePoints = [],
 }: SeekableProgressProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const [isHovering, setIsHovering] = useState(false);
@@ -69,7 +72,6 @@ export function SeekableProgress({
     [calculateTimeFromPosition, onSeek, isLoaded, duration]
   );
 
-  // Handle global mouse up and mouse move for dragging
   useEffect(() => {
     const handleGlobalMouseUp = () => {
       setIsDragging(false);
@@ -110,20 +112,35 @@ export function SeekableProgress({
     return `${mins}:${secs.toString().padStart(2, "0")}`;
   };
 
-  // Generate waveform bars with consistent pattern
-  const barCount = 50;
+  // Generate waveform bars
+  const barCount = 60;
   const bars = Array.from({ length: barCount }).map((_, i) => {
     const seed = Math.sin(i * 0.5) * 0.5 + Math.sin(i * 0.3) * 0.3 + Math.sin(i * 0.7) * 0.2;
     const height = 25 + seed * 45 + Math.sin(i * 0.2) * 25;
     return Math.max(12, Math.min(80, height));
   });
 
+  const getCueColor = (type: CuePoint["type"]) => {
+    switch (type) {
+      case "drop":
+        return "#ef4444";
+      case "break":
+        return "#3b82f6";
+      case "loud":
+        return "#f97316";
+      case "quiet":
+        return "#8b5cf6";
+      default:
+        return "var(--theme-primary)";
+    }
+  };
+
   return (
     <div className="space-y-3">
       {/* Waveform Container */}
       <div
         ref={containerRef}
-        className={`relative h-16 rounded-xl overflow-hidden transition-opacity ${
+        className={`relative h-20 rounded-xl overflow-hidden transition-opacity ${
           isLoaded ? "cursor-pointer" : "cursor-not-allowed opacity-50"
         }`}
         style={{ backgroundColor: "rgba(255,255,255,0.03)" }}
@@ -141,7 +158,7 @@ export function SeekableProgress({
         tabIndex={isLoaded ? 0 : -1}
         onKeyDown={(e) => {
           if (!isLoaded || duration <= 0) return;
-          const step = duration * 0.05; // 5% of duration
+          const step = duration * 0.05;
           if (e.key === "ArrowRight") {
             e.preventDefault();
             onSeek(Math.min(duration, currentTime + step));
@@ -168,7 +185,7 @@ export function SeekableProgress({
                     ? "var(--theme-primary)"
                     : isHovered
                     ? "rgba(var(--theme-primary-rgb), 0.4)"
-                    : "rgba(255,255,255,0.15)",
+                    : "rgba(255,255,255,0.12)",
                 }}
                 initial={false}
               />
@@ -176,16 +193,42 @@ export function SeekableProgress({
           })}
         </div>
 
+        {/* Cue Point Markers on waveform */}
+        {cuePoints.map((cue, index) => {
+          const position = (cue.time / duration) * 100;
+          const color = getCueColor(cue.type);
+
+          return (
+            <motion.div
+              key={`cue-${cue.type}-${cue.time}`}
+              initial={{ opacity: 0, scale: 0 }}
+              animate={{ opacity: 1, scale: 1 }}
+              transition={{ delay: index * 0.1 }}
+              className="absolute top-1 bottom-1 w-1 rounded-full cursor-pointer hover:w-2 transition-all z-10"
+              style={{
+                left: `calc(${position}% - 2px)`,
+                backgroundColor: color,
+                boxShadow: `0 0 8px ${color}`,
+              }}
+              onClick={(e) => {
+                e.stopPropagation();
+                onSeek(cue.time);
+              }}
+              title={`${cue.label} - Click to jump`}
+            />
+          );
+        })}
+
         {/* Playhead */}
         {duration > 0 && (
           <motion.div
-            className="absolute top-1 bottom-1 w-1 rounded-full z-10"
+            className="absolute top-1 bottom-1 w-1.5 rounded-full z-20"
             style={{
-              left: `calc(${progress}% - 2px)`,
-              backgroundColor: "var(--theme-primary)",
-              boxShadow: `0 0 12px rgba(var(--theme-primary-rgb), 0.6)`,
+              left: `calc(${progress}% - 3px)`,
+              backgroundColor: "#fff",
+              boxShadow: `0 0 15px rgba(255,255,255,0.8)`,
             }}
-            animate={isPlaying ? { opacity: [1, 0.5, 1] } : { opacity: 1 }}
+            animate={isPlaying ? { opacity: [1, 0.6, 1] } : { opacity: 1 }}
             transition={isPlaying ? { duration: 0.8, repeat: Infinity } : {}}
           />
         )}
@@ -195,12 +238,13 @@ export function SeekableProgress({
           <motion.div
             initial={{ opacity: 0, y: 5 }}
             animate={{ opacity: 1, y: 0 }}
-            className="absolute -top-10 px-3 py-1.5 rounded-lg text-sm font-mono font-bold pointer-events-none z-20"
+            className="absolute -top-12 px-4 py-2 rounded-xl text-sm font-mono font-bold pointer-events-none z-30"
             style={{
               left: `${hoverPosition}%`,
               transform: "translateX(-50%)",
               backgroundColor: "var(--theme-primary)",
               color: "#000",
+              boxShadow: "0 4px 15px rgba(var(--theme-primary-rgb), 0.4)",
             }}
           >
             {formatTime(hoverTime)}
@@ -227,11 +271,8 @@ export function SeekableProgress({
       </div>
 
       {/* Time Display */}
-      <div className="flex justify-between items-center text-sm font-mono px-1">
-        <span
-          className="tabular-nums font-bold text-base"
-          style={{ color: "var(--theme-primary)" }}
-        >
+      <div className="flex justify-between items-center text-base font-mono px-1">
+        <span className="tabular-nums font-bold text-lg" style={{ color: "var(--theme-primary)" }}>
           {formatTime(currentTime)}
         </span>
         <span className="text-theme-muted tabular-nums">{formatTime(duration)}</span>
