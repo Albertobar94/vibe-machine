@@ -4,7 +4,7 @@ import { useState, useEffect, useRef, useCallback } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { X, Palette, User, Plus, Trash2, Check, Settings, Play } from "lucide-react";
+import { X, Palette, User, Plus, Trash2, Check, Settings, Play, FolderEdit } from "lucide-react";
 import { useApp, Profile, SmartPlaySettings } from "@/lib/store";
 import { themes, Theme } from "@/lib/themes";
 
@@ -23,8 +23,11 @@ export function SettingsModal({ isOpen, onClose }: SettingsModalProps) {
     addProfile,
     deleteProfile,
     updateSmartPlaySettings,
+    updateEditFolderSettings,
   } = useApp();
-  const [activeTab, setActiveTab] = useState<"themes" | "profiles" | "smartplay">("themes");
+  const [activeTab, setActiveTab] = useState<"themes" | "profiles" | "smartplay" | "editfolder">(
+    "themes"
+  );
   const [newProfileName, setNewProfileName] = useState("");
   const [showNewProfileInput, setShowNewProfileInput] = useState(false);
   const modalRef = useRef<HTMLDivElement>(null);
@@ -108,13 +111,12 @@ export function SettingsModal({ isOpen, onClose }: SettingsModalProps) {
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.95, y: 20 }}
               transition={{ type: "spring", duration: 0.4, bounce: 0.2 }}
-              className="relative w-full max-w-md rounded-2xl overflow-hidden shadow-2xl flex flex-col pointer-events-auto"
+              className="relative w-full max-w-3xl rounded-2xl overflow-hidden flex flex-col pointer-events-auto"
               style={{
                 backgroundColor: "var(--theme-bg)",
                 border: "1px solid var(--theme-border)",
-                boxShadow: "0 25px 50px -12px rgba(0, 0, 0, 0.5)",
-                height: "600px",
-                maxHeight: "85vh",
+                height: "650px",
+                maxHeight: "90vh",
               }}
             >
               {/* Header */}
@@ -173,13 +175,35 @@ export function SettingsModal({ isOpen, onClose }: SettingsModalProps) {
                   icon={<Play className="w-4 h-4" />}
                   label="Smart Play"
                 />
+                <TabButton
+                  active={activeTab === "editfolder"}
+                  onClick={() => setActiveTab("editfolder")}
+                  icon={<FolderEdit className="w-4 h-4" />}
+                  label="Edit Folder"
+                />
               </nav>
 
               {/* Content */}
-              <div className="flex-1 overflow-y-auto p-5">
+              <div className="flex-1 overflow-y-auto p-6">
                 {activeTab === "themes" && (
-                  <div className="space-y-3" role="tabpanel" aria-labelledby="themes-tab">
-                    <p className="text-sm text-theme-muted mb-4">Choose your visual style</p>
+                  <div
+                    className="space-y-4"
+                    role="tabpanel"
+                    id="themes-panel"
+                    aria-labelledby="themes-tab"
+                  >
+                    <div>
+                      <h3
+                        className="text-lg font-bold mb-2"
+                        style={{ color: "var(--theme-primary)" }}
+                      >
+                        Visual Themes
+                      </h3>
+                      <p className="text-sm text-theme-muted">
+                        Choose a theme that matches your vibe and enhances your music curation
+                        experience
+                      </p>
+                    </div>
                     {themes.map((t) => (
                       <ThemeCard
                         key={t.id}
@@ -192,10 +216,24 @@ export function SettingsModal({ isOpen, onClose }: SettingsModalProps) {
                 )}
 
                 {activeTab === "profiles" && (
-                  <div className="space-y-4" role="tabpanel" aria-labelledby="profiles-tab">
-                    <p className="text-sm text-theme-muted mb-4">
-                      Profiles keep separate listening histories
-                    </p>
+                  <div
+                    className="space-y-4"
+                    role="tabpanel"
+                    id="profiles-panel"
+                    aria-labelledby="profiles-tab"
+                  >
+                    <div>
+                      <h3
+                        className="text-lg font-bold mb-2"
+                        style={{ color: "var(--theme-primary)" }}
+                      >
+                        User Profiles
+                      </h3>
+                      <p className="text-sm text-theme-muted">
+                        Create and manage profiles with individual themes, Smart Play settings, and
+                        listening histories
+                      </p>
+                    </div>
 
                     {/* Profile List */}
                     <div className="space-y-2">
@@ -265,16 +303,27 @@ export function SettingsModal({ isOpen, onClose }: SettingsModalProps) {
                 )}
 
                 {activeTab === "smartplay" && (
-                  <SmartPlaySettingsPanel
-                    settings={
-                      profile.smartPlay || {
-                        enabled: true,
-                        duration: 8,
-                        timestamps: [45, 90, 180, 270], // 00:45, 01:30, 03:00, 04:30
+                  <div role="tabpanel" id="smartplay-panel" aria-labelledby="smartplay-tab">
+                    <SmartPlaySettingsPanel
+                      settings={
+                        profile.smartPlay || {
+                          enabled: true,
+                          duration: 8,
+                          timestamps: [45, 90, 180, 270], // 00:45, 01:30, 03:00, 04:30
+                        }
                       }
-                    }
-                    onUpdate={updateSmartPlaySettings}
-                  />
+                      onUpdate={updateSmartPlaySettings}
+                    />
+                  </div>
+                )}
+
+                {activeTab === "editfolder" && (
+                  <div role="tabpanel" id="editfolder-panel" aria-labelledby="editfolder-tab">
+                    <EditFolderSettingsPanel
+                      settings={profile.editFolder || { enabled: false, folderPath: "" }}
+                      onUpdate={updateEditFolderSettings}
+                    />
+                  </div>
                 )}
               </div>
 
@@ -313,18 +362,20 @@ function TabButton({
       onClick={onClick}
       role="tab"
       aria-selected={active}
-      id={`${label.toLowerCase()}-tab`}
-      className="flex-1 flex items-center justify-center gap-2 px-4 py-4 text-sm font-medium transition-colors focus:outline-none focus:ring-2 focus:ring-inset"
+      aria-controls={`${label.toLowerCase().replace(/\s+/g, "")}-panel`}
+      id={`${label.toLowerCase().replace(/\s+/g, "")}-tab`}
+      className="flex-1 flex items-center justify-center gap-2 px-4 py-4 text-sm font-semibold transition-all focus:outline-none focus:ring-2 focus:ring-inset hover:bg-white/5"
       style={
         {
-          color: active ? "var(--theme-text)" : "var(--theme-text-muted)",
-          borderBottom: active ? `2px solid var(--theme-primary)` : "2px solid transparent",
+          color: active ? "var(--theme-primary)" : "var(--theme-text-muted)",
+          borderBottom: active ? `3px solid var(--theme-primary)` : "3px solid transparent",
           "--tw-ring-color": "rgba(var(--theme-primary-rgb), 0.5)",
+          backgroundColor: active ? "rgba(var(--theme-primary-rgb), 0.05)" : "transparent",
         } as React.CSSProperties
       }
     >
       {icon}
-      {label}
+      <span className="hidden sm:inline">{label}</span>
     </button>
   );
 }
@@ -652,7 +703,7 @@ function SmartPlaySettingsPanel({ settings, onUpdate }: SmartPlaySettingsPanelPr
           style={{ backgroundColor: enabled ? "var(--theme-primary)" : "rgba(128,128,128,0.4)" }}
         >
           <div
-            className={`absolute top-1 w-5 h-5 rounded-full bg-white shadow-md transition-transform ${
+            className={`absolute top-1 w-5 h-5 rounded-full bg-white transition-transform ${
               enabled ? "translate-x-8" : "translate-x-1"
             }`}
           />
@@ -837,6 +888,163 @@ function SmartPlaySettingsPanel({ settings, onUpdate }: SmartPlaySettingsPanelPr
           {" "}
           ({timestamps.length} × {duration}s clips)
         </span>
+      </div>
+    </div>
+  );
+}
+
+// Edit Folder Settings Panel
+interface EditFolderSettingsPanelProps {
+  settings: { enabled: boolean; folderPath: string };
+  onUpdate: (settings: { enabled: boolean; folderPath: string }) => void;
+}
+
+function EditFolderSettingsPanel({ settings, onUpdate }: EditFolderSettingsPanelProps) {
+  const { selectFolder } = require("@/lib/tauri");
+
+  const handleToggle = () => {
+    onUpdate({ ...settings, enabled: !settings.enabled });
+  };
+
+  const handleSelectFolder = async () => {
+    try {
+      const folder = await selectFolder();
+      if (folder) {
+        onUpdate({ ...settings, folderPath: folder });
+      }
+    } catch (error) {
+      console.error("Failed to select folder:", error);
+    }
+  };
+
+  const handleClearFolder = () => {
+    onUpdate({ ...settings, folderPath: "" });
+  };
+
+  return (
+    <div className="space-y-6">
+      {/* Description */}
+      <div>
+        <h3 className="text-lg font-bold mb-2" style={{ color: "var(--theme-primary)" }}>
+          Edit Folder
+        </h3>
+        <p className="text-sm text-theme-muted">
+          Enable an optional folder for tracks that need editing or improvements. Tracks sent to
+          this folder will be marked for later processing.
+        </p>
+      </div>
+
+      {/* Enable Toggle */}
+      <div
+        className="p-5 rounded-xl border"
+        style={{
+          backgroundColor: "rgba(255,255,255,0.03)",
+          borderColor: "var(--theme-border)",
+        }}
+      >
+        <div className="flex items-center justify-between">
+          <div className="flex-1">
+            <h4 className="text-sm font-bold text-theme">Enable Edit Folder</h4>
+            <p className="text-xs text-theme-muted mt-1">
+              Show the "Edit" button (E key) during track review
+            </p>
+          </div>
+          <button
+            onClick={handleToggle}
+            className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-opacity-50 ${
+              settings.enabled ? "bg-green-500" : "bg-gray-600"
+            }`}
+            style={
+              settings.enabled
+                ? ({
+                    "--tw-ring-color": "rgba(var(--theme-primary-rgb), 0.5)",
+                  } as React.CSSProperties)
+                : {}
+            }
+            role="switch"
+            aria-checked={settings.enabled}
+            aria-label="Toggle edit folder feature"
+          >
+            <span
+              className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${
+                settings.enabled ? "translate-x-6" : "translate-x-1"
+              }`}
+            />
+          </button>
+        </div>
+      </div>
+
+      {/* Folder Selection - Only shown when enabled */}
+      {settings.enabled && (
+        <div
+          className="p-5 rounded-xl border space-y-4"
+          style={{
+            backgroundColor: "rgba(255,255,255,0.03)",
+            borderColor: "var(--theme-border)",
+          }}
+        >
+          <div>
+            <h4 className="text-sm font-bold text-theme mb-1">Edit Folder Location</h4>
+            <p className="text-xs text-theme-muted">
+              Choose where tracks marked for editing will be moved
+            </p>
+          </div>
+
+          {settings.folderPath ? (
+            <div className="space-y-2">
+              <div
+                className="p-3 rounded-lg border text-sm font-mono break-all"
+                style={{
+                  backgroundColor: "rgba(var(--theme-primary-rgb), 0.1)",
+                  borderColor: "rgba(var(--theme-primary-rgb), 0.3)",
+                  color: "var(--theme-primary)",
+                }}
+              >
+                {settings.folderPath}
+              </div>
+              <div className="flex gap-2">
+                <Button
+                  onClick={handleSelectFolder}
+                  variant="outline"
+                  className="flex-1"
+                  style={{ borderColor: "var(--theme-border)" }}
+                >
+                  <FolderEdit className="w-4 h-4 mr-2" />
+                  Change Folder
+                </Button>
+                <Button onClick={handleClearFolder} variant="ghost" className="px-4">
+                  <X className="w-4 h-4" />
+                </Button>
+              </div>
+            </div>
+          ) : (
+            <Button
+              onClick={handleSelectFolder}
+              className="w-full py-6"
+              style={{ backgroundColor: "var(--theme-primary)", color: "#000" }}
+            >
+              <FolderEdit className="w-4 h-4 mr-2" />
+              Select Edit Folder
+            </Button>
+          )}
+        </div>
+      )}
+
+      {/* Info Box */}
+      <div
+        className="p-5 rounded-xl text-sm border"
+        style={{
+          backgroundColor: "rgba(var(--theme-success-rgb), 0.1)",
+          borderColor: "rgba(var(--theme-success-rgb), 0.2)",
+        }}
+      >
+        <p className="text-theme">
+          <strong style={{ color: "var(--theme-success)" }}>💡 Pro Tip:</strong>{" "}
+          <span className="text-theme-muted">
+            Use the Edit folder for tracks that have good potential but need improvements like
+            better EQ, mastering, or metadata corrections.
+          </span>
+        </p>
       </div>
     </div>
   );

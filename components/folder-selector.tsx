@@ -1,7 +1,17 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { Folder, FolderOpen, Music, Sparkles, Shuffle, X, ChevronDown, Clock, Settings } from "lucide-react";
+import {
+  Folder,
+  FolderOpen,
+  Music,
+  Sparkles,
+  Shuffle,
+  X,
+  ChevronDown,
+  Clock,
+  Settings,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -77,7 +87,7 @@ export function FolderSelector({ onStart }: FolderSelectorProps) {
     if (root) setRootFolderState(root);
     setRecentSources(sources);
     setRecentDestinations(destinations);
-    
+
     // Auto-populate last used folders
     if (lastSrc) setSourcePath(lastSrc);
     if (lastDest) setDestinationPath(lastDest);
@@ -100,7 +110,10 @@ export function FolderSelector({ onStart }: FolderSelectorProps) {
   const handleSelectDestination = async () => {
     try {
       const startPath = rootFolder || getRootFolder();
-      const selected = await selectFolder("Select destination folder (for liked tracks)", startPath);
+      const selected = await selectFolder(
+        "Select destination folder (for liked tracks)",
+        startPath
+      );
       if (selected) {
         setDestinationPath(selected);
         addDestinationFolder(selected);
@@ -192,10 +205,9 @@ export function FolderSelector({ onStart }: FolderSelectorProps) {
               className="flex justify-center"
             >
               <div
-                className="w-20 h-20 rounded-2xl flex items-center justify-center shadow-2xl"
+                className="w-20 h-20 rounded-2xl flex items-center justify-center"
                 style={{
                   backgroundColor: "var(--theme-primary)",
-                  boxShadow: `0 20px 40px rgba(var(--theme-primary-rgb), 0.4)`,
                 }}
               >
                 <Music className="w-10 h-10 text-black" />
@@ -241,7 +253,7 @@ export function FolderSelector({ onStart }: FolderSelectorProps) {
                   className={`w-4 h-4 transition-transform ${showRootSettings ? "rotate-180" : ""}`}
                 />
               </button>
-              
+
               <AnimatePresence>
                 {showRootSettings && (
                   <motion.div
@@ -261,7 +273,9 @@ export function FolderSelector({ onStart }: FolderSelectorProps) {
                         className="flex-1"
                         style={{
                           borderColor: "var(--theme-border)",
-                          backgroundColor: rootFolder ? "rgba(var(--theme-primary-rgb), 0.1)" : "rgba(255,255,255,0.03)",
+                          backgroundColor: rootFolder
+                            ? "rgba(var(--theme-primary-rgb), 0.1)"
+                            : "rgba(255,255,255,0.03)",
                         }}
                       >
                         <Folder className="w-4 h-4 mr-2" />
@@ -292,41 +306,41 @@ export function FolderSelector({ onStart }: FolderSelectorProps) {
                 Source Folder
               </label>
               <div className="space-y-2">
-              <div className="relative">
-                <Button
-                  id="source-folder"
-                  onClick={handleSelectSource}
-                  variant="outline"
-                  className="w-full h-14 justify-start text-left font-normal pr-10 overflow-hidden"
-                  style={{
-                    borderColor: "var(--theme-border)",
-                    backgroundColor: "rgba(255,255,255,0.03)",
-                  }}
-                >
-                  <Folder
-                    className="mr-3 h-5 w-5 flex-shrink-0"
+                <div className="relative">
+                  <Button
+                    id="source-folder"
+                    onClick={handleSelectSource}
+                    variant="outline"
+                    className="w-full h-14 justify-start text-left font-normal pr-10 overflow-hidden"
                     style={{
-                      color: sourcePath ? "var(--theme-primary)" : "var(--theme-text-muted)",
+                      borderColor: "var(--theme-border)",
+                      backgroundColor: "rgba(255,255,255,0.03)",
                     }}
-                  />
-                  <span
-                    className={`truncate ${sourcePath ? "text-theme" : "text-theme-muted"}`}
-                    title={sourcePath || "Select folder with audio files..."}
                   >
-                    {sourcePath ? truncatePath(sourcePath) : "Select folder with audio files..."}
-                  </span>
-                </Button>
-                {sourcePath && (
-                  <button
-                    onClick={handleClearSource}
-                    className="absolute right-2 top-1/2 -translate-y-1/2 p-1.5 rounded-md hover:bg-white/10 transition-colors"
-                    aria-label="Clear source folder"
-                  >
-                    <X className="w-4 h-4 text-theme-muted" />
-                  </button>
+                    <Folder
+                      className="mr-3 h-5 w-5 flex-shrink-0"
+                      style={{
+                        color: sourcePath ? "var(--theme-primary)" : "var(--theme-text-muted)",
+                      }}
+                    />
+                    <span
+                      className={`truncate ${sourcePath ? "text-theme" : "text-theme-muted"}`}
+                      title={sourcePath || "Select folder with audio files..."}
+                    >
+                      {sourcePath ? truncatePath(sourcePath) : "Select folder with audio files..."}
+                    </span>
+                  </Button>
+                  {sourcePath && (
+                    <button
+                      onClick={handleClearSource}
+                      className="absolute right-2 top-1/2 -translate-y-1/2 p-1.5 rounded-md hover:bg-white/10 transition-colors"
+                      aria-label="Clear source folder"
+                    >
+                      <X className="w-4 h-4 text-theme-muted" />
+                    </button>
                   )}
                 </div>
-                
+
                 {/* Recent Sources Dropdown */}
                 {recentSources.length > 0 && (
                   <div className="relative">
@@ -337,10 +351,12 @@ export function FolderSelector({ onStart }: FolderSelectorProps) {
                       <Clock className="w-3 h-3" />
                       <span>Recent folders ({recentSources.length})</span>
                       <ChevronDown
-                        className={`w-3 h-3 transition-transform ${showSourceDropdown ? "rotate-180" : ""}`}
+                        className={`w-3 h-3 transition-transform ${
+                          showSourceDropdown ? "rotate-180" : ""
+                        }`}
                       />
                     </button>
-                    
+
                     <AnimatePresence>
                       {showSourceDropdown && (
                         <motion.div
@@ -360,7 +376,10 @@ export function FolderSelector({ onStart }: FolderSelectorProps) {
                                 onClick={() => handleSelectRecentSource(path)}
                                 className="w-full px-3 py-2 text-left text-sm hover:bg-white/5 transition-colors flex items-center justify-between group"
                               >
-                                <span className="truncate text-theme-muted group-hover:text-theme" title={path}>
+                                <span
+                                  className="truncate text-theme-muted group-hover:text-theme"
+                                  title={path}
+                                >
                                   {truncatePath(path, 35)}
                                 </span>
                                 <button
@@ -387,92 +406,99 @@ export function FolderSelector({ onStart }: FolderSelectorProps) {
                 <span style={{ color: "rgba(255,255,255,0.3)" }}>(optional)</span>
               </label>
               <div className="space-y-2">
-              <div className="relative">
-                <Button
-                  id="dest-folder"
-                  onClick={handleSelectDestination}
-                  variant="outline"
-                  className="w-full h-14 justify-start text-left font-normal pr-10 overflow-hidden"
-                  style={{
-                    borderColor: "var(--theme-border)",
-                    backgroundColor: "rgba(255,255,255,0.03)",
-                  }}
-                >
-                  <FolderOpen
-                    className="mr-3 h-5 w-5 flex-shrink-0"
+                <div className="relative">
+                  <Button
+                    id="dest-folder"
+                    onClick={handleSelectDestination}
+                    variant="outline"
+                    className="w-full h-14 justify-start text-left font-normal pr-10 overflow-hidden"
                     style={{
-                      color: destinationPath ? "var(--theme-primary)" : "var(--theme-text-muted)",
+                      borderColor: "var(--theme-border)",
+                      backgroundColor: "rgba(255,255,255,0.03)",
                     }}
-                  />
-                  <span
-                    className={`truncate ${destinationPath ? "text-theme" : "text-theme-muted"}`}
-                    title={destinationPath || "Keep in place"}
                   >
-                    {destinationPath ? truncatePath(destinationPath) : "Leave empty to mark tracks without moving them"}
-                  </span>
-                </Button>
-                {destinationPath && (
-                  <button
-                    onClick={handleClearDestination}
-                    className="absolute right-2 top-1/2 -translate-y-1/2 p-1.5 rounded-md hover:bg-white/10 transition-colors"
-                    aria-label="Clear destination folder"
-                  >
-                    <X className="w-4 h-4 text-theme-muted" />
-                  </button>
+                    <FolderOpen
+                      className="mr-3 h-5 w-5 flex-shrink-0"
+                      style={{
+                        color: destinationPath ? "var(--theme-primary)" : "var(--theme-text-muted)",
+                      }}
+                    />
+                    <span
+                      className={`truncate ${destinationPath ? "text-theme" : "text-theme-muted"}`}
+                      title={destinationPath || "Keep in place"}
+                    >
+                      {destinationPath
+                        ? truncatePath(destinationPath)
+                        : "Leave empty to mark tracks without moving them"}
+                    </span>
+                  </Button>
+                  {destinationPath && (
+                    <button
+                      onClick={handleClearDestination}
+                      className="absolute right-2 top-1/2 -translate-y-1/2 p-1.5 rounded-md hover:bg-white/10 transition-colors"
+                      aria-label="Clear destination folder"
+                    >
+                      <X className="w-4 h-4 text-theme-muted" />
+                    </button>
+                  )}
+                </div>
+
+                {/* Recent Destinations Dropdown */}
+                {recentDestinations.length > 0 && (
+                  <div className="relative">
+                    <button
+                      onClick={() => setShowDestDropdown(!showDestDropdown)}
+                      className="flex items-center gap-2 text-xs text-theme-muted hover:text-theme transition-colors"
+                    >
+                      <Clock className="w-3 h-3" />
+                      <span>Recent destinations ({recentDestinations.length})</span>
+                      <ChevronDown
+                        className={`w-3 h-3 transition-transform ${
+                          showDestDropdown ? "rotate-180" : ""
+                        }`}
+                      />
+                    </button>
+
+                    <AnimatePresence>
+                      {showDestDropdown && (
+                        <motion.div
+                          initial={{ height: 0, opacity: 0 }}
+                          animate={{ height: "auto", opacity: 1 }}
+                          exit={{ height: 0, opacity: 0 }}
+                          className="mt-2 rounded-lg border overflow-hidden"
+                          style={{
+                            borderColor: "var(--theme-border)",
+                            backgroundColor: "var(--theme-bg-card)",
+                          }}
+                        >
+                          <div className="max-h-40 overflow-y-auto">
+                            {recentDestinations.map((path, idx) => (
+                              <button
+                                key={idx}
+                                onClick={() => handleSelectRecentDestination(path)}
+                                className="w-full px-3 py-2 text-left text-sm hover:bg-white/5 transition-colors flex items-center justify-between group"
+                              >
+                                <span
+                                  className="truncate text-theme-muted group-hover:text-theme"
+                                  title={path}
+                                >
+                                  {truncatePath(path, 35)}
+                                </span>
+                                <button
+                                  onClick={(e) => handleRemoveDestination(e, path)}
+                                  className="opacity-0 group-hover:opacity-100 p-1 rounded hover:bg-white/10"
+                                >
+                                  <X className="w-3 h-3 text-theme-muted" />
+                                </button>
+                              </button>
+                            ))}
+                          </div>
+                        </motion.div>
+                      )}
+                    </AnimatePresence>
+                  </div>
                 )}
               </div>
-              
-              {/* Recent Destinations Dropdown */}
-              {recentDestinations.length > 0 && (
-                <div className="relative">
-                  <button
-                    onClick={() => setShowDestDropdown(!showDestDropdown)}
-                    className="flex items-center gap-2 text-xs text-theme-muted hover:text-theme transition-colors"
-                  >
-                    <Clock className="w-3 h-3" />
-                    <span>Recent destinations ({recentDestinations.length})</span>
-                    <ChevronDown
-                      className={`w-3 h-3 transition-transform ${showDestDropdown ? "rotate-180" : ""}`}
-                    />
-                  </button>
-                  
-                  <AnimatePresence>
-                    {showDestDropdown && (
-                      <motion.div
-                        initial={{ height: 0, opacity: 0 }}
-                        animate={{ height: "auto", opacity: 1 }}
-                        exit={{ height: 0, opacity: 0 }}
-                        className="mt-2 rounded-lg border overflow-hidden"
-                        style={{
-                          borderColor: "var(--theme-border)",
-                          backgroundColor: "var(--theme-bg-card)",
-                        }}
-                      >
-                        <div className="max-h-40 overflow-y-auto">
-                          {recentDestinations.map((path, idx) => (
-                            <button
-                              key={idx}
-                              onClick={() => handleSelectRecentDestination(path)}
-                              className="w-full px-3 py-2 text-left text-sm hover:bg-white/5 transition-colors flex items-center justify-between group"
-                            >
-                              <span className="truncate text-theme-muted group-hover:text-theme" title={path}>
-                                {truncatePath(path, 35)}
-                              </span>
-                              <button
-                                onClick={(e) => handleRemoveDestination(e, path)}
-                                className="opacity-0 group-hover:opacity-100 p-1 rounded hover:bg-white/10"
-                              >
-                                <X className="w-3 h-3 text-theme-muted" />
-                              </button>
-                            </button>
-                          ))}
-                        </div>
-                      </motion.div>
-                    )}
-                  </AnimatePresence>
-                </div>
-              )}
-            </div>
             </div>
 
             {/* Shuffle Toggle */}
@@ -513,11 +539,10 @@ export function FolderSelector({ onStart }: FolderSelectorProps) {
             <Button
               onClick={handleStart}
               disabled={!sourcePath}
-              className="w-full h-14 text-lg font-bold shadow-xl transition-all disabled:opacity-40"
+              className="w-full h-14 text-lg font-bold transition-all disabled:opacity-40"
               style={{
                 backgroundColor: "var(--theme-primary)",
                 color: "#000",
-                boxShadow: sourcePath ? `0 15px 40px rgba(var(--theme-primary-rgb), 0.4)` : "none",
               }}
             >
               <Sparkles className="mr-2 h-5 w-5" />

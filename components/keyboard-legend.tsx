@@ -9,6 +9,7 @@ export function KeyboardLegend() {
 
   const shortcuts = [
     { key: "A", action: "Move/Keep track", color: "var(--theme-primary)" },
+    { key: "E", action: "Move to Edit folder (if enabled)", color: "var(--theme-secondary)" },
     { key: "S", action: "Skip", color: "rgba(255,255,255,0.2)" },
     { key: "D", action: "Delete (trash)", color: "var(--theme-danger)" },
     { key: "Space", action: "Play/Pause & Stop Smart Play", color: "rgba(255,255,255,0.3)" },
@@ -33,7 +34,7 @@ export function KeyboardLegend() {
         animate={{ opacity: 1, scale: 1 }}
         transition={{ delay: 1 }}
         onClick={() => setIsOpen(true)}
-        className="fixed bottom-6 right-6 z-40 flex items-center gap-2 px-4 py-3 rounded-full shadow-2xl transition-all hover:scale-105"
+        className="fixed bottom-6 right-6 z-40 flex items-center gap-2 px-4 py-3 rounded-full transition-all hover:scale-105"
         style={{
           backgroundColor: "rgba(var(--theme-primary-rgb), 0.9)",
           color: "#000",
@@ -77,11 +78,10 @@ export function KeyboardLegend() {
                 animate={{ opacity: 1, scale: 1, y: 0 }}
                 exit={{ opacity: 0, scale: 0.95, y: 20 }}
                 transition={{ type: "spring", duration: 0.4, bounce: 0.2 }}
-                className="relative w-full max-w-md rounded-2xl overflow-hidden shadow-2xl flex flex-col pointer-events-auto"
+                className="relative w-full max-w-md rounded-2xl overflow-hidden flex flex-col pointer-events-auto"
                 style={{
                   backgroundColor: "var(--theme-bg)",
                   border: "1px solid var(--theme-border)",
-                  boxShadow: "0 25px 50px -12px rgba(0, 0, 0, 0.5)",
                   height: "600px",
                   maxHeight: "85vh",
                 }}
@@ -132,7 +132,7 @@ export function KeyboardLegend() {
                       >
                         <span className="text-sm text-theme">{shortcut.action}</span>
                         <kbd
-                          className="px-3 py-1.5 rounded-md text-sm font-mono font-bold shadow-lg"
+                          className="px-3 py-1.5 rounded-md text-sm font-mono font-bold"
                           style={{
                             backgroundColor: shortcut.color,
                             color:

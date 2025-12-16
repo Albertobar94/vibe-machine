@@ -29,13 +29,4 @@ export interface SessionStats {
   skipped: number;
 }
 
-export type Decision = 
-  | "like_with_artwork" 
-  | "like_without_artwork" 
-  | "keep_in_place" 
-  | "keep_in_place_no_art" 
-  | "dislike" 
-  | "skip" 
-  | "quit";
-
-
+export type Decision = "like" | "edit" | "dislike" | "skip" | "quit";

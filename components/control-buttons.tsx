@@ -136,19 +136,16 @@ function ActionButton({
         return {
           background: "var(--theme-success)",
           color: "#000",
-          boxShadow: `0 8px 20px rgba(var(--theme-success-rgb), 0.4)`,
         };
       case "secondary":
         return {
           background: "var(--theme-secondary)",
           color: "#fff",
-          boxShadow: `0 8px 20px rgba(var(--theme-secondary-rgb), 0.3)`,
         };
       case "danger":
         return {
           background: "var(--theme-danger)",
           color: "#fff",
-          boxShadow: `0 8px 20px rgba(var(--theme-danger-rgb), 0.4)`,
         };
       case "muted":
         return {

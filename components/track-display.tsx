@@ -28,6 +28,7 @@ interface TrackDisplayProps {
   audioRef: React.RefObject<HTMLAudioElement>;
   onDecision: (decision: Decision) => void;
   hasDestination: boolean;
+  hasEditFolder?: boolean;
   onSmartPlayStopReady?: (stopFn: () => void) => void;
   onSmartPlayNavigationReady?: (nextFn: () => void, prevFn: () => void) => void;
   onSmartPlayStateChange?: (active: boolean) => void;
@@ -46,6 +47,7 @@ export function TrackDisplay({
   audioRef,
   onDecision,
   hasDestination,
+  hasEditFolder = false,
   onSmartPlayStopReady,
   onSmartPlayNavigationReady,
   onSmartPlayStateChange,
@@ -460,7 +462,7 @@ export function TrackDisplay({
 
   return (
     <Card
-      className="backdrop-blur-2xl border shadow-2xl overflow-hidden"
+      className="backdrop-blur-2xl border overflow-hidden"
       style={{
         backgroundColor: "var(--theme-bg-card)",
         borderColor: "var(--theme-border)",
@@ -564,7 +566,6 @@ export function TrackDisplay({
                     style={{
                       backgroundColor: "var(--theme-primary)",
                       color: "#000",
-                      boxShadow: "0 2px 10px rgba(var(--theme-primary-rgb), 0.4)",
                     }}
                     animate={{ scale: [1, 1.05, 1] }}
                     transition={{ duration: 1, repeat: Infinity }}
@@ -647,10 +648,9 @@ export function TrackDisplay({
                 <motion.div
                   whileHover={{ scale: 1.1 }}
                   whileTap={{ scale: 0.95 }}
-                  className="w-24 h-24 rounded-full flex items-center justify-center shadow-2xl"
+                  className="w-24 h-24 rounded-full flex items-center justify-center"
                   style={{
                     backgroundColor: "var(--theme-primary)",
-                    boxShadow: "0 0 40px rgba(var(--theme-primary-rgb), 0.5)",
                   }}
                 >
                   {isPlaying ? (
@@ -801,6 +801,7 @@ export function TrackDisplay({
             onReplay={handleReplay}
             onSmartPlayToggle={handleSmartPlayToggle}
             hasDestination={hasDestination}
+            hasEditFolder={hasEditFolder}
             smartPlayActive={smartPlayActive}
             duration={duration}
           />
@@ -883,6 +884,7 @@ interface TrackControlsProps {
   onReplay: () => void;
   onSmartPlayToggle: () => void;
   hasDestination: boolean;
+  hasEditFolder?: boolean;
   smartPlayActive: boolean;
   duration: number;
 }
@@ -892,6 +894,7 @@ function TrackControls({
   onReplay,
   onSmartPlayToggle,
   hasDestination,
+  hasEditFolder = false,
   smartPlayActive,
   duration,
 }: TrackControlsProps) {
@@ -919,15 +922,12 @@ function TrackControls({
           whileHover={{ scale: 1.03 }}
           whileTap={{ scale: 0.97 }}
           onClick={onSmartPlayToggle}
-          className="relative flex items-center gap-3 px-6 py-3 rounded-xl text-base font-bold transition-all focus:outline-none focus:ring-2 focus:ring-opacity-50 shadow-lg"
+          className="relative flex items-center gap-3 px-6 py-3 rounded-xl text-base font-bold transition-all focus:outline-none focus:ring-2 focus:ring-opacity-50"
           style={{
             background: smartPlayActive
               ? "linear-gradient(135deg, #ef4444 0%, #dc2626 100%)"
               : "linear-gradient(135deg, var(--theme-primary) 0%, rgba(var(--theme-primary-rgb), 0.8) 100%)",
             color: smartPlayActive ? "#fff" : "#000",
-            boxShadow: smartPlayActive
-              ? "0 4px 20px rgba(239, 68, 68, 0.4)"
-              : "0 4px 20px rgba(var(--theme-primary-rgb), 0.4)",
           }}
           title={
             smartPlayActive ? "Stop Smart Play" : "Start Smart Play - Preview track at key moments"
@@ -998,7 +998,33 @@ function TrackControls({
           onClick={() => onDecision("like")}
           variant="primary"
           shortcut="A"
+          title={
+            hasDestination
+              ? "Move track to destination folder (A)"
+              : "Keep track in current location (A)"
+          }
         />
+
+        {/* Edit - Only shown if edit folder is enabled */}
+        {hasEditFolder && (
+          <>
+            {/* Divider */}
+            <div
+              className="w-px h-8 mx-1"
+              style={{ backgroundColor: "rgba(255,255,255,0.15)" }}
+              aria-hidden="true"
+            />
+
+            <CompactButton
+              icon={<FolderInput className="w-4 h-4" />}
+              label="Edit"
+              onClick={() => onDecision("edit")}
+              variant="secondary"
+              shortcut="E"
+              title="Move track to edit folder for improvements (E)"
+            />
+          </>
+        )}
 
         {/* Divider */}
         <div
@@ -1066,25 +1092,21 @@ function CompactButton({
         return {
           background: "var(--theme-primary)",
           color: "#000",
-          boxShadow: `0 2px 12px rgba(var(--theme-primary-rgb), 0.4)`,
         };
       case "success":
         return {
           background: "var(--theme-success)",
           color: "#000",
-          boxShadow: `0 2px 12px rgba(var(--theme-success-rgb), 0.4)`,
         };
       case "secondary":
         return {
           background: "var(--theme-secondary)",
           color: "#fff",
-          boxShadow: `0 2px 12px rgba(var(--theme-secondary-rgb), 0.3)`,
         };
       case "danger":
         return {
           background: "var(--theme-danger)",
           color: "#fff",
-          boxShadow: `0 2px 12px rgba(var(--theme-danger-rgb), 0.4)`,
         };
       case "muted":
         return {

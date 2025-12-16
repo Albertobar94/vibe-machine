@@ -10,11 +10,17 @@ export interface SmartPlaySettings {
   timestamps: number[]; // array of timestamps in seconds
 }
 
+export interface EditFolderSettings {
+  enabled: boolean;
+  folderPath: string;
+}
+
 export interface Profile {
   id: string;
   name: string;
   activeThemeId: string;
   smartPlay: SmartPlaySettings;
+  editFolder: EditFolderSettings;
   createdAt: number;
 }
 
@@ -31,6 +37,10 @@ const defaultProfile: Profile = {
     enabled: true,
     duration: 8,
     timestamps: [45, 90, 180, 270], // 00:45, 01:30, 03:00, 04:30
+  },
+  editFolder: {
+    enabled: false,
+    folderPath: "",
   },
   createdAt: Date.now(),
 };
@@ -63,10 +73,11 @@ function getProfileSettings(): ProfileSettings {
       if (!parsed.activeProfileId) {
         parsed.activeProfileId = "default";
       }
-      // Migrate profiles that don't have smartPlay settings
+      // Migrate profiles that don't have smartPlay or editFolder settings
       parsed.profiles = parsed.profiles.map((p: Profile) => ({
         ...p,
         smartPlay: p.smartPlay || defaultSmartPlay,
+        editFolder: p.editFolder || { enabled: false, folderPath: "" },
       }));
       return parsed;
     }
@@ -95,6 +106,7 @@ interface AppContextType {
   addProfile: (name: string) => Profile;
   deleteProfile: (profileId: string) => void;
   updateSmartPlaySettings: (settings: SmartPlaySettings) => void;
+  updateEditFolderSettings: (settings: EditFolderSettings) => void;
 }
 
 const AppContext = createContext<AppContextType | undefined>(undefined);
@@ -183,6 +195,10 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           duration: 5,
           timestamps: [0, 60, 120, 180, 240, 300],
         },
+        editFolder: {
+          enabled: false,
+          folderPath: "",
+        },
         createdAt: Date.now(),
       };
 
@@ -203,6 +219,25 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const updateSmartPlaySettings = useCallback(
     (smartPlaySettings: SmartPlaySettings) => {
       const updatedProfile = { ...currentProfile, smartPlay: smartPlaySettings };
+      setCurrentProfile(updatedProfile);
+
+      const settings = getProfileSettings();
+      const updatedProfiles = settings.profiles.map((p) =>
+        p.id === updatedProfile.id ? updatedProfile : p
+      );
+      setAllProfiles(updatedProfiles);
+
+      saveProfileSettings({
+        ...settings,
+        profiles: updatedProfiles,
+      });
+    },
+    [currentProfile]
+  );
+
+  const updateEditFolderSettings = useCallback(
+    (editFolderSettings: EditFolderSettings) => {
+      const updatedProfile = { ...currentProfile, editFolder: editFolderSettings };
       setCurrentProfile(updatedProfile);
 
       const settings = getProfileSettings();
@@ -259,6 +294,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         addProfile,
         deleteProfile,
         updateSmartPlaySettings,
+        updateEditFolderSettings,
       }}
     >
       {children}

@@ -70,12 +70,27 @@ pub fn get_track_metadata(path: String) -> Result<TrackMetadata, String> {
         track.has_artwork = tag.album_cover().is_some();
     }
     
-    // Extract bitrate and sample rate from MP3 files using proper frame analysis
+    // Extract bitrate for MP3 files
+    // Use file size and duration for accurate average bitrate (works for both CBR and VBR)
     if track.file_type == "MP3" {
-        if let Some((bitrate, sample_rate)) = extract_mp3_info(&file_path) {
-            // Round to standard bitrate (320kbps, 192kbps, 128kbps, etc.)
-            track.bitrate = Some(round_to_standard_bitrate(bitrate));
+        // Get sample rate from MP3 frame headers
+        if let Some(sample_rate) = extract_mp3_sample_rate(&file_path) {
             track.sample_rate = Some(sample_rate);
+        }
+        
+        // Calculate bitrate from file size and duration (most accurate method)
+        // This works correctly for both CBR and VBR MP3s
+        if track.duration > 0.0 {
+            // bitrate (bps) = (file_size_bytes * 8) / duration_seconds
+            let calculated_bitrate = ((file_size as f64 * 8.0) / track.duration) as u32;
+            track.bitrate = Some(round_to_standard_bitrate(calculated_bitrate));
+        } else {
+            // If no duration from tags, try to get it from mp3_metadata
+            if let Some(duration) = get_mp3_duration(&file_path) {
+                track.duration = duration;
+                let calculated_bitrate = ((file_size as f64 * 8.0) / duration) as u32;
+                track.bitrate = Some(round_to_standard_bitrate(calculated_bitrate));
+            }
         }
     } else {
         // For other formats, set common defaults based on type
@@ -84,13 +99,6 @@ pub fn get_track_metadata(path: String) -> Result<TrackMetadata, String> {
             "M4A" | "AAC" => Some(44100),
             _ => None,
         };
-    }
-    
-    // Fallback: Estimate duration if not available from tags
-    if track.duration <= 0.0 && track.bitrate.is_some() {
-        let bitrate = track.bitrate.unwrap() as f64;
-        // duration = (file_size_bytes * 8) / bitrate_bps
-        track.duration = (file_size as f64 * 8.0) / bitrate;
     }
 
     // If no title, use filename
@@ -122,27 +130,24 @@ pub fn get_artwork(path: String) -> Result<Option<String>, String> {
     Ok(None)
 }
 
-// Extract actual bitrate and sample rate from MP3 files
-fn extract_mp3_info(path: &Path) -> Option<(u32, u32)> {
-    // Read MP3 metadata directly from path
+// Extract sample rate from MP3 frame headers
+fn extract_mp3_sample_rate(path: &Path) -> Option<u32> {
     let metadata = mp3_metadata::read_from_file(path).ok()?;
     
-    // Get the actual bitrate from MP3 frames
-    // mp3-metadata gives us frame-level information which is accurate
-    let bitrate = if let Some(frame) = metadata.frames.first() {
-        frame.bitrate as u32 * 1000 // Convert from kbps to bps
+    // Get sample rate from first frame
+    if let Some(frame) = metadata.frames.first() {
+        Some(frame.sampling_freq as u32)
     } else {
-        return None;
-    };
+        None
+    }
+}
+
+// Get duration from mp3_metadata (fallback when tags don't have it)
+fn get_mp3_duration(path: &Path) -> Option<f64> {
+    let metadata = mp3_metadata::read_from_file(path).ok()?;
     
-    // Get sample rate
-    let sample_rate = if let Some(frame) = metadata.frames.first() {
-        frame.sampling_freq as u32
-    } else {
-        return None;
-    };
-    
-    Some((bitrate, sample_rate))
+    // mp3_metadata provides duration
+    Some(metadata.duration.as_secs_f64())
 }
 
 // Round bitrate to nearest standard value

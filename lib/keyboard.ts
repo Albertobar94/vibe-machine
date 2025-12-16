@@ -9,7 +9,8 @@ export function useKeyboardShortcuts(
   onSmartPlayStop?: () => void,
   smartPlayActive?: boolean,
   onSmartPlayNext?: () => void,
-  onSmartPlayPrev?: () => void
+  onSmartPlayPrev?: () => void,
+  hasEditFolder?: boolean
 ) {
   useEffect(() => {
     const handleKeyPress = (event: KeyboardEvent) => {
@@ -42,6 +43,13 @@ export function useKeyboardShortcuts(
           // A for Like/Move or Keep (depending on destination)
           onDecision("like");
           handled = true;
+          break;
+        case "e":
+          // E for Edit (only if edit folder is enabled)
+          if (hasEditFolder) {
+            onDecision("edit");
+            handled = true;
+          }
           break;
         case "s":
           onDecision("skip");
@@ -107,5 +115,6 @@ export function useKeyboardShortcuts(
     smartPlayActive,
     onSmartPlayNext,
     onSmartPlayPrev,
+    hasEditFolder,
   ]);
 }

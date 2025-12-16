@@ -20,6 +20,7 @@ import {
   type TrackMetadata,
 } from "@/lib/tauri";
 import { useKeyboardShortcuts } from "@/lib/keyboard";
+import { useApp } from "@/lib/store";
 
 interface PlayerInterfaceProps {
   sourcePath: string;
@@ -35,6 +36,7 @@ interface PlayerInterfaceProps {
 
 export type Decision =
   | "like" // Move to destination (if destination exists) or keep in place
+  | "edit" // Move to edit folder (if enabled)
   | "dislike" // Move to trash
   | "skip" // Skip without processing
   | "quit"; // End session
@@ -45,6 +47,7 @@ export function PlayerInterface({
   onSessionEnd,
   onBack,
 }: PlayerInterfaceProps) {
+  const { profile } = useApp();
   const [tracks, setTracks] = useState<string[]>([]);
   const [currentIndex, setCurrentIndex] = useState(0);
   const [currentMetadata, setCurrentMetadata] = useState<TrackMetadata | null>(null);
@@ -54,6 +57,7 @@ export function PlayerInterface({
   const [stats, setStats] = useState({
     total: 0,
     liked: 0,
+    edited: 0,
     disliked: 0,
     skipped: 0,
   });
@@ -147,13 +151,24 @@ export function PlayerInterface({
               queueOperation("move");
               processFileOperation(opId, async () => {
                 await moveFile(currentTrack, destinationPath, false);
-                await markLiked(currentTrack, "like_with_artwork");
+                await markLiked(currentTrack, "like");
               });
             } else {
               // Keep in place
               queueOperation("keep");
               processFileOperation(opId, async () => {
-                await markLiked(currentTrack, "keep_in_place");
+                await markLiked(currentTrack, "like");
+              });
+            }
+            break;
+          case "edit":
+            setStats((prev) => ({ ...prev, edited: prev.edited + 1, total: prev.total + 1 }));
+            if (profile.editFolder.enabled && profile.editFolder.folderPath) {
+              // Move to edit folder
+              queueOperation("edit");
+              processFileOperation(opId, async () => {
+                await moveFile(currentTrack, profile.editFolder.folderPath, false);
+                await markLiked(currentTrack, "edit");
               });
             }
             break;
@@ -189,7 +204,16 @@ export function PlayerInterface({
         console.error("Action failed:", err);
       }
     },
-    [currentMetadata, currentIndex, tracks, destinationPath, trashPath, stats, onSessionEnd]
+    [
+      currentMetadata,
+      currentIndex,
+      tracks,
+      destinationPath,
+      trashPath,
+      stats,
+      onSessionEnd,
+      profile,
+    ]
   );
 
   // Process file operations in background
@@ -225,7 +249,8 @@ export function PlayerInterface({
     () => smartPlayStopRef.current?.(),
     smartPlayActive,
     () => smartPlayNextRef.current?.(),
-    () => smartPlayPrevRef.current?.()
+    () => smartPlayPrevRef.current?.(),
+    profile.editFolder.enabled && !!profile.editFolder.folderPath
   );
 
   if (loading) {
@@ -356,6 +381,7 @@ export function PlayerInterface({
                   audioRef={audioRef}
                   onDecision={handleDecision}
                   hasDestination={!!destinationPath}
+                  hasEditFolder={profile.editFolder.enabled && !!profile.editFolder.folderPath}
                   onSmartPlayStopReady={(stopFn) => {
                     smartPlayStopRef.current = stopFn;
                   }}

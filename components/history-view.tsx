@@ -103,7 +103,12 @@ export function HistoryView({ isOpen, onClose, folder }: HistoryViewProps) {
   const filteredEntries = entries.filter((entry) => {
     switch (filter) {
       case "liked":
-        return entry.action.startsWith("like") || entry.action.startsWith("keep") || entry.action === "like";
+        return (
+          entry.action === "like" ||
+          entry.action === "edit" ||
+          entry.action.startsWith("like") ||
+          entry.action.startsWith("keep")
+        );
       case "disliked":
         return entry.action === "dislike";
       case "missing":
@@ -124,7 +129,12 @@ export function HistoryView({ isOpen, onClose, folder }: HistoryViewProps) {
   };
 
   const getActionColor = (action: string) => {
-    if (action.startsWith("like") || action.startsWith("keep")) {
+    if (
+      action === "like" ||
+      action === "edit" ||
+      action.startsWith("like") ||
+      action.startsWith("keep")
+    ) {
       return { bg: "rgba(var(--theme-success-rgb), 0.15)", color: "var(--theme-success)" };
     }
     if (action === "dislike") {
@@ -175,11 +185,10 @@ export function HistoryView({ isOpen, onClose, folder }: HistoryViewProps) {
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.95, y: 20 }}
               transition={{ type: "spring", duration: 0.4, bounce: 0.2 }}
-              className="relative w-full max-w-2xl max-h-[85vh] rounded-2xl overflow-hidden shadow-2xl flex flex-col pointer-events-auto"
+              className="relative w-full max-w-2xl max-h-[85vh] rounded-2xl overflow-hidden flex flex-col pointer-events-auto"
               style={{
                 backgroundColor: "var(--theme-bg)",
                 border: "1px solid var(--theme-border)",
-                boxShadow: "0 25px 50px -12px rgba(0, 0, 0, 0.5)",
               }}
             >
               {/* Header */}
@@ -339,38 +348,55 @@ export function HistoryView({ isOpen, onClose, folder }: HistoryViewProps) {
                             <p className="text-xs text-theme-muted truncate">{entry.folder}</p>
                           </div>
                           <div className="flex items-center gap-2 flex-shrink-0">
-                            {!entry.fileExists && entry.action !== "dislike" && (
-                              <Badge
-                                variant="outline"
-                                className="text-[10px] px-2 py-0.5"
-                                style={{
-                                  backgroundColor: 
-                                    (entry.action === "like_with_artwork" || entry.action === "like_without_artwork")
-                                      ? "rgba(var(--theme-primary-rgb), 0.1)"
-                                      : "rgba(251, 146, 60, 0.1)",
-                                  color: 
-                                    (entry.action === "like_with_artwork" || entry.action === "like_without_artwork")
-                                      ? "var(--theme-primary)"
-                                      : "#fb923c",
-                                  borderColor: 
-                                    (entry.action === "like_with_artwork" || entry.action === "like_without_artwork")
-                                      ? "rgba(var(--theme-primary-rgb), 0.3)"
-                                      : "rgba(251, 146, 60, 0.3)",
-                                }}
-                              >
-                                {(entry.action === "like_with_artwork" || entry.action === "like_without_artwork") ? (
-                                  <>
-                                    <Check className="w-3 h-3 mr-1" />
-                                    Moved
-                                  </>
-                                ) : (
-                                  <>
-                                <AlertTriangle className="w-3 h-3 mr-1" />
-                                Missing
-                                  </>
-                                )}
-                              </Badge>
-                            )}
+                            {!entry.fileExists &&
+                              entry.action !== "dislike" &&
+                              (() => {
+                                // Determine if track was moved (like/edit) or kept in place
+                                const wasMoved =
+                                  entry.action === "like" ||
+                                  entry.action === "edit" ||
+                                  entry.action === "like_with_artwork" ||
+                                  entry.action === "like_without_artwork";
+
+                                const wasKept =
+                                  entry.action === "keep_in_place" ||
+                                  entry.action === "keep_in_place_no_art";
+
+                                if (wasMoved) {
+                                  // Track was moved to another folder - show "Moved" badge
+                                  return (
+                                    <Badge
+                                      variant="outline"
+                                      className="text-[10px] px-2 py-0.5"
+                                      style={{
+                                        backgroundColor: "rgba(var(--theme-primary-rgb), 0.1)",
+                                        color: "var(--theme-primary)",
+                                        borderColor: "rgba(var(--theme-primary-rgb), 0.3)",
+                                      }}
+                                    >
+                                      <Check className="w-3 h-3 mr-1" />
+                                      Moved
+                                    </Badge>
+                                  );
+                                } else if (wasKept) {
+                                  // Track was kept in place but no longer exists - show "Missing" badge
+                                  return (
+                                    <Badge
+                                      variant="outline"
+                                      className="text-[10px] px-2 py-0.5"
+                                      style={{
+                                        backgroundColor: "rgba(251, 146, 60, 0.1)",
+                                        color: "#fb923c",
+                                        borderColor: "rgba(251, 146, 60, 0.3)",
+                                      }}
+                                    >
+                                      <AlertTriangle className="w-3 h-3 mr-1" />
+                                      Missing
+                                    </Badge>
+                                  );
+                                }
+                                return null;
+                              })()}
                             <span className="text-[10px] text-theme-muted">
                               {formatDate(entry.timestamp)}
                             </span>

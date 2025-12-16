@@ -51,10 +51,9 @@ export function SessionSummary({ stats, onRestart }: SessionSummaryProps) {
                 transition={{ type: "spring", stiffness: 200, delay: 0.2 }}
               >
                 <div
-                  className="w-24 h-24 mx-auto rounded-full flex items-center justify-center shadow-2xl"
+                  className="w-24 h-24 mx-auto rounded-full flex items-center justify-center"
                   style={{
                     backgroundColor: "var(--theme-primary)",
-                    boxShadow: `0 20px 40px rgba(var(--theme-primary-rgb), 0.4)`,
                   }}
                 >
                   <Trophy className="w-12 h-12 text-black" />
@@ -164,11 +163,10 @@ export function SessionSummary({ stats, onRestart }: SessionSummaryProps) {
             >
               <Button
                 onClick={onRestart}
-                className="w-full h-14 text-base font-bold shadow-xl transition-all"
+                className="w-full h-14 text-base font-bold transition-all"
                 style={{
                   backgroundColor: "var(--theme-primary)",
                   color: "#000",
-                  boxShadow: `0 15px 40px rgba(var(--theme-primary-rgb), 0.4)`,
                 }}
               >
                 <RotateCcw className="w-5 h-5 mr-2" />
