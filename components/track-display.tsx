@@ -31,6 +31,7 @@ interface TrackDisplayProps {
   onSmartPlayStopReady?: (stopFn: () => void) => void;
   onSmartPlayNavigationReady?: (nextFn: () => void, prevFn: () => void) => void;
   onSmartPlayStateChange?: (active: boolean) => void;
+  onArtworkChange?: (artworkUrl: string | null) => void;
 }
 
 // Default Smart Play settings as fallback
@@ -48,6 +49,7 @@ export function TrackDisplay({
   onSmartPlayStopReady,
   onSmartPlayNavigationReady,
   onSmartPlayStateChange,
+  onArtworkChange,
 }: TrackDisplayProps) {
   const { profile } = useApp();
 
@@ -83,10 +85,17 @@ export function TrackDisplay({
     const loadArtwork = async () => {
       try {
         setArtworkUrl(null);
+        if (onArtworkChange) {
+          onArtworkChange(null);
+        }
         if (metadata.hasArtwork) {
           const artwork = await getArtwork(metadata.filepath);
           if (artwork) {
-            setArtworkUrl(`data:image/jpeg;base64,${artwork}`);
+            const url = `data:image/jpeg;base64,${artwork}`;
+            setArtworkUrl(url);
+            if (onArtworkChange) {
+              onArtworkChange(url);
+            }
           }
         }
       } catch (error) {
@@ -94,7 +103,7 @@ export function TrackDisplay({
       }
     };
     loadArtwork();
-  }, [metadata]);
+  }, [metadata, onArtworkChange]);
 
   // Setup audio element
   useEffect(() => {

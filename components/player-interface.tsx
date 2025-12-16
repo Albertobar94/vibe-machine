@@ -7,6 +7,7 @@ import { ControlButtons } from "./control-buttons";
 import { StatsBar } from "./stats-bar";
 import { KeyboardLegend } from "./keyboard-legend";
 import { OperationQueueIndicator } from "./operation-queue-indicator";
+import { AnimatedBackground } from "./animated-background";
 import { Loader2, FolderOpen, Trophy, AlertCircle, ArrowLeft } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -57,6 +58,7 @@ export function PlayerInterface({
     skipped: 0,
   });
   const [smartPlayActive, setSmartPlayActive] = useState(false);
+  const [currentArtwork, setCurrentArtwork] = useState<string | null>(null);
   const [processingOperation, setProcessingOperation] = useState(false);
   const [operationQueue, setOperationQueue] = useState<
     Array<{
@@ -322,8 +324,11 @@ export function PlayerInterface({
   }
 
   return (
-    <div className="h-full w-full flex flex-col overflow-hidden">
+    <div className="h-full w-full flex flex-col overflow-hidden relative">
       <audio ref={audioRef} preload="auto" />
+
+      {/* Animated Background */}
+      <AnimatedBackground artworkUrl={currentArtwork} />
 
       {/* Keyboard Legend */}
       <KeyboardLegend />
@@ -359,6 +364,7 @@ export function PlayerInterface({
                     smartPlayPrevRef.current = prevFn;
                   }}
                   onSmartPlayStateChange={setSmartPlayActive}
+                  onArtworkChange={setCurrentArtwork}
                 />
               </motion.div>
             )}

@@ -6,6 +6,7 @@ import { PlayerInterface } from "@/components/player-interface";
 import { SessionSummary } from "@/components/session-summary";
 import { SettingsModal } from "@/components/settings-modal";
 import { HistoryView } from "@/components/history-view";
+import { AnimatedBackground } from "@/components/animated-background";
 import { Settings, History, Music } from "lucide-react";
 
 export type AppState = "setup" | "playing" | "summary";
@@ -48,6 +49,9 @@ export default function Home() {
       className="fixed inset-0 flex flex-col overflow-hidden"
       style={{ backgroundColor: "var(--theme-bg)" }}
     >
+      {/* Animated Background - Only on setup and summary screens */}
+      {(appState === "setup" || appState === "summary") && <AnimatedBackground artworkUrl={null} />}
+
       {/* Skip to main content link for accessibility */}
       <a href="#main-content" className="skip-link">
         Skip to main content
