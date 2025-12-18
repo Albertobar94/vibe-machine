@@ -307,7 +307,11 @@ export function SeekableProgress({
 
       {/* Time Display */}
       <div className="flex justify-between items-center text-base font-mono px-1">
-        <span className="tabular-nums font-bold text-lg" style={{ color: "var(--theme-primary)" }}>
+        <span 
+          key={`current-time-${Math.floor(currentTime)}`}
+          className="tabular-nums font-bold text-lg" 
+          style={{ color: "var(--theme-primary)" }}
+        >
           {formatTime(currentTime)}
         </span>
         <span className="text-theme-muted tabular-nums">{formatTime(duration)}</span>

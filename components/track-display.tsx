@@ -15,6 +15,12 @@ import {
   Pause,
   Calendar,
   Music2,
+  Square,
+  RotateCcw,
+  Heart,
+  Trash2,
+  SkipForward,
+  FolderInput,
 } from "lucide-react";
 import { formatTime, formatFileSize } from "@/lib/utils";
 import { getArtwork, type TrackMetadata } from "@/lib/tauri";
@@ -33,6 +39,15 @@ interface TrackDisplayProps {
   onSmartPlayNavigationReady?: (nextFn: () => void, prevFn: () => void) => void;
   onSmartPlayStateChange?: (active: boolean) => void;
   onArtworkChange?: (artworkUrl: string | null) => void;
+  // Stats for session progress
+  currentTrack?: number;
+  totalTracks?: number;
+  stats?: {
+    total: number;
+    liked: number;
+    disliked: number;
+    skipped: number;
+  };
 }
 
 // Default Smart Play settings as fallback
@@ -52,6 +67,9 @@ export function TrackDisplay({
   onSmartPlayNavigationReady,
   onSmartPlayStateChange,
   onArtworkChange,
+  currentTrack = 1,
+  totalTracks = 1,
+  stats = { total: 0, liked: 0, disliked: 0, skipped: 0 },
 }: TrackDisplayProps) {
   const { profile } = useApp();
 
@@ -162,10 +180,14 @@ export function TrackDisplay({
         const handleSeeked = () => {
           smartPlayRef.current.isSeeking = false;
           audio.removeEventListener("seeked", handleSeeked);
+          // Ensure the displayed time updates after seek completes
+          setCurrentTime(audio.currentTime);
         };
 
         audio.addEventListener("seeked", handleSeeked);
         audio.currentTime = firstTimestamp;
+        // Immediately update the displayed time to match the seek position
+        setCurrentTime(audio.currentTime);
       }
 
       audio.play().catch(console.error);
@@ -213,12 +235,14 @@ export function TrackDisplay({
 
     let lastUpdate = 0;
     const updateInterval = 50; // Update every 50ms for responsive smart play
+    let isRunning = true;
+    let localFrameId: number | null = null;
 
     const tick = (timestamp: number) => {
+      if (!isRunning) return;
+
       if (timestamp - lastUpdate >= updateInterval) {
         lastUpdate = timestamp;
-
-        // Always update current time for UI
         setCurrentTime(audio.currentTime);
 
         // Smart play logic - read from refs to avoid stale closures
@@ -236,29 +260,22 @@ export function TrackDisplay({
               const nextIdx = sp.index + 1;
               const nextTime = settings.timestamps[nextIdx];
 
-              // Set seeking flag
               sp.isSeeking = true;
               sp.index = nextIdx;
               sp.startTime = nextTime;
-
-              // Update React state
               setCurrentSmartPlayIndex(nextIdx);
 
-              // Handle seek completion
               const handleSeeked = () => {
                 sp.isSeeking = false;
                 audio.removeEventListener("seeked", handleSeeked);
               };
-
               audio.addEventListener("seeked", handleSeeked);
-
-              // Perform the seek
               audio.currentTime = nextTime;
             } else {
-              // Finished all clips - stop smart play
-              sp.active = false;
+              // Finished all clips - restart from first section if user presses space
+              sp.index = 0;
+              sp.startTime = settings.timestamps[0];
               sp.isSeeking = false;
-              setSmartPlayActive(false);
               setCurrentSmartPlayIndex(0);
               audio.pause();
             }
@@ -266,15 +283,26 @@ export function TrackDisplay({
         }
       }
 
-      animationFrameRef.current = requestAnimationFrame(tick);
+      localFrameId = requestAnimationFrame(tick);
+      animationFrameRef.current = localFrameId;
     };
 
-    animationFrameRef.current = requestAnimationFrame(tick);
+    localFrameId = requestAnimationFrame(tick);
+    animationFrameRef.current = localFrameId;
+
+    // Fallback interval ensures time updates even when requestAnimationFrame is throttled
+    const fallbackInterval = setInterval(() => {
+      if (!isRunning) return;
+      setCurrentTime(audio.currentTime);
+    }, 100);
 
     return () => {
-      if (animationFrameRef.current) {
-        cancelAnimationFrame(animationFrameRef.current);
+      isRunning = false;
+      if (localFrameId !== null) {
+        cancelAnimationFrame(localFrameId);
       }
+      animationFrameRef.current = null;
+      clearInterval(fallbackInterval);
     };
   }, [audioRef]);
 
@@ -460,6 +488,8 @@ export function TrackDisplay({
     }
   }, [onSmartPlayStateChange, smartPlayActive]);
 
+  const progress = totalTracks > 0 ? (currentTrack / totalTracks) * 100 : 0;
+
   return (
     <Card
       className="backdrop-blur-2xl border overflow-hidden"
@@ -469,17 +499,130 @@ export function TrackDisplay({
       }}
     >
       <CardContent className="p-0">
-        {/* Smart Play Status Bar - Prominent UI */}
+        {/* Session Stats Header - Top row */}
         <motion.div
           initial={{ opacity: 0, y: -10 }}
           animate={{ opacity: 1, y: 0 }}
+          className="px-4 py-3 border-b flex items-center justify-between gap-4"
+          style={{
+            backgroundColor: "rgba(255,255,255,0.02)",
+            borderColor: "var(--theme-border)",
+          }}
+          role="region"
+          aria-label="Session statistics"
+        >
+          {/* Left: Track Counter */}
+          <div className="flex items-center gap-3">
+            <div
+              className="w-10 h-10 rounded-full flex items-center justify-center flex-shrink-0"
+              style={{
+                background: `conic-gradient(var(--theme-primary) ${progress}%, rgba(255,255,255,0.06) ${progress}%)`,
+              }}
+            >
+              <div
+                className="w-8 h-8 rounded-full flex items-center justify-center"
+                style={{ backgroundColor: "var(--theme-bg-card)" }}
+              >
+                <Disc3
+                  className="w-4 h-4"
+                  style={{ color: "var(--theme-primary)", opacity: 0.9 }}
+                />
+              </div>
+            </div>
+
+            <div className="min-w-0">
+              <div className="flex items-baseline gap-1.5">
+                <span
+                  className="text-2xl font-bold tabular-nums"
+                  style={{ color: "var(--theme-primary)" }}
+                >
+                  {currentTrack}
+                </span>
+                <span className="text-sm font-medium" style={{ color: "rgba(255,255,255,0.4)" }}>
+                  / {totalTracks}
+                </span>
+              </div>
+              <p className="text-xs" style={{ color: "rgba(255,255,255,0.4)" }}>
+                {totalTracks - currentTrack} left
+              </p>
+            </div>
+          </div>
+
+          {/* Right: Quick Stats */}
+          <div className="flex items-center gap-1.5">
+            <div
+              className="flex items-center gap-1 px-2 py-1 rounded-full"
+              style={{ backgroundColor: "rgba(255,255,255,0.04)" }}
+              role="status"
+              aria-label={`Liked: ${stats.liked}`}
+            >
+              <span style={{ opacity: 0.5 }}>
+                <svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  width="14"
+                  height="14"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                >
+                  <path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z" />
+                </svg>
+              </span>
+              <span
+                className="text-xs font-semibold tabular-nums"
+                style={{ color: "rgba(255,255,255,0.6)" }}
+              >
+                {stats.liked}
+              </span>
+            </div>
+            <div
+              className="flex items-center gap-1 px-2 py-1 rounded-full"
+              style={{ backgroundColor: "rgba(255,255,255,0.04)" }}
+              role="status"
+              aria-label={`Deleted: ${stats.disliked}`}
+            >
+              <span style={{ opacity: 0.5 }}>
+                <svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  width="14"
+                  height="14"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                >
+                  <path d="M3 6h18" />
+                  <path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6" />
+                  <path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2" />
+                </svg>
+              </span>
+              <span
+                className="text-xs font-semibold tabular-nums"
+                style={{ color: "rgba(255,255,255,0.6)" }}
+              >
+                {stats.disliked}
+              </span>
+            </div>
+          </div>
+        </motion.div>
+
+        {/* Smart Play Status Bar - Clean, focused UI */}
+        <motion.div
+          initial={{ opacity: 0, y: -10 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.1 }}
           className="px-4 py-3 border-b"
           style={{
             background: smartPlayActive
-              ? "linear-gradient(135deg, rgba(var(--theme-primary-rgb), 0.2) 0%, rgba(var(--theme-primary-rgb), 0.1) 100%)"
-              : "linear-gradient(135deg, rgba(255,255,255,0.05) 0%, rgba(255,255,255,0.02) 100%)",
+              ? "rgba(var(--theme-primary-rgb), 0.08)"
+              : "rgba(255,255,255,0.02)",
             borderColor: smartPlayActive
-              ? "rgba(var(--theme-primary-rgb), 0.3)"
+              ? "rgba(var(--theme-primary-rgb), 0.2)"
               : "var(--theme-border)",
           }}
           role="status"
@@ -495,42 +638,25 @@ export function TrackDisplay({
           <div className="flex items-center justify-between">
             {/* Left: Status indicator and label */}
             <div className="flex items-center gap-3">
-              <motion.div
-                className="relative"
-                animate={smartPlayActive ? { scale: [1, 1.2, 1] } : {}}
-                transition={{ duration: 1.5, repeat: Infinity }}
-              >
-                <div
-                  className="w-3 h-3 rounded-full"
-                  style={{
-                    backgroundColor: smartPlayActive
-                      ? "var(--theme-primary)"
-                      : "rgba(128,128,128,0.4)",
-                    boxShadow: smartPlayActive
-                      ? "0 0 12px rgba(var(--theme-primary-rgb), 0.6)"
-                      : "none",
-                  }}
-                />
-                {smartPlayActive && (
-                  <motion.div
-                    className="absolute inset-0 rounded-full"
-                    style={{ backgroundColor: "var(--theme-primary)" }}
-                    animate={{ scale: [1, 2], opacity: [0.6, 0] }}
-                    transition={{ duration: 1.5, repeat: Infinity }}
-                  />
-                )}
-              </motion.div>
+              <div
+                className="w-2 h-2 rounded-full"
+                style={{
+                  backgroundColor: smartPlayActive
+                    ? "var(--theme-primary)"
+                    : "rgba(255,255,255,0.3)",
+                }}
+              />
               <div>
                 <span
-                  className="text-sm font-bold"
+                  className="text-sm font-semibold"
                   style={{
-                    color: smartPlayActive ? "var(--theme-primary)" : "rgba(255, 165, 0, 0.8)",
+                    color: smartPlayActive ? "var(--theme-primary)" : "rgba(255,255,255,0.5)",
                   }}
                 >
-                  {smartPlayActive ? "⚡ SMART PLAY ACTIVE" : "⚠️ SMART PLAY INACTIVE"}
+                  {smartPlayActive ? "Smart Play Active" : "Smart Play"}
                 </span>
                 <span className="text-xs text-theme-muted ml-2">
-                  {profileSmartPlay.duration}s × {profileSmartPlay.timestamps.length} points
+                  {profileSmartPlay.duration}s × {profileSmartPlay.timestamps.length} sections
                 </span>
               </div>
             </div>
@@ -542,63 +668,45 @@ export function TrackDisplay({
                   {/* Visual progress dots */}
                   <div className="hidden sm:flex items-center gap-1" aria-hidden="true">
                     {profileSmartPlay.timestamps.map((_, idx) => (
-                      <motion.div
+                      <div
                         key={idx}
-                        className="w-2 h-2 rounded-full transition-colors"
+                        className="w-1.5 h-1.5 rounded-full transition-colors"
                         style={{
                           backgroundColor:
-                            idx < currentSmartPlayIndex
+                            idx <= currentSmartPlayIndex
                               ? "var(--theme-primary)"
-                              : idx === currentSmartPlayIndex
-                              ? "var(--theme-primary)"
-                              : "rgba(255,255,255,0.2)",
-                          opacity: idx <= currentSmartPlayIndex ? 1 : 0.4,
+                              : "rgba(255,255,255,0.15)",
+                          opacity: idx <= currentSmartPlayIndex ? 0.9 : 0.3,
                         }}
-                        animate={idx === currentSmartPlayIndex ? { scale: [1, 1.3, 1] } : {}}
-                        transition={{ duration: 0.8, repeat: Infinity }}
                       />
                     ))}
                   </div>
 
-                  {/* Current position badge */}
-                  <motion.div
-                    className="px-3 py-1 rounded-full text-sm font-bold"
+                  {/* Current position text */}
+                  <div
+                    className="px-2.5 py-0.5 rounded text-xs font-medium tabular-nums"
                     style={{
-                      backgroundColor: "var(--theme-primary)",
-                      color: "#000",
+                      backgroundColor: "rgba(255,255,255,0.08)",
+                      color: "rgba(255,255,255,0.7)",
                     }}
-                    animate={{ scale: [1, 1.05, 1] }}
-                    transition={{ duration: 1, repeat: Infinity }}
                   >
-                    {currentSmartPlayIndex + 1} / {profileSmartPlay.timestamps.length}
-                  </motion.div>
+                    {currentSmartPlayIndex + 1}/{profileSmartPlay.timestamps.length}
+                  </div>
                 </>
-              )}
-
-              {!smartPlayActive && (
-                <div
-                  className="px-3 py-1 rounded-full text-xs font-semibold"
-                  style={{
-                    backgroundColor: "rgba(var(--theme-primary-rgb), 0.15)",
-                    color: "var(--theme-primary)",
-                  }}
-                >
-                  Auto-Preview
-                </div>
               )}
             </div>
           </div>
 
-          {/* Progress bar for Smart Play */}
+          {/* Subtle progress bar for Smart Play */}
           {smartPlayActive && (
             <div className="mt-2">
               <div
-                className="h-1 rounded-full overflow-hidden"
-                style={{ backgroundColor: "rgba(255,255,255,0.1)" }}
+                className="h-0.5 rounded-full overflow-hidden"
+                style={{ backgroundColor: "rgba(255,255,255,0.06)" }}
               >
                 <motion.div
                   className="h-full rounded-full"
-                  style={{ backgroundColor: "var(--theme-primary)" }}
+                  style={{ backgroundColor: "var(--theme-primary)", opacity: 0.6 }}
                   initial={{ width: "0%" }}
                   animate={{
                     width: `${
@@ -826,12 +934,12 @@ function MetadataBadge({ icon, value, accent = false, large = false }: MetadataB
         large ? "px-4 py-2 text-base" : "px-3 py-1.5 text-sm"
       } font-medium`}
       style={{
-        backgroundColor: accent ? "rgba(var(--theme-primary-rgb), 0.15)" : "rgba(255,255,255,0.05)",
-        color: accent ? "var(--theme-primary)" : "var(--theme-text-muted)",
-        borderColor: accent ? "rgba(var(--theme-primary-rgb), 0.3)" : "var(--theme-border)",
+        backgroundColor: accent ? "rgba(var(--theme-primary-rgb), 0.1)" : "rgba(255,255,255,0.03)",
+        color: accent ? "var(--theme-primary)" : "rgba(255,255,255,0.5)",
+        borderColor: accent ? "rgba(var(--theme-primary-rgb), 0.2)" : "rgba(255,255,255,0.08)",
       }}
     >
-      <span style={{ color: accent ? "var(--theme-primary)" : "var(--theme-text-muted)" }}>
+      <span style={{ color: accent ? "var(--theme-primary)" : "rgba(255,255,255,0.4)" }}>
         {icon}
       </span>
       <span className={large ? "font-bold" : ""}>{value}</span>
@@ -839,15 +947,15 @@ function MetadataBadge({ icon, value, accent = false, large = false }: MetadataB
   );
 }
 
-// Bitrate quality badge with visual quality indicator
+// Bitrate quality badge - simplified, less colorful
 function BitrateQualityBadge({ bitrate }: { bitrate: number }) {
   // Determine quality level based on bitrate
   const getQualityInfo = (kbps: number) => {
-    if (kbps >= 320) return { label: "HQ", color: "#22c55e", description: "High Quality" };
-    if (kbps >= 256) return { label: "Good", color: "#84cc16", description: "Good Quality" };
-    if (kbps >= 192) return { label: "OK", color: "#eab308", description: "Acceptable" };
-    if (kbps >= 128) return { label: "Low", color: "#f97316", description: "Low Quality" };
-    return { label: "Poor", color: "#ef4444", description: "Poor Quality" };
+    if (kbps >= 320) return { label: "HQ", description: "High Quality" };
+    if (kbps >= 256) return { label: "Good", description: "Good Quality" };
+    if (kbps >= 192) return { label: "OK", description: "Acceptable" };
+    if (kbps >= 128) return { label: "Low", description: "Low Quality" };
+    return { label: "Poor", description: "Poor Quality" };
   };
 
   const quality = getQualityInfo(bitrate);
@@ -857,20 +965,20 @@ function BitrateQualityBadge({ bitrate }: { bitrate: number }) {
       variant="outline"
       className="flex items-center gap-2 px-3 py-1.5 text-sm font-medium"
       style={{
-        backgroundColor: `${quality.color}20`,
-        color: quality.color,
-        borderColor: `${quality.color}50`,
+        backgroundColor: "rgba(255,255,255,0.03)",
+        color: "rgba(255,255,255,0.5)",
+        borderColor: "rgba(255,255,255,0.08)",
       }}
       title={`${quality.description} - ${bitrate} kbps`}
     >
       <Music2 className="w-3.5 h-3.5" />
       <span className="font-bold">{bitrate}</span>
-      <span className="text-xs opacity-80">kbps</span>
+      <span className="text-xs opacity-70">kbps</span>
       <span
-        className="ml-1 px-1.5 py-0.5 rounded text-[10px] font-bold uppercase"
+        className="ml-1 px-1.5 py-0.5 rounded text-[10px] font-medium"
         style={{
-          backgroundColor: quality.color,
-          color: "#000",
+          backgroundColor: "rgba(255,255,255,0.1)",
+          color: "rgba(255,255,255,0.6)",
         }}
       >
         {quality.label}
@@ -913,86 +1021,125 @@ function TrackControls({
 
   return (
     <div className="pt-3 space-y-3">
-      {/* Smart Play Control - Prominent Section */}
-      <div
-        className="flex items-center justify-center gap-2 pb-3 border-b"
-        style={{ borderColor: "var(--theme-border-light)" }}
-      >
-        <motion.button
-          whileHover={{ scale: 1.03 }}
-          whileTap={{ scale: 0.97 }}
-          onClick={onSmartPlayToggle}
-          className="relative flex items-center gap-3 px-6 py-3 rounded-xl text-base font-bold transition-all focus:outline-none focus:ring-2 focus:ring-opacity-50"
-          style={{
-            background: smartPlayActive
-              ? "linear-gradient(135deg, #ef4444 0%, #dc2626 100%)"
-              : "linear-gradient(135deg, var(--theme-primary) 0%, rgba(var(--theme-primary-rgb), 0.8) 100%)",
-            color: smartPlayActive ? "#fff" : "#000",
-          }}
-          title={
-            smartPlayActive ? "Stop Smart Play" : "Start Smart Play - Preview track at key moments"
-          }
-          aria-label={smartPlayActive ? "Stop Smart Play" : "Start Smart Play preview"}
-          aria-pressed={smartPlayActive}
-        >
-          {smartPlayActive ? (
-            <>
-              <Square className="w-5 h-5" />
-              <span>Stop Smart Play</span>
-            </>
-          ) : (
-            <>
-              <Zap className="w-5 h-5" />
-              <span>Smart Play</span>
-            </>
-          )}
-
-          {/* Active indicator pulse */}
-          {smartPlayActive && (
-            <motion.div
-              className="absolute -top-1 -right-1 w-3 h-3 rounded-full"
-              style={{ backgroundColor: "#fbbf24" }}
-              animate={{ scale: [1, 1.2, 1], opacity: [1, 0.6, 1] }}
-              transition={{ duration: 1.5, repeat: Infinity }}
-            />
-          )}
-        </motion.button>
-
-        {/* Replay - Secondary action */}
-        <CompactButton
-          icon={<RotateCcw className="w-4 h-4" />}
-          label="Replay"
-          onClick={onReplay}
-          variant="ghost"
-          title={
-            smartPlayActive
-              ? "Restart Smart Play from first section (R)"
-              : "Enable Smart Play to use Replay"
-          }
-          ariaLabel={
-            smartPlayActive
-              ? "Restart Smart Play from first section"
-              : "Replay disabled - enable Smart Play"
-          }
-          disabled={!smartPlayActive}
-        />
-      </div>
-
-      {/* Playback & Track Decision Controls */}
-      <div className="flex flex-wrap items-center justify-center gap-2">
-        {/* Play/Pause hint */}
-        <div className="w-full text-center mb-2">
-          <span className="text-xs text-theme-muted">
-            Press{" "}
-            <kbd className="px-1.5 py-0.5 rounded bg-white/10 text-[10px] font-mono">SPACE</kbd> to
-            pause/play or stop Smart Play
+      {/* Smart Play Control - Prominent Section with Clear Labeling */}
+      <div className="pb-3 border-b space-y-3" style={{ borderColor: "var(--theme-border-light)" }}>
+        {/* Smart Play Header Label */}
+        <div className="flex items-center gap-2">
+          <Zap className="w-4 h-4" style={{ color: "var(--theme-primary)", opacity: 0.8 }} />
+          <span
+            className="text-xs font-semibold uppercase tracking-wider"
+            style={{ color: "var(--theme-primary)", opacity: 0.8 }}
+          >
+            Smart Play Controls
           </span>
         </div>
 
-        {/* Move or Keep */}
+        {/* Buttons Row */}
+        <div className="flex items-center justify-center gap-2">
+          <motion.button
+            whileHover={{ scale: 1.02 }}
+            whileTap={{ scale: 0.98 }}
+            onClick={onSmartPlayToggle}
+            className="relative flex items-center gap-3 px-6 py-3 rounded-xl text-base font-semibold transition-all focus:outline-none focus:ring-2 focus:ring-opacity-50"
+            style={{
+              background: smartPlayActive ? "rgba(255,255,255,0.08)" : "var(--theme-primary)",
+              color: smartPlayActive ? "rgba(255,255,255,0.9)" : "#000",
+              border: smartPlayActive ? "1px solid rgba(255,255,255,0.12)" : "none",
+            }}
+            title={
+              smartPlayActive
+                ? "Stop Smart Play session"
+                : "Start Smart Play - Preview track at key moments"
+            }
+            aria-label={smartPlayActive ? "Stop Smart Play" : "Start Smart Play preview"}
+            aria-pressed={smartPlayActive}
+          >
+            {smartPlayActive ? (
+              <>
+                <Square className="w-4 h-4" />
+                <span>Stop Smart Play</span>
+              </>
+            ) : (
+              <>
+                <Zap className="w-4 h-4" />
+                <span>Start Smart Play</span>
+              </>
+            )}
+          </motion.button>
+
+          {/* Replay - Minimal secondary action */}
+          <button
+            onClick={onReplay}
+            disabled={!smartPlayActive}
+            className="px-4 py-2 rounded-lg text-sm font-medium transition-all disabled:opacity-30 disabled:cursor-not-allowed hover:bg-white/5"
+            style={{
+              color: "rgba(255,255,255,0.5)",
+              backgroundColor: "transparent",
+            }}
+            title={
+              smartPlayActive
+                ? "Restart Smart Play from first section (R)"
+                : "Enable Smart Play to use Replay"
+            }
+            aria-label={
+              smartPlayActive
+                ? "Restart Smart Play from first section"
+                : "Replay disabled - enable Smart Play"
+            }
+          >
+            <RotateCcw className="w-4 h-4" />
+          </button>
+        </div>
+
+        {/* Smart Play Keyboard Hint - Only show when active */}
+        {smartPlayActive && (
+          <motion.div
+            initial={{ opacity: 0, height: 0 }}
+            animate={{ opacity: 1, height: "auto" }}
+            exit={{ opacity: 0, height: 0 }}
+            className="flex items-center justify-center gap-2 pt-1"
+          >
+            <div
+              className="flex items-center gap-2 px-3 py-1.5 rounded-lg"
+              style={{ backgroundColor: "rgba(var(--theme-primary-rgb), 0.08)" }}
+            >
+              <kbd className="px-2 py-0.5 rounded bg-white/10 text-[10px] font-mono font-semibold">
+                SPACE
+              </kbd>
+              <span className="text-xs" style={{ color: "rgba(255,255,255,0.6)" }}>
+                to pause/resume
+              </span>
+              <span className="text-xs opacity-50">•</span>
+              <kbd className="px-2 py-0.5 rounded bg-white/10 text-[10px] font-mono font-semibold">
+                ←
+              </kbd>
+              <kbd className="px-2 py-0.5 rounded bg-white/10 text-[10px] font-mono font-semibold">
+                →
+              </kbd>
+              <span className="text-xs" style={{ color: "rgba(255,255,255,0.6)" }}>
+                to navigate sections
+              </span>
+            </div>
+          </motion.div>
+        )}
+      </div>
+
+      {/* Track Decision Controls */}
+      <div className="flex flex-wrap items-center justify-center gap-2">
+        {/* Action label */}
+        <div className="w-full text-center mb-2">
+          <span
+            className="text-xs font-semibold uppercase tracking-wider"
+            style={{ color: "rgba(255,255,255,0.4)" }}
+          >
+            Track Actions
+          </span>
+        </div>
+
+        {/* PRIMARY: Move or Keep - Bold, clear call to action */}
         <CompactButton
           icon={
-            hasDestination ? <FolderInput className="w-4 h-4" /> : <Heart className="w-4 h-4" />
+            hasDestination ? <FolderInput className="w-5 h-5" /> : <Heart className="w-5 h-5" />
           }
           label={hasDestination ? "Move" : "Keep"}
           onClick={() => onDecision("like")}
@@ -1005,50 +1152,34 @@ function TrackControls({
           }
         />
 
-        {/* Edit - Only shown if edit folder is enabled */}
+        {/* SECONDARY ACTIONS - Muted colors */}
         {hasEditFolder && (
-          <>
-            {/* Divider */}
-            <div
-              className="w-px h-8 mx-1"
-              style={{ backgroundColor: "rgba(255,255,255,0.15)" }}
-              aria-hidden="true"
-            />
-
-            <CompactButton
-              icon={<FolderInput className="w-4 h-4" />}
-              label="Edit"
-              onClick={() => onDecision("edit")}
-              variant="secondary"
-              shortcut="E"
-              title="Move track to edit folder for improvements (E)"
-            />
-          </>
+          <CompactButton
+            icon={<FolderInput className="w-4 h-4" />}
+            label="Edit"
+            onClick={() => onDecision("edit")}
+            variant="muted"
+            shortcut="E"
+            title="Move track to edit folder for improvements (E)"
+          />
         )}
 
-        {/* Divider */}
-        <div
-          className="w-px h-8 mx-1"
-          style={{ backgroundColor: "rgba(255,255,255,0.15)" }}
-          aria-hidden="true"
-        />
-
-        {/* Delete */}
         <CompactButton
           icon={<Trash2 className="w-4 h-4" />}
           label="Delete"
           onClick={() => onDecision("dislike")}
-          variant="danger"
+          variant="muted"
           shortcut="D"
+          title="Move track to trash (D)"
         />
 
-        {/* Skip */}
         <CompactButton
           icon={<SkipForward className="w-4 h-4" />}
           label="Skip"
           onClick={() => onDecision("skip")}
           variant="ghost"
           shortcut="S"
+          title="Skip to next track (S)"
         />
       </div>
     </div>
@@ -1105,46 +1236,50 @@ function CompactButton({
         };
       case "danger":
         return {
-          background: "var(--theme-danger)",
-          color: "#fff",
+          background: "rgba(255,255,255,0.06)",
+          color: "rgba(255,255,255,0.7)",
+          border: "1px solid rgba(255,255,255,0.1)",
         };
       case "muted":
         return {
-          background: "rgba(255,255,255,0.1)",
-          color: "rgba(255,255,255,0.8)",
-          border: "1px solid rgba(255,255,255,0.15)",
+          background: "rgba(255,255,255,0.04)",
+          color: "rgba(255,255,255,0.6)",
+          border: "1px solid rgba(255,255,255,0.08)",
         };
       case "ghost":
         return {
-          background: "rgba(255,255,255,0.05)",
-          color: "rgba(255,255,255,0.6)",
-          border: "1px solid rgba(255,255,255,0.08)",
+          background: "transparent",
+          color: "rgba(255,255,255,0.4)",
+          border: "1px solid transparent",
         };
     }
   };
 
   const buttonStyles = getVariantStyles();
+  const isPrimary = variant === "primary";
 
   return (
     <motion.button
-      whileHover={disabled ? {} : { scale: 1.05 }}
-      whileTap={disabled ? {} : { scale: 0.95 }}
+      whileHover={disabled ? {} : { scale: isPrimary ? 1.03 : 1.02 }}
+      whileTap={disabled ? {} : { scale: 0.98 }}
       onClick={disabled ? undefined : onClick}
       disabled={disabled}
-      className="relative flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-bold transition-all focus:outline-none focus:ring-2 focus:ring-opacity-50"
+      className={`relative flex items-center gap-2 rounded-lg text-sm transition-all focus:outline-none focus:ring-2 focus:ring-opacity-50 ${
+        isPrimary ? "px-5 py-2.5 font-semibold" : "px-4 py-2 font-medium"
+      }`}
       style={buttonStyles}
       title={title}
       aria-label={ariaLabel || (shortcut ? `${label} (${shortcut})` : label)}
       aria-disabled={disabled}
     >
       {icon}
-      <span className="font-semibold">{label}</span>
+      <span>{label}</span>
       {shortcut && (
         <kbd
-          className="ml-1 px-1.5 py-0.5 rounded text-[10px] font-mono font-bold"
+          className="ml-1 px-1.5 py-0.5 rounded text-[10px] font-mono"
           style={{
-            backgroundColor: "rgba(0,0,0,0.3)",
-            color: "rgba(255,255,255,0.9)",
+            backgroundColor: isPrimary ? "rgba(0,0,0,0.2)" : "rgba(255,255,255,0.08)",
+            color: isPrimary ? "rgba(255,255,255,0.9)" : "rgba(255,255,255,0.5)",
           }}
           aria-hidden="true"
         >

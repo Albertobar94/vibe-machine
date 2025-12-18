@@ -32,57 +32,55 @@ export function StatsBar({ currentTrack, totalTracks, stats }: StatsBarProps) {
         role="region"
         aria-label="Session statistics"
       >
-        {/* Left: Track Counter with Vinyl */}
+        {/* Left: Track Counter - Simplified */}
         <div className="flex items-center gap-3 sm:gap-4">
           <div className="relative">
-            <motion.div
-              animate={{ rotate: 360 }}
-              transition={{ duration: 3, repeat: Infinity, ease: "linear" }}
-              className="w-14 h-14 sm:w-16 sm:h-16 rounded-full flex items-center justify-center"
+            <div
+              className="w-12 h-12 sm:w-14 sm:h-14 rounded-full flex items-center justify-center"
               style={{
-                background: `conic-gradient(var(--theme-primary) ${progress}%, rgba(255,255,255,0.1) ${progress}%)`,
+                background: `conic-gradient(var(--theme-primary) ${progress}%, rgba(255,255,255,0.06) ${progress}%)`,
               }}
             >
               <div
-                className="w-10 h-10 sm:w-12 sm:h-12 rounded-full flex items-center justify-center"
+                className="w-9 h-9 sm:w-11 sm:h-11 rounded-full flex items-center justify-center"
                 style={{ backgroundColor: "var(--theme-bg)" }}
               >
                 <Disc3
-                  className="w-5 h-5 sm:w-6 sm:h-6"
-                  style={{ color: "var(--theme-primary)" }}
+                  className="w-4 h-4 sm:w-5 sm:h-5"
+                  style={{ color: "var(--theme-primary)", opacity: 0.9 }}
                 />
               </div>
-            </motion.div>
+            </div>
           </div>
 
           <div>
             <div className="flex items-baseline gap-1.5">
               <span
-                className="text-3xl sm:text-4xl font-black"
+                className="text-3xl sm:text-4xl font-bold tabular-nums"
                 style={{ color: "var(--theme-primary)" }}
               >
                 {currentTrack}
               </span>
-              <span className="text-base sm:text-lg text-theme-muted font-medium">
+              <span className="text-base sm:text-lg font-medium" style={{ color: "rgba(255,255,255,0.4)" }}>
                 / {totalTracks}
               </span>
             </div>
-            <p className="text-xs sm:text-sm text-theme-muted">
-              {totalTracks - currentTrack} remaining
+            <p className="text-xs sm:text-sm" style={{ color: "rgba(255,255,255,0.4)" }}>
+              {totalTracks - currentTrack} left
             </p>
           </div>
         </div>
 
-        {/* Center: Session Progress */}
+        {/* Center: Session Progress - Subtle */}
         <div className="hidden md:flex flex-col items-center gap-2 flex-1 max-w-sm">
           <div className="w-full">
             <div
-              className="h-2 rounded-full overflow-hidden"
-              style={{ backgroundColor: "rgba(255,255,255,0.1)" }}
+              className="h-1 rounded-full overflow-hidden"
+              style={{ backgroundColor: "rgba(255,255,255,0.05)" }}
             >
               <motion.div
                 className="h-full rounded-full"
-                style={{ backgroundColor: "var(--theme-primary)" }}
+                style={{ backgroundColor: "var(--theme-primary)", opacity: 0.7 }}
                 initial={{ width: 0 }}
                 animate={{ width: `${progress}%` }}
                 transition={{ duration: 0.3 }}
@@ -128,40 +126,28 @@ interface StatPillProps {
 
 function StatPill({ icon, value, variant, label, hideOnMobile }: StatPillProps) {
   const getStyles = () => {
-    switch (variant) {
-      case "success":
-        return {
-          backgroundColor: "rgba(var(--theme-success-rgb), 0.15)",
-          color: "var(--theme-success)",
-        };
-      case "danger":
-        return {
-          backgroundColor: "rgba(var(--theme-danger-rgb), 0.15)",
-          color: "var(--theme-danger)",
-        };
-      case "muted":
-        return {
-          backgroundColor: "rgba(255,255,255,0.05)",
-          color: "var(--theme-text-muted)",
-        };
-    }
+    // Unified subtle styling - less visual noise
+    return {
+      backgroundColor: "rgba(255,255,255,0.04)",
+      color: "rgba(255,255,255,0.6)",
+    };
   };
 
   return (
     <motion.div
       key={value}
       initial={{ scale: 1 }}
-      animate={{ scale: [1, 1.1, 1] }}
-      transition={{ duration: 0.2 }}
-      className={`flex items-center gap-1.5 px-3 py-2 rounded-full ${
+      animate={{ scale: [1, 1.05, 1] }}
+      transition={{ duration: 0.15 }}
+      className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full ${
         hideOnMobile ? "hidden sm:flex" : "flex"
       }`}
       style={getStyles()}
       role="status"
       aria-label={`${label}: ${value}`}
     >
-      {icon}
-      <span className="text-sm font-black tabular-nums">{value}</span>
+      <span style={{ opacity: 0.5 }}>{icon}</span>
+      <span className="text-sm font-bold tabular-nums">{value}</span>
     </motion.div>
   );
 }

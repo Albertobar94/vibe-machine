@@ -316,6 +316,7 @@ export function FolderSelector({ onStart }: FolderSelectorProps) {
                       borderColor: "var(--theme-border)",
                       backgroundColor: "rgba(255,255,255,0.03)",
                     }}
+                    aria-label="Select source folder containing tracks to review"
                   >
                     <Folder
                       className="mr-3 h-5 w-5 flex-shrink-0"

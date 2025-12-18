@@ -350,7 +350,7 @@ export function PlayerInterface({
 
   return (
     <div className="h-full w-full flex flex-col overflow-hidden relative">
-      <audio ref={audioRef} preload="auto" />
+      <audio ref={audioRef} preload="auto" aria-label="Track audio player" />
 
       {/* Animated Background */}
       <AnimatedBackground artworkUrl={currentArtwork} />
@@ -359,13 +359,12 @@ export function PlayerInterface({
       <KeyboardLegend />
 
       <div className="flex-1 flex flex-col overflow-hidden">
-        {/* Header */}
-        <div className="flex-shrink-0 p-3 sm:p-4">
-          <StatsBar currentTrack={currentIndex + 1} totalTracks={tracks.length} stats={stats} />
-        </div>
-
-        {/* Main Content */}
-        <div className="flex-1 flex items-center justify-center p-3 sm:p-4 overflow-hidden">
+        {/* Main Content - Centered card */}
+        <main 
+          className="flex-1 flex items-center justify-center p-4 sm:p-6 lg:p-8 overflow-hidden"
+          role="main"
+          aria-label="Track review interface"
+        >
           <AnimatePresence mode="wait">
             {currentMetadata && (
               <motion.div
@@ -391,11 +390,14 @@ export function PlayerInterface({
                   }}
                   onSmartPlayStateChange={setSmartPlayActive}
                   onArtworkChange={setCurrentArtwork}
+                  currentTrack={currentIndex + 1}
+                  totalTracks={tracks.length}
+                  stats={stats}
                 />
               </motion.div>
             )}
           </AnimatePresence>
-        </div>
+        </main>
       </div>
 
       {/* Operation Queue Indicator */}

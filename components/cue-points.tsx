@@ -25,31 +25,30 @@ export function CuePointsBar({ cuePoints, duration, onSeek }: CuePointsProps) {
 
   return (
     <div className="mt-4">
-      <p className="text-xs text-theme-muted mb-2 flex items-center gap-1">
-        <span style={{ color: "var(--theme-primary)" }}>⚡</span>
+      <p className="text-xs mb-2 flex items-center gap-1" style={{ color: "rgba(255,255,255,0.5)" }}>
+        <span style={{ opacity: 0.6 }}>⚡</span>
         Jump to section
       </p>
       <div className="flex flex-wrap gap-2">
         {cuePoints.map((cue, index) => (
           <motion.button
             key={`${cue.type}-${cue.time}`}
-            initial={{ opacity: 0, scale: 0.8, y: 10 }}
-            animate={{ opacity: 1, scale: 1, y: 0 }}
-            transition={{ delay: index * 0.05, type: "spring", stiffness: 300 }}
+            initial={{ opacity: 0, scale: 0.9 }}
+            animate={{ opacity: 1, scale: 1 }}
+            transition={{ delay: index * 0.03 }}
             onClick={() => onSeek(cue.time)}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all hover:scale-105 active:scale-95 focus:outline-none focus:ring-2"
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-all hover:bg-white/10 focus:outline-none focus:ring-2 focus:ring-white/20"
             style={{
-              backgroundColor: cue.color,
-              color: "#000",
-              boxShadow: `0 2px 8px ${cue.color}50`,
-              "--tw-ring-color": cue.color,
-            } as React.CSSProperties}
+              backgroundColor: "rgba(255,255,255,0.05)",
+              color: "rgba(255,255,255,0.7)",
+              border: "1px solid rgba(255,255,255,0.08)",
+            }}
             title={`Jump to ${formatTime(cue.time)}`}
             aria-label={`Jump to ${cue.label} at ${formatTime(cue.time)}`}
           >
-            <span className="text-sm">{CUE_ICONS[cue.type]}</span>
+            <span className="text-sm opacity-60">{CUE_ICONS[cue.type]}</span>
             <span>{cue.label}</span>
-            <span className="opacity-70 font-mono text-[10px]">{formatTime(cue.time)}</span>
+            <span className="opacity-50 font-mono text-[10px]">{formatTime(cue.time)}</span>
           </motion.button>
         ))}
       </div>

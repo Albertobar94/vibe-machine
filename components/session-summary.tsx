@@ -197,44 +197,22 @@ interface StatCardProps {
 }
 
 function StatCard({ icon, label, value, variant }: StatCardProps) {
-  const getStyles = () => {
-    switch (variant) {
-      case "success":
-        return {
-          bg: "rgba(var(--theme-success-rgb), 0.1)",
-          border: "rgba(var(--theme-success-rgb), 0.2)",
-          color: "var(--theme-success)",
-        };
-      case "danger":
-        return {
-          bg: "rgba(var(--theme-danger-rgb), 0.1)",
-          border: "rgba(var(--theme-danger-rgb), 0.2)",
-          color: "var(--theme-danger)",
-        };
-      case "muted":
-        return {
-          bg: "rgba(255,255,255,0.05)",
-          border: "rgba(255,255,255,0.1)",
-          color: "var(--theme-text-muted)",
-        };
-    }
-  };
-
-  const styles = getStyles();
-
+  // Simplified, unified styling
   return (
     <div
-      className="p-4 rounded-xl border text-center"
+      className="p-4 rounded-xl text-center"
       style={{
-        backgroundColor: styles.bg,
-        borderColor: styles.border,
+        backgroundColor: "rgba(255,255,255,0.03)",
+        border: "1px solid rgba(255,255,255,0.08)",
       }}
+      role="status"
+      aria-label={`${label}: ${value}`}
     >
-      <div className="flex justify-center mb-2" style={{ color: styles.color }}>
+      <div className="flex justify-center mb-2" style={{ color: "rgba(255,255,255,0.5)" }}>
         {icon}
       </div>
-      <p className="text-xs text-theme-muted mb-1">{label}</p>
-      <p className="text-2xl font-bold" style={{ color: styles.color }}>
+      <p className="text-xs mb-1" style={{ color: "rgba(255,255,255,0.5)" }}>{label}</p>
+      <p className="text-2xl font-bold tabular-nums" style={{ color: "rgba(255,255,255,0.9)" }}>
         {value}
       </p>
     </div>

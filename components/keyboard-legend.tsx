@@ -8,22 +8,22 @@ export function KeyboardLegend() {
   const [isOpen, setIsOpen] = useState(false);
 
   const shortcuts = [
-    { key: "A", action: "Move/Keep track", color: "var(--theme-primary)" },
-    { key: "E", action: "Move to Edit folder (if enabled)", color: "var(--theme-secondary)" },
-    { key: "S", action: "Skip", color: "rgba(255,255,255,0.2)" },
-    { key: "D", action: "Delete (trash)", color: "var(--theme-danger)" },
-    { key: "Space", action: "Play/Pause & Stop Smart Play", color: "rgba(255,255,255,0.3)" },
+    { key: "A", action: "Move/Keep track", isPrimary: true },
+    { key: "E", action: "Move to Edit folder (if enabled)", isPrimary: false },
+    { key: "S", action: "Skip", isPrimary: false },
+    { key: "D", action: "Delete (trash)", isPrimary: false },
+    { key: "Space", action: "Pause/Resume playback (Smart Play continues)", isPrimary: false },
     {
       key: "←/→",
       action: "Smart Play: Previous/Next section • Normal: Seek ±5s",
-      color: "rgba(255,255,255,0.3)",
+      isPrimary: false,
     },
     {
       key: "R",
-      action: "Restart Smart Play (only works when Smart Play is active)",
-      color: "rgba(255,255,255,0.3)",
+      action: "Restart Smart Play from first section",
+      isPrimary: false,
     },
-    { key: "Q", action: "Quit session", color: "rgba(255,255,255,0.3)" },
+    { key: "Q", action: "Quit session", isPrimary: false },
   ];
 
   return (
@@ -34,15 +34,17 @@ export function KeyboardLegend() {
         animate={{ opacity: 1, scale: 1 }}
         transition={{ delay: 1 }}
         onClick={() => setIsOpen(true)}
-        className="fixed bottom-6 right-6 z-40 flex items-center gap-2 px-4 py-3 rounded-full transition-all hover:scale-105"
+        className="fixed bottom-6 right-6 z-40 flex items-center gap-2 px-4 py-2.5 rounded-full transition-all hover:scale-105"
         style={{
-          backgroundColor: "rgba(var(--theme-primary-rgb), 0.9)",
-          color: "#000",
+          backgroundColor: "rgba(255,255,255,0.08)",
+          color: "rgba(255,255,255,0.8)",
+          border: "1px solid rgba(255,255,255,0.12)",
         }}
         title="Keyboard shortcuts (press ? to toggle)"
+        aria-label="Show keyboard shortcuts"
       >
-        <Keyboard className="w-5 h-5" />
-        <span className="text-sm font-bold hidden sm:inline">Shortcuts</span>
+        <Keyboard className="w-4 h-4" />
+        <span className="text-xs font-medium hidden sm:inline">Shortcuts</span>
       </motion.button>
 
       {/* Modal */}
@@ -128,18 +130,18 @@ export function KeyboardLegend() {
                         initial={{ opacity: 0, x: -10 }}
                         animate={{ opacity: 1, x: 0 }}
                         className="flex items-center justify-between px-4 py-3 rounded-lg"
-                        style={{ backgroundColor: "rgba(255,255,255,0.03)" }}
+                        style={{ backgroundColor: "rgba(255,255,255,0.02)" }}
                       >
-                        <span className="text-sm text-theme">{shortcut.action}</span>
+                        <span className="text-sm" style={{ color: "rgba(255,255,255,0.8)" }}>
+                          {shortcut.action}
+                        </span>
                         <kbd
-                          className="px-3 py-1.5 rounded-md text-sm font-mono font-bold"
+                          className="px-3 py-1.5 rounded-md text-sm font-mono font-semibold"
                           style={{
-                            backgroundColor: shortcut.color,
-                            color:
-                              shortcut.color === "rgba(255,255,255,0.2)" ||
-                              shortcut.color === "rgba(255,255,255,0.3)"
-                                ? "#fff"
-                                : "#000",
+                            backgroundColor: shortcut.isPrimary
+                              ? "var(--theme-primary)"
+                              : "rgba(255,255,255,0.08)",
+                            color: shortcut.isPrimary ? "#000" : "rgba(255,255,255,0.7)",
                           }}
                         >
                           {shortcut.key}

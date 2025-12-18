@@ -24,13 +24,10 @@ export function useKeyboardShortcuts(
       let handled = false;
 
       switch (key) {
-        case " ": // Space bar for pause/play and stop Smart Play
+        case " ": // Space bar for pause/resume Smart Play only
           if (audioRef.current) {
-            // If Smart Play is active, stop it first
-            if (smartPlayActive && onSmartPlayStop) {
-              onSmartPlayStop();
-            }
-            // Toggle play/pause
+            // Space bar only pauses/resumes - does NOT stop Smart Play
+            // Smart Play can only be stopped by clicking the "Stop Smart Play" button
             if (audioRef.current.paused) {
               audioRef.current.play().catch(console.error);
             } else {
