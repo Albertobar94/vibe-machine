@@ -229,28 +229,42 @@ export function TrackDisplay({
   }, [metadata, audioRef]);
 
   // High-performance animation frame loop for time updates and smart play
+  // Only runs when audio is playing or smart play is active
   useEffect(() => {
     const audio = audioRef.current;
     if (!audio) return;
 
     let lastUpdate = 0;
-    const updateInterval = 50; // Update every 50ms for responsive smart play
+    const updateInterval = 100; // Increased from 50ms to 100ms for better performance
     let isRunning = true;
     let localFrameId: number | null = null;
 
     const tick = (timestamp: number) => {
       if (!isRunning) return;
 
+      // Only update if audio is playing or smart play is active
+      const sp = smartPlayRef.current;
+      const isAudioPlaying = !audio.paused;
+      const isSmartPlayActive = sp.active && !sp.isSeeking;
+
+      if (!isAudioPlaying && !isSmartPlayActive) {
+        // Continue loop but skip updates when audio is stopped and smart play is inactive
+        localFrameId = requestAnimationFrame(tick);
+        animationFrameRef.current = localFrameId;
+        return;
+      }
+
       if (timestamp - lastUpdate >= updateInterval) {
         lastUpdate = timestamp;
-        setCurrentTime(audio.currentTime);
+        if (isAudioPlaying) {
+          setCurrentTime(audio.currentTime);
+        }
 
         // Smart play logic - read from refs to avoid stale closures
-        const sp = smartPlayRef.current;
         const settings = settingsRef.current;
 
-        // Only run Smart Play logic if not currently seeking
-        if (sp.active && !sp.isSeeking && settings.timestamps.length > 0) {
+        // Only run Smart Play logic if active, not seeking, and audio is playing
+        if (sp.active && !sp.isSeeking && isAudioPlaying && settings.timestamps.length > 0) {
           const elapsed = audio.currentTime - sp.startTime;
 
           // Check if we've played for the configured duration at this timestamp

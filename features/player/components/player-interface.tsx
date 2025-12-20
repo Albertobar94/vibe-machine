@@ -4,10 +4,10 @@ import { useState, useRef, useEffect, useCallback } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { TrackDisplay } from "./track-display";
 import { ControlButtons } from "./control-buttons";
-import { StatsBar } from "./stats-bar";
 import { KeyboardLegend } from "./keyboard-legend";
-import { OperationQueueIndicator } from "./operation-queue-indicator";
 import { AnimatedBackground } from "./animated-background";
+import { StatsBar } from "@/features/session/components/stats-bar";
+import { OperationQueueIndicator } from "@/features/file-operations/components/operation-queue-indicator";
 import { Loader2, FolderOpen, Trophy, AlertCircle, ArrowLeft } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {

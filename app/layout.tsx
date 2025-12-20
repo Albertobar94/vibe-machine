@@ -24,10 +24,10 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className="dark" style={{ overflow: 'hidden', height: '100%', width: '100%' }}>
-      <body 
+    <html lang="en" className="dark" style={{ overflow: "hidden", height: "100%", width: "100%" }}>
+      <body
         className={`${spaceGrotesk.variable} ${jetbrainsMono.variable} font-sans antialiased`}
-        style={{ overflow: 'hidden', height: '100%', width: '100%', margin: 0, padding: 0 }}
+        style={{ overflow: "hidden", height: "100%", width: "100%", margin: 0, padding: 0 }}
       >
         <AppProvider>{children}</AppProvider>
       </body>

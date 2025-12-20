@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import { Decision } from "@/components/player-interface";
+import type { Decision } from "@/features/player/types";
 
 export function useKeyboardShortcuts(
   onDecision: (decision: Decision) => void,

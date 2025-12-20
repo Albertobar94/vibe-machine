@@ -1,47 +1,69 @@
 "use client";
 
 import { useState } from "react";
-import { FolderSelector } from "@/components/folder-selector";
-import { PlayerInterface } from "@/components/player-interface";
-import { SessionSummary } from "@/components/session-summary";
-import { SettingsModal } from "@/components/settings-modal";
-import { HistoryView } from "@/components/history-view";
-import { AnimatedBackground } from "@/components/animated-background";
+import { FolderSelector, SessionSummary, useAppMachine } from "@/features/session";
+import { PlayerInterface, AnimatedBackground } from "@/features/player";
+import { SettingsModal, HistoryView } from "@/features/settings";
 import { Settings, History, Music } from "lucide-react";
 
-export type AppState = "setup" | "playing" | "summary";
-
 export default function Home() {
-  const [appState, setAppState] = useState<AppState>("setup");
-  const [sourcePath, setSourcePath] = useState<string>("");
-  const [destinationPath, setDestinationPath] = useState<string>("");
+  // XState machine for app state management
+  const {
+    isSetup,
+    isPlaying,
+    isSummary,
+    isError,
+    isNoTracks,
+    isScanning,
+    sourceFolder,
+    destFolder,
+    sessionStats,
+    error,
+    selectSource,
+    selectDest,
+    startSession,
+    quitSession,
+    restart,
+    retryScan,
+  } = useAppMachine();
+
+  // UI-only state (modals)
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [historyOpen, setHistoryOpen] = useState(false);
-  const [sessionStats, setSessionStats] = useState({
-    total: 0,
-    liked: 0,
-    disliked: 0,
-    skipped: 0,
-  });
 
-  const handleStart = (source: string, destination: string) => {
-    setSourcePath(source);
-    setDestinationPath(destination);
-    setAppState("playing");
+  // Handler for FolderSelector - bridges to XState
+  const handleStart = async (source: string, destination: string) => {
+    selectSource(source);
+    if (destination) {
+      selectDest(destination);
+    }
+    // startSession triggers scanning and transitions to playing state
+    // Pass source directly to avoid stale state issue
+    await startSession(source);
   };
 
-  const handleSessionEnd = (stats: typeof sessionStats) => {
-    setSessionStats(stats);
-    setAppState("summary");
+  // Handler for PlayerInterface session end
+  const handleSessionEnd = () => {
+    // The machine handles this via QUIT_SESSION or when all tracks are processed
+    quitSession();
   };
 
+  // Handler for going back to setup
   const handleBack = () => {
-    setAppState("setup");
+    restart();
   };
 
+  // Handler for restarting session
   const handleRestart = () => {
-    setAppState("setup");
-    setSessionStats({ total: 0, liked: 0, disliked: 0, skipped: 0 });
+    restart();
+  };
+
+  // Convert SessionStats to the format expected by SessionSummary
+  const summaryStats = {
+    total: sessionStats.total,
+    liked: sessionStats.liked,
+    disliked: sessionStats.disliked,
+    skipped: sessionStats.skipped,
   };
 
   return (
@@ -50,7 +72,7 @@ export default function Home() {
       style={{ backgroundColor: "var(--theme-bg)" }}
     >
       {/* Animated Background - Only on setup and summary screens */}
-      {(appState === "setup" || appState === "summary") && <AnimatedBackground artworkUrl={null} />}
+      {(isSetup || isSummary) && <AnimatedBackground artworkUrl={null} />}
 
       {/* Skip to main content link for accessibility */}
       <a href="#main-content" className="skip-link">
@@ -124,25 +146,105 @@ export default function Home() {
       <HistoryView
         isOpen={historyOpen}
         onClose={() => setHistoryOpen(false)}
-        folder={sourcePath || undefined}
+        folder={sourceFolder || undefined}
       />
 
       {/* Main Content */}
       <main id="main-content" className="flex-1 min-h-0 overflow-hidden">
-        {appState === "setup" && <FolderSelector onStart={handleStart} />}
+        {isSetup && !isError && !isNoTracks && !isScanning && (
+          <FolderSelector onStart={handleStart} />
+        )}
 
-        {appState === "playing" && (
+        {isScanning && (
+          <div className="flex items-center justify-center min-h-[calc(100vh-60px)] p-4">
+            <div className="text-center space-y-4">
+              <div className="animate-spin w-12 h-12 border-4 border-theme-primary border-t-transparent rounded-full mx-auto" />
+              <p className="text-theme-muted">Scanning folder for audio files...</p>
+            </div>
+          </div>
+        )}
+
+        {isError && (
+          <div
+            className="flex items-center justify-center min-h-[calc(100vh-60px)] p-4"
+            style={{ pointerEvents: "auto", zIndex: 10 }}
+          >
+            <div className="text-center space-y-4 max-w-md">
+              <div className="w-16 h-16 rounded-full bg-red-500/20 flex items-center justify-center mx-auto">
+                <Settings className="w-8 h-8 text-red-500" />
+              </div>
+              <h3 className="text-2xl font-bold text-theme">Scan Failed</h3>
+              <p className="text-theme-muted">{error || "Failed to scan folder"}</p>
+              <div className="flex gap-3 justify-center">
+                <button
+                  onClick={async (e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    console.log("Retry button clicked", { sourceFolder, error });
+                    // Clear error and retry - restart will reset state and we can start fresh
+                    const folderToRetry = sourceFolder;
+                    restart();
+                    // Small delay to let state machine transition back to idle
+                    await new Promise((resolve) => setTimeout(resolve, 100));
+                    // Now start the session fresh with the folder we had before restart
+                    if (folderToRetry) {
+                      await startSession(folderToRetry);
+                    }
+                  }}
+                  className="px-4 py-2 rounded-lg bg-theme-primary text-black font-medium hover:opacity-90 cursor-pointer transition-opacity"
+                  type="button"
+                  style={{ pointerEvents: "auto", position: "relative", zIndex: 1000 }}
+                >
+                  Retry
+                </button>
+                <button
+                  onClick={(e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    console.log("Start Over button clicked");
+                    restart();
+                  }}
+                  className="px-4 py-2 rounded-lg border border-theme-border text-theme hover:bg-white/5 cursor-pointer transition-colors"
+                  type="button"
+                  style={{ pointerEvents: "auto", position: "relative", zIndex: 1000 }}
+                >
+                  Start Over
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {isNoTracks && (
+          <div className="flex items-center justify-center min-h-[calc(100vh-60px)] p-4">
+            <div className="text-center space-y-4 max-w-md">
+              <div className="w-16 h-16 rounded-full bg-theme-primary/20 flex items-center justify-center mx-auto">
+                <Music className="w-8 h-8 text-theme-primary" />
+              </div>
+              <h3 className="text-2xl font-bold text-theme">No Tracks Found</h3>
+              <p className="text-theme-muted">
+                The selected folder doesn't contain any supported audio files.
+              </p>
+              <button
+                onClick={restart}
+                className="px-4 py-2 rounded-lg bg-theme-primary text-black font-medium hover:opacity-90"
+              >
+                Select Different Folder
+              </button>
+            </div>
+          </div>
+        )}
+
+        {isPlaying && sourceFolder && (
           <PlayerInterface
-            sourcePath={sourcePath}
-            destinationPath={destinationPath}
+            sourcePath={sourceFolder}
+            destinationPath={destFolder || ""}
             onSessionEnd={handleSessionEnd}
             onBack={handleBack}
           />
         )}
 
-        {appState === "summary" && (
-          <SessionSummary stats={sessionStats} onRestart={handleRestart} />
-        )}
+        {isSummary && <SessionSummary stats={summaryStats} onRestart={handleRestart} />}
       </main>
     </div>
   );

@@ -1,7 +1,7 @@
 "use client";
 
-import { motion, AnimatePresence } from "framer-motion";
 import { useState } from "react";
+import { motion, AnimatePresence } from "framer-motion";
 import { Keyboard, X } from "lucide-react";
 
 export function KeyboardLegend() {
@@ -157,7 +157,7 @@ export function KeyboardLegend() {
                   style={{ borderColor: "var(--theme-border)" }}
                 >
                   <p className="text-xs text-theme-muted text-center">
-                    💡 Pro tip: Keep your hands on the keyboard for maximum speed
+                    Pro tip: Keep your hands on the keyboard for maximum speed
                   </p>
                 </footer>
               </motion.div>

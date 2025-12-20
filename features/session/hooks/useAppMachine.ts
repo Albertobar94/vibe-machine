@@ -1,0 +1,150 @@
+import { useMachine } from "@xstate/react";
+import { appMachine } from "../machines/appMachine";
+import { scanFolder } from "../api/tauri";
+
+export function useAppMachine() {
+  const [state, send] = useMachine(appMachine);
+
+  // Derived state helpers
+  const isSetup = state.matches("setup");
+  const isScanning = state.matches({ setup: "scanning" });
+  const isError = state.matches({ setup: "error" });
+  const isNoTracks = state.matches({ setup: "noTracks" });
+  const isPlaying = state.matches("playing");
+  const isSummary = state.matches("summary");
+
+  // Actions
+  const selectSource = (folder: string) => {
+    send({ type: "SELECT_SOURCE", folder });
+  };
+
+  const selectDest = (folder: string) => {
+    send({ type: "SELECT_DEST", folder });
+  };
+
+  const clearDest = () => {
+    send({ type: "CLEAR_DEST" });
+  };
+
+  const selectEdit = (folder: string) => {
+    send({ type: "SELECT_EDIT", folder });
+  };
+
+  const clearEdit = () => {
+    send({ type: "CLEAR_EDIT" });
+  };
+
+  const startSession = async (sourceFolderPath?: string | null) => {
+    // Prevent multiple concurrent scans
+    if (isScanning) {
+      return;
+    }
+
+    // Use passed parameter or fall back to state (state may be stale, so prefer parameter)
+    const folderToScan = sourceFolderPath ?? state.context.sourceFolder;
+
+    if (!folderToScan) {
+      return;
+    }
+
+    // Send START_SESSION event - guard will check if sourceFolder is set in machine context
+    send({ type: "START_SESSION" });
+
+    // Timeout ID for cleanup
+    let timeoutId: ReturnType<typeof setTimeout> | null = null;
+
+    try {
+      const scanPromise = scanFolder(folderToScan);
+      const timeoutMs = 90000; // 90 seconds
+
+      const timeoutPromise = new Promise<never>((_, reject) => {
+        timeoutId = setTimeout(() => {
+          reject(
+            new Error(
+              `Scan timeout: folder scan took longer than ${Math.round(
+                timeoutMs / 1000
+              )} seconds. The folder may be very large or the scan may be stuck. Please try a smaller folder.`
+            )
+          );
+        }, timeoutMs);
+      });
+
+      const result = await Promise.race([scanPromise, timeoutPromise]);
+
+      // Clear timeout on success - IMPORTANT: must happen before sending event
+      if (timeoutId) {
+        clearTimeout(timeoutId);
+        timeoutId = null;
+      }
+
+      send({ type: "SCAN_SUCCESS", result });
+    } catch (error) {
+      // Clear timeout on error too
+      if (timeoutId) {
+        clearTimeout(timeoutId);
+        timeoutId = null;
+      }
+
+      console.error("scanFolder error:", error);
+      send({
+        type: "SCAN_ERROR",
+        error: error instanceof Error ? error.message : "Failed to scan folder",
+      });
+    }
+  };
+
+  const trackDecided = (
+    decision: "like" | "dislike" | "skip" | "edit",
+    hasArtwork?: boolean,
+    inPlace?: boolean
+  ) => {
+    send({ type: "TRACK_DECIDED", decision, hasArtwork, inPlace });
+  };
+
+  const quitSession = () => {
+    send({ type: "QUIT_SESSION" });
+  };
+
+  const restart = () => {
+    send({ type: "RESTART" });
+  };
+
+  const retryScan = () => {
+    send({ type: "RETRY_SCAN" });
+  };
+
+  return {
+    // State
+    state,
+
+    // Derived state
+    isSetup,
+    isScanning,
+    isError,
+    isNoTracks,
+    isPlaying,
+    isSummary,
+
+    // Context
+    sourceFolder: state.context.sourceFolder,
+    destFolder: state.context.destFolder,
+    editFolder: state.context.editFolder,
+    tracks: state.context.tracks,
+    currentTrackIndex: state.context.currentTrackIndex,
+    currentTrack: state.context.tracks[state.context.currentTrackIndex] || null,
+    sessionStats: state.context.sessionStats,
+    error: state.context.error,
+
+    // Actions
+    selectSource,
+    selectDest,
+    clearDest,
+    selectEdit,
+    clearEdit,
+    startSession,
+    trackDecided,
+    quitSession,
+    restart,
+    retryScan,
+  };
+}

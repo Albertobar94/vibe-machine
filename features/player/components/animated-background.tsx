@@ -24,14 +24,28 @@ export function AnimatedBackground({ artworkUrl }: AnimatedBackgroundProps) {
     return () => mediaQuery.removeEventListener("change", handleChange);
   }, []);
 
-  // Animate gradient position for generic background
+  // Animate gradient position for generic background - use requestAnimationFrame for better performance
   useEffect(() => {
     if (prefersReducedMotion) return;
 
-    const interval = setInterval(() => {
-      setGradientPosition((prev) => (prev + 2) % 360);
-    }, 50);
-    return () => clearInterval(interval);
+    let rafId: number | null = null;
+    let lastUpdate = 0;
+    const updateInterval = 100; // Update every 100ms instead of 50ms
+
+    const animate = (timestamp: number) => {
+      if (timestamp - lastUpdate >= updateInterval) {
+        lastUpdate = timestamp;
+        setGradientPosition((prev) => (prev + 1) % 360); // Slower rotation (1deg instead of 2deg)
+      }
+      rafId = requestAnimationFrame(animate);
+    };
+
+    rafId = requestAnimationFrame(animate);
+    return () => {
+      if (rafId !== null) {
+        cancelAnimationFrame(rafId);
+      }
+    };
   }, [prefersReducedMotion]);
 
   return (
@@ -52,19 +66,17 @@ export function AnimatedBackground({ artworkUrl }: AnimatedBackgroundProps) {
             transition={{ duration: 1, ease: "easeInOut" }}
             className="absolute inset-0"
           >
-            {/* Blurred artwork layer */}
+            {/* Blurred artwork layer - optimized with reduced blur and will-change */}
             <motion.div
               animate={
                 prefersReducedMotion
                   ? {}
                   : {
-                      scale: [1.1, 1.15, 1.1],
-                      x: [-30, 30, -30],
-                      y: [-30, 30, -30],
+                      scale: [1.1, 1.12, 1.1], // Reduced scale range
                     }
               }
               transition={{
-                duration: 20,
+                duration: 30, // Slower animation
                 repeat: Infinity,
                 ease: "easeInOut",
               }}
@@ -73,8 +85,9 @@ export function AnimatedBackground({ artworkUrl }: AnimatedBackgroundProps) {
                 backgroundImage: `url(${artworkUrl})`,
                 backgroundSize: "cover",
                 backgroundPosition: "center",
-                filter: "blur(80px) brightness(0.4)",
-                transform: "scale(1.3)",
+                filter: "blur(40px) brightness(0.4)", // Reduced blur from 80px to 40px
+                transform: "scale(1.2)", // Reduced scale from 1.3 to 1.2
+                willChange: "transform", // GPU hint
               }}
               role="presentation"
               aria-hidden="true"
@@ -91,52 +104,26 @@ export function AnimatedBackground({ artworkUrl }: AnimatedBackgroundProps) {
               aria-hidden="true"
             />
 
-            {/* Animated light spots */}
+            {/* Animated light spots - reduced to single spot and optimized */}
             <motion.div
               animate={
                 prefersReducedMotion
                   ? { opacity: 0.4 }
                   : {
-                      x: [0, 120, 0],
-                      y: [0, -120, 0],
-                      opacity: [0.3, 0.5, 0.3],
+                      opacity: [0.3, 0.4, 0.3], // Only animate opacity, not position
                     }
               }
               transition={{
-                duration: 10,
+                duration: 8, // Faster, simpler animation
                 repeat: Infinity,
                 ease: "easeInOut",
               }}
               className="absolute top-1/4 left-1/4 w-96 h-96 rounded-full"
               style={{
                 background:
-                  "radial-gradient(circle, rgba(var(--theme-primary-rgb), 0.3) 0%, transparent 70%)",
-                filter: "blur(60px)",
-              }}
-              role="presentation"
-              aria-hidden="true"
-            />
-            <motion.div
-              animate={
-                prefersReducedMotion
-                  ? { opacity: 0.4 }
-                  : {
-                      x: [0, -120, 0],
-                      y: [0, 120, 0],
-                      opacity: [0.3, 0.5, 0.3],
-                    }
-              }
-              transition={{
-                duration: 12,
-                repeat: Infinity,
-                ease: "easeInOut",
-                delay: 0.5,
-              }}
-              className="absolute bottom-1/4 right-1/4 w-96 h-96 rounded-full"
-              style={{
-                background:
-                  "radial-gradient(circle, rgba(var(--theme-secondary-rgb), 0.3) 0%, transparent 70%)",
-                filter: "blur(60px)",
+                  "radial-gradient(circle, rgba(var(--theme-primary-rgb), 0.25) 0%, transparent 70%)",
+                filter: "blur(40px)", // Reduced blur from 60px
+                willChange: "opacity", // GPU hint
               }}
               role="presentation"
               aria-hidden="true"
@@ -170,79 +157,27 @@ export function AnimatedBackground({ artworkUrl }: AnimatedBackgroundProps) {
               aria-hidden="true"
             />
 
-            {/* Floating orbs */}
+            {/* Floating orbs - reduced to single orb and optimized */}
             <motion.div
               animate={
                 prefersReducedMotion
                   ? {}
                   : {
-                      x: [0, 220, 0],
-                      y: [0, -180, 0],
-                      scale: [1, 1.2, 1],
+                      scale: [1, 1.1, 1], // Only animate scale, not position
+                      opacity: [0.8, 1, 0.8],
                     }
               }
               transition={{
-                duration: 16,
+                duration: 20, // Slower animation
                 repeat: Infinity,
                 ease: "easeInOut",
               }}
-              className="absolute top-20 left-20 w-[500px] h-[500px] rounded-full"
+              className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[400px] h-[400px] rounded-full"
               style={{
                 background:
-                  "radial-gradient(circle, rgba(var(--theme-primary-rgb), 0.25) 0%, transparent 70%)",
-                filter: "blur(80px)",
-              }}
-              role="presentation"
-              aria-hidden="true"
-            />
-
-            <motion.div
-              animate={
-                prefersReducedMotion
-                  ? {}
-                  : {
-                      x: [0, -180, 0],
-                      y: [0, 220, 0],
-                      scale: [1, 1.3, 1],
-                    }
-              }
-              transition={{
-                duration: 18,
-                repeat: Infinity,
-                ease: "easeInOut",
-                delay: 1,
-              }}
-              className="absolute top-1/2 right-20 w-[600px] h-[600px] rounded-full"
-              style={{
-                background:
-                  "radial-gradient(circle, rgba(var(--theme-secondary-rgb), 0.2) 0%, transparent 70%)",
-                filter: "blur(80px)",
-              }}
-              role="presentation"
-              aria-hidden="true"
-            />
-
-            <motion.div
-              animate={
-                prefersReducedMotion
-                  ? {}
-                  : {
-                      x: [0, 140, 0],
-                      y: [0, -140, 0],
-                      scale: [1, 1.15, 1],
-                    }
-              }
-              transition={{
-                duration: 14,
-                repeat: Infinity,
-                ease: "easeInOut",
-                delay: 2,
-              }}
-              className="absolute bottom-20 left-1/3 w-[400px] h-[400px] rounded-full"
-              style={{
-                background:
-                  "radial-gradient(circle, rgba(var(--theme-success-rgb), 0.15) 0%, transparent 70%)",
-                filter: "blur(80px)",
+                  "radial-gradient(circle, rgba(var(--theme-primary-rgb), 0.2) 0%, transparent 70%)",
+                filter: "blur(50px)", // Reduced blur from 80px
+                willChange: "transform, opacity", // GPU hint
               }}
               role="presentation"
               aria-hidden="true"
@@ -263,24 +198,12 @@ export function AnimatedBackground({ artworkUrl }: AnimatedBackgroundProps) {
               aria-hidden="true"
             />
 
-            {/* Animated noise texture */}
-            <motion.div
-              animate={
-                prefersReducedMotion
-                  ? { opacity: 0.03 }
-                  : {
-                      opacity: [0.02, 0.04, 0.02],
-                    }
-              }
-              transition={{
-                duration: 2,
-                repeat: Infinity,
-                ease: "easeInOut",
-              }}
+            {/* Static noise texture - removed animation for performance */}
+            <div
               className="absolute inset-0"
               style={{
                 backgroundImage: `url("data:image/svg+xml,%3Csvg viewBox='0 0 400 400' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E")`,
-                opacity: 0.03,
+                opacity: 0.02, // Static opacity
               }}
               role="presentation"
               aria-hidden="true"

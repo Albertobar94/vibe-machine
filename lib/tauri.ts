@@ -144,3 +144,8 @@ export async function batchTrashFiles(
 ): Promise<Array<{ success: boolean; error?: string }>> {
   return invoke("batch_trash_files", { filePaths });
 }
+
+// Seed database from JSON history file
+export async function seedDatabaseFromJson(): Promise<number> {
+  return invoke("db_seed_from_json");
+}

@@ -309,6 +309,8 @@ button:focus-visible {
     @apply border-border;
   }
   body {
-    @apply bg-background text-foreground;
+    /* Use app's custom theme variables instead of shadcn's --background/--foreground */
+    background-color: var(--theme-bg);
+    color: var(--theme-text);
   }
 }

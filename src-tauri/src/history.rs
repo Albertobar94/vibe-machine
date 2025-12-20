@@ -4,6 +4,7 @@ use std::collections::HashMap;
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
+use crate::errors::AppError;
 
 #[derive(Debug, Serialize, Deserialize, Clone)]
 #[serde(rename_all = "camelCase")]
@@ -92,7 +93,9 @@ fn save_history() {
 pub fn mark_liked(path: String, action: String) -> Result<(), String> {
     let file_hash = get_file_hash(&path);
     if file_hash.is_empty() {
-        return Err("Could not hash file".to_string());
+        return Err(AppError::HashFailed {
+            path: path.clone()
+        }.into());
     }
 
     let entry = HistoryEntry {
@@ -109,6 +112,8 @@ pub fn mark_liked(path: String, action: String) -> Result<(), String> {
 
     if let Ok(mut history) = HISTORY.lock() {
         history.insert(file_hash, entry);
+    } else {
+        return Err(AppError::HistoryLockFailed.into());
     }
 
     save_history();
@@ -147,13 +152,13 @@ pub fn get_history(folder: Option<String>) -> Result<Vec<HistoryEntry>, String> 
                 e
             })
             .collect();
-        
+
         // Sort by timestamp descending (newest first)
         entries.sort_by(|a, b| b.timestamp.cmp(&a.timestamp));
-        
+
         Ok(entries)
     } else {
-        Err("Could not read history".to_string())
+        Err(AppError::HistoryLockFailed.into())
     }
 }
 
@@ -169,7 +174,7 @@ pub fn get_history_stats(folder: Option<String>) -> Result<HistoryStats, String>
                 }
             })
             .collect();
-        
+
         let liked = filtered.iter()
             .filter(|e| e.action.starts_with("like") || e.action.starts_with("keep"))
             .count();
@@ -182,7 +187,7 @@ pub fn get_history_stats(folder: Option<String>) -> Result<HistoryStats, String>
         let files_missing = filtered.iter()
             .filter(|e| !Path::new(&e.path).exists())
             .count();
-        
+
         Ok(HistoryStats {
             total: filtered.len(),
             liked,
@@ -191,7 +196,7 @@ pub fn get_history_stats(folder: Option<String>) -> Result<HistoryStats, String>
             files_missing,
         })
     } else {
-        Err("Could not read history".to_string())
+        Err(AppError::HistoryLockFailed.into())
     }
 }
 
@@ -199,7 +204,7 @@ pub fn get_history_stats(folder: Option<String>) -> Result<HistoryStats, String>
 pub fn clear_history(folder: Option<String>) -> Result<usize, String> {
     if let Ok(mut history) = HISTORY.lock() {
         let initial_count = history.len();
-        
+
         if let Some(folder_path) = folder {
             // Clear only history for specific folder
             history.retain(|_, entry| !entry.folder.starts_with(&folder_path));
@@ -207,24 +212,24 @@ pub fn clear_history(folder: Option<String>) -> Result<usize, String> {
             // Clear all history
             history.clear();
         }
-        
+
         let removed = initial_count - history.len();
-        
+
         // Save after clearing
         if let Ok(json) = serde_json::to_string_pretty(&*history) {
             fs::write(HISTORY_FILE.as_path(), json).ok();
         }
-        
+
         Ok(removed)
     } else {
-        Err("Could not clear history".to_string())
+        Err(AppError::HistoryLockFailed.into())
     }
 }
 
 #[tauri::command]
 pub fn remove_from_history(path: String) -> Result<bool, String> {
     let file_hash = get_file_hash(&path);
-    
+
     if let Ok(mut history) = HISTORY.lock() {
         if history.remove(&file_hash).is_some() {
             // Save after removing
@@ -236,7 +241,7 @@ pub fn remove_from_history(path: String) -> Result<bool, String> {
             Ok(false)
         }
     } else {
-        Err("Could not remove from history".to_string())
+        Err(AppError::HistoryLockFailed.into())
     }
 }
 
