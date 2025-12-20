@@ -189,13 +189,7 @@ export function FolderSelector({ onStart }: FolderSelectorProps) {
         transition={{ duration: 0.5 }}
         className="w-full max-w-lg"
       >
-        <Card
-          className="backdrop-blur-xl border"
-          style={{
-            backgroundColor: "var(--theme-bg-card)",
-            borderColor: "var(--theme-border)",
-          }}
-        >
+        <Card className="backdrop-blur-xl border bg-theme-card border-theme">
           <CardHeader className="text-center space-y-6 pb-2">
             {/* Logo */}
             <motion.div
@@ -204,21 +198,13 @@ export function FolderSelector({ onStart }: FolderSelectorProps) {
               transition={{ delay: 0.2, type: "spring", stiffness: 200 }}
               className="flex justify-center"
             >
-              <div
-                className="w-20 h-20 rounded-2xl flex items-center justify-center"
-                style={{
-                  backgroundColor: "var(--theme-primary)",
-                }}
-              >
+              <div className="w-20 h-20 rounded-2xl flex items-center justify-center bg-theme-primary-solid">
                 <Music className="w-10 h-10 text-black" />
               </div>
             </motion.div>
 
             <div>
-              <CardTitle
-                className="text-3xl sm:text-4xl font-bold"
-                style={{ color: "var(--theme-primary)" }}
-              >
+              <CardTitle className="text-3xl sm:text-4xl font-bold text-theme-primary">
                 VIBE MACHINE
               </CardTitle>
               <CardDescription className="text-base mt-2 text-theme-muted">
@@ -229,12 +215,7 @@ export function FolderSelector({ onStart }: FolderSelectorProps) {
             {/* Profile Badge */}
             <Badge
               variant="outline"
-              className="mx-auto"
-              style={{
-                backgroundColor: "rgba(255,255,255,0.05)",
-                borderColor: "var(--theme-border)",
-                color: "var(--theme-text-muted)",
-              }}
+              className="mx-auto bg-white/5 border-theme text-theme-muted"
             >
               Profile: {profile.name}
             </Badge>
@@ -242,7 +223,7 @@ export function FolderSelector({ onStart }: FolderSelectorProps) {
 
           <CardContent className="space-y-5 pt-4">
             {/* Root Folder Settings */}
-            <div className="space-y-2 pb-4 border-b" style={{ borderColor: "var(--theme-border)" }}>
+            <div className="space-y-2 pb-4 border-b border-theme">
               <button
                 onClick={() => setShowRootSettings(!showRootSettings)}
                 className="flex items-center gap-2 text-sm font-medium text-theme-muted hover:text-theme transition-colors"
@@ -270,13 +251,7 @@ export function FolderSelector({ onStart }: FolderSelectorProps) {
                         onClick={handleSetRootFolder}
                         variant="outline"
                         size="sm"
-                        className="flex-1"
-                        style={{
-                          borderColor: "var(--theme-border)",
-                          backgroundColor: rootFolder
-                            ? "rgba(var(--theme-primary-rgb), 0.1)"
-                            : "rgba(255,255,255,0.03)",
-                        }}
+                        className={`flex-1 border-theme ${rootFolder ? "bg-theme-primary-10" : "bg-white/[0.03]"}`}
                       >
                         <Folder className="w-4 h-4 mr-2" />
                         {rootFolder ? truncatePath(rootFolder, 30) : "Set Root Folder"}
@@ -286,10 +261,7 @@ export function FolderSelector({ onStart }: FolderSelectorProps) {
                           onClick={handleClearRoot}
                           variant="outline"
                           size="sm"
-                          style={{
-                            borderColor: "var(--theme-border)",
-                            backgroundColor: "rgba(255,255,255,0.03)",
-                          }}
+                          className="border-theme bg-white/[0.03]"
                         >
                           <X className="w-4 h-4" />
                         </Button>
@@ -311,18 +283,11 @@ export function FolderSelector({ onStart }: FolderSelectorProps) {
                     id="source-folder"
                     onClick={handleSelectSource}
                     variant="outline"
-                    className="w-full h-14 justify-start text-left font-normal pr-10 overflow-hidden"
-                    style={{
-                      borderColor: "var(--theme-border)",
-                      backgroundColor: "rgba(255,255,255,0.03)",
-                    }}
+                    className="w-full h-14 justify-start text-left font-normal pr-10 overflow-hidden border-theme bg-white/[0.03]"
                     aria-label="Select source folder containing tracks to review"
                   >
                     <Folder
-                      className="mr-3 h-5 w-5 flex-shrink-0"
-                      style={{
-                        color: sourcePath ? "var(--theme-primary)" : "var(--theme-text-muted)",
-                      }}
+                      className={`mr-3 h-5 w-5 flex-shrink-0 ${sourcePath ? "text-theme-primary" : "text-theme-muted"}`}
                     />
                     <span
                       className={`truncate ${sourcePath ? "text-theme" : "text-theme-muted"}`}
@@ -364,11 +329,7 @@ export function FolderSelector({ onStart }: FolderSelectorProps) {
                           initial={{ height: 0, opacity: 0 }}
                           animate={{ height: "auto", opacity: 1 }}
                           exit={{ height: 0, opacity: 0 }}
-                          className="mt-2 rounded-lg border overflow-hidden"
-                          style={{
-                            borderColor: "var(--theme-border)",
-                            backgroundColor: "var(--theme-bg-card)",
-                          }}
+                          className="mt-2 rounded-lg border overflow-hidden border-theme bg-theme-card"
                         >
                           <div className="max-h-40 overflow-y-auto">
                             {recentSources.map((path, idx) => (
@@ -404,7 +365,7 @@ export function FolderSelector({ onStart }: FolderSelectorProps) {
             <div className="space-y-2">
               <label className="text-sm font-medium text-theme-muted" htmlFor="dest-folder">
                 Destination Folder{" "}
-                <span style={{ color: "rgba(255,255,255,0.3)" }}>(optional)</span>
+                <span className="text-white/30">(optional)</span>
               </label>
               <div className="space-y-2">
                 <div className="relative">
@@ -412,17 +373,10 @@ export function FolderSelector({ onStart }: FolderSelectorProps) {
                     id="dest-folder"
                     onClick={handleSelectDestination}
                     variant="outline"
-                    className="w-full h-14 justify-start text-left font-normal pr-10 overflow-hidden"
-                    style={{
-                      borderColor: "var(--theme-border)",
-                      backgroundColor: "rgba(255,255,255,0.03)",
-                    }}
+                    className="w-full h-14 justify-start text-left font-normal pr-10 overflow-hidden border-theme bg-white/[0.03]"
                   >
                     <FolderOpen
-                      className="mr-3 h-5 w-5 flex-shrink-0"
-                      style={{
-                        color: destinationPath ? "var(--theme-primary)" : "var(--theme-text-muted)",
-                      }}
+                      className={`mr-3 h-5 w-5 flex-shrink-0 ${destinationPath ? "text-theme-primary" : "text-theme-muted"}`}
                     />
                     <span
                       className={`truncate ${destinationPath ? "text-theme" : "text-theme-muted"}`}
@@ -466,11 +420,7 @@ export function FolderSelector({ onStart }: FolderSelectorProps) {
                           initial={{ height: 0, opacity: 0 }}
                           animate={{ height: "auto", opacity: 1 }}
                           exit={{ height: 0, opacity: 0 }}
-                          className="mt-2 rounded-lg border overflow-hidden"
-                          style={{
-                            borderColor: "var(--theme-border)",
-                            backgroundColor: "var(--theme-bg-card)",
-                          }}
+                          className="mt-2 rounded-lg border overflow-hidden border-theme bg-theme-card"
                         >
                           <div className="max-h-40 overflow-y-auto">
                             {recentDestinations.map((path, idx) => (
@@ -503,19 +453,10 @@ export function FolderSelector({ onStart }: FolderSelectorProps) {
             </div>
 
             {/* Shuffle Toggle */}
-            <div
-              className="flex items-center justify-between p-4 rounded-xl border"
-              style={{
-                borderColor: "var(--theme-border)",
-                backgroundColor: "rgba(255,255,255,0.03)",
-              }}
-            >
+            <div className="flex items-center justify-between p-4 rounded-xl border border-theme bg-white/[0.03]">
               <div className="flex items-center gap-3">
                 <Shuffle
-                  className="w-5 h-5"
-                  style={{
-                    color: shuffleMode ? "var(--theme-primary)" : "var(--theme-text-muted)",
-                  }}
+                  className={`w-5 h-5 ${shuffleMode ? "text-theme-primary" : "text-theme-muted"}`}
                 />
                 <div>
                   <p className="text-sm font-medium text-theme">Shuffle Mode</p>
@@ -525,11 +466,7 @@ export function FolderSelector({ onStart }: FolderSelectorProps) {
               <Button
                 onClick={() => setShuffleMode(!shuffleMode)}
                 size="sm"
-                className="min-w-16"
-                style={{
-                  backgroundColor: shuffleMode ? "var(--theme-primary)" : "rgba(255,255,255,0.1)",
-                  color: shuffleMode ? "#000" : "var(--theme-text-muted)",
-                }}
+                className={`min-w-16 ${shuffleMode ? "bg-theme-primary-solid text-black" : "bg-white/10 text-theme-muted"}`}
                 aria-pressed={shuffleMode}
               >
                 {shuffleMode ? "ON" : "OFF"}
@@ -540,11 +477,7 @@ export function FolderSelector({ onStart }: FolderSelectorProps) {
             <Button
               onClick={handleStart}
               disabled={!sourcePath}
-              className="w-full h-14 text-lg font-bold transition-all disabled:opacity-40"
-              style={{
-                backgroundColor: "var(--theme-primary)",
-                color: "#000",
-              }}
+              className="w-full h-14 text-lg font-bold transition-all disabled:opacity-40 bg-theme-primary-solid text-black"
             >
               <Sparkles className="mr-2 h-5 w-5" />
               Start Session

@@ -95,20 +95,11 @@ function ErrorFallback({
 
   return (
     <div className="min-h-[400px] flex items-center justify-center p-4">
-      <Card
-        className="max-w-md w-full backdrop-blur-xl border"
-        style={{
-          backgroundColor: "var(--theme-bg-card)",
-          borderColor: "var(--theme-border)",
-        }}
-      >
+      <Card className="max-w-md w-full backdrop-blur-xl border bg-theme-card border-theme">
         <CardContent className="p-6">
           {/* Icon */}
           <div className="flex justify-center mb-4">
-            <div
-              className="w-16 h-16 rounded-full flex items-center justify-center"
-              style={{ backgroundColor: "rgba(239, 68, 68, 0.1)" }}
-            >
+            <div className="w-16 h-16 rounded-full flex items-center justify-center bg-red-500/10">
               <AlertTriangle className="w-8 h-8 text-red-500" />
             </div>
           </div>
@@ -127,13 +118,7 @@ function ErrorFallback({
 
           {/* Error details in development */}
           {isDev && error && (
-            <div
-              className="mb-4 p-3 rounded-lg text-xs font-mono overflow-auto max-h-32"
-              style={{
-                backgroundColor: "rgba(0, 0, 0, 0.3)",
-                border: "1px solid rgba(255, 255, 255, 0.1)",
-              }}
-            >
+            <div className="mb-4 p-3 rounded-lg text-xs font-mono overflow-auto max-h-32 bg-black/30 border border-white/10">
               <p className="text-red-400 font-semibold mb-1">{error.name}:</p>
               <p className="text-theme-muted">{error.message}</p>
               {errorInfo?.componentStack && (
@@ -153,11 +138,7 @@ function ErrorFallback({
           <div className="flex gap-2">
             <Button
               onClick={onReset}
-              className="flex-1"
-              style={{
-                backgroundColor: "var(--theme-primary)",
-                color: "#000",
-              }}
+              className="flex-1 bg-theme-primary-solid text-black"
             >
               <RotateCcw className="w-4 h-4 mr-2" />
               Try Again
@@ -165,11 +146,7 @@ function ErrorFallback({
             <Button
               onClick={onGoHome}
               variant="outline"
-              className="flex-1"
-              style={{
-                borderColor: "var(--theme-border)",
-                backgroundColor: "rgba(255, 255, 255, 0.03)",
-              }}
+              className="flex-1 border-theme bg-white/[0.03]"
             >
               <Home className="w-4 h-4 mr-2" />
               Go Home

@@ -1,8 +1,9 @@
 "use client";
 
-import { memo, useCallback, useMemo } from "react";
+import { memo, useCallback } from "react";
 import { Heart, Trash2, SkipForward, RotateCcw, LogOut, FolderInput } from "lucide-react";
 import { motion } from "framer-motion";
+import { ActionButton } from "@/components/ui/action-button";
 import { Decision } from "./player-interface";
 
 interface ControlButtonsProps {
@@ -27,12 +28,7 @@ export const ControlButtons = memo(function ControlButtons({ onDecision, onRepla
       aria-label="Track actions"
     >
       {/* Gradient fade */}
-      <div
-        className="absolute inset-0 pointer-events-none"
-        style={{
-          background: "linear-gradient(to top, var(--theme-bg) 60%, transparent)",
-        }}
-      />
+      <div className="absolute inset-0 pointer-events-none bg-gradient-to-t-theme" />
 
       <div className="relative px-4 sm:px-6 pb-6 sm:pb-8 pt-14 sm:pt-20">
         <div className="max-w-4xl mx-auto">
@@ -52,8 +48,7 @@ export const ControlButtons = memo(function ControlButtons({ onDecision, onRepla
 
             {/* Divider */}
             <div
-              className="w-px h-12 mx-1 sm:mx-3 hidden sm:block"
-              style={{ backgroundColor: "rgba(255,255,255,0.15)" }}
+              className="w-px h-12 mx-1 sm:mx-3 hidden sm:block bg-white/15"
               aria-hidden="true"
             />
 
@@ -72,6 +67,7 @@ export const ControlButtons = memo(function ControlButtons({ onDecision, onRepla
               shortcut="S"
               onClick={handleSkip}
               variant="ghost"
+              size="md"
             />
           </div>
 
@@ -100,114 +96,6 @@ export const ControlButtons = memo(function ControlButtons({ onDecision, onRepla
   );
 });
 
-interface ActionButtonProps {
-  icon: React.ReactNode;
-  label: string;
-  shortcut: string;
-  onClick: () => void;
-  variant: "primary" | "success" | "secondary" | "danger" | "muted" | "ghost";
-  size?: "sm" | "md" | "lg" | "xl";
-  disabled?: boolean;
-  featured?: boolean;
-}
-
-const SIZE_STYLES = {
-  sm: "h-14 w-16 text-[10px]",
-  md: "h-16 w-20 text-xs",
-  lg: "h-18 w-24 sm:h-20 sm:w-28 text-xs sm:text-sm",
-  xl: "h-20 w-28 sm:h-24 sm:w-32 text-sm",
-} as const;
-
-const ActionButton = memo(function ActionButton({
-  icon,
-  label,
-  shortcut,
-  onClick,
-  variant,
-  size = "md",
-  disabled = false,
-  featured = false,
-}: ActionButtonProps) {
-  const variantStyles = useMemo(() => {
-    switch (variant) {
-      case "primary":
-        return {
-          background: "var(--theme-primary)",
-          color: "#000",
-          boxShadow: featured
-            ? `0 10px 30px rgba(var(--theme-primary-rgb), 0.5), 0 0 40px rgba(var(--theme-primary-rgb), 0.3)`
-            : `0 8px 20px rgba(var(--theme-primary-rgb), 0.4)`,
-        };
-      case "success":
-        return {
-          background: "var(--theme-success)",
-          color: "#000",
-        };
-      case "secondary":
-        return {
-          background: "var(--theme-secondary)",
-          color: "#fff",
-        };
-      case "danger":
-        return {
-          background: "var(--theme-danger)",
-          color: "#fff",
-        };
-      case "muted":
-        return {
-          background: "rgba(255,255,255,0.1)",
-          color: "rgba(255,255,255,0.8)",
-          border: "1px solid rgba(255,255,255,0.15)",
-        };
-      case "ghost":
-        return {
-          background: "rgba(255,255,255,0.05)",
-          color: "rgba(255,255,255,0.6)",
-          border: "1px solid rgba(255,255,255,0.08)",
-        };
-    }
-  }, [variant, featured]);
-
-  return (
-    <motion.button
-      whileHover={{ scale: 1.08, y: -2 }}
-      whileTap={{ scale: 0.95 }}
-      onClick={onClick}
-      disabled={disabled}
-      className={`relative flex flex-col items-center justify-center gap-1.5 rounded-2xl font-bold transition-all disabled:opacity-40 disabled:cursor-not-allowed ${
-        SIZE_STYLES[size]
-      } ${featured ? "ring-2 ring-white/20" : ""}`}
-      style={variantStyles}
-      aria-label={`${label} (${shortcut})`}
-    >
-      {icon}
-      <span className="font-semibold">{label}</span>
-      <kbd
-        className="absolute -top-2 -right-1 px-2 py-0.5 rounded-md text-[10px] font-mono font-bold"
-        style={{
-          backgroundColor: "rgba(0,0,0,0.8)",
-          color: "rgba(255,255,255,0.8)",
-        }}
-        aria-hidden="true"
-      >
-        {shortcut}
-      </kbd>
-
-      {/* Featured glow effect */}
-      {featured && (
-        <motion.div
-          className="absolute inset-0 rounded-2xl pointer-events-none"
-          style={{
-            background: `radial-gradient(circle at center, rgba(var(--theme-primary-rgb), 0.3), transparent)`,
-          }}
-          animate={{ opacity: [0.5, 1, 0.5] }}
-          transition={{ duration: 2, repeat: Infinity }}
-        />
-      )}
-    </motion.button>
-  );
-});
-
 interface SecondaryButtonProps {
   icon: React.ReactNode;
   label: string;
@@ -216,27 +104,16 @@ interface SecondaryButtonProps {
 }
 
 const SecondaryButton = memo(function SecondaryButton({ icon, label, shortcut, onClick }: SecondaryButtonProps) {
-  const buttonStyle = useMemo(
-    () => ({
-      backgroundColor: "rgba(255,255,255,0.05)",
-      color: "var(--theme-text-muted)",
-      "--tw-ring-color": "rgba(var(--theme-primary-rgb), 0.5)",
-    } as React.CSSProperties),
-    []
-  );
-
   return (
     <button
       onClick={onClick}
-      className="flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm transition-all hover:bg-white/10 focus:outline-none focus:ring-2"
-      style={buttonStyle}
+      className="flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm transition-all bg-white/5 text-theme-muted hover:bg-white/10 focus:outline-none focus:ring-2 ring-theme-primary"
       aria-label={`${label} (${shortcut})`}
     >
       {icon}
       <span className="font-medium">{label}</span>
       <kbd
-        className="px-1.5 py-0.5 rounded text-[10px] font-mono"
-        style={{ backgroundColor: "rgba(255,255,255,0.1)" }}
+        className="px-1.5 py-0.5 rounded text-[10px] font-mono bg-white/10"
         aria-hidden="true"
       >
         {shortcut}

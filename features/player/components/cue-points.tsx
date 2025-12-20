@@ -21,19 +21,13 @@ const CUE_ICONS: Record<CueType, string> = {
   loud: "🔊",
 };
 
-const CUE_BUTTON_STYLE = {
-  backgroundColor: "rgba(255,255,255,0.05)",
-  color: "rgba(255,255,255,0.7)",
-  border: "1px solid rgba(255,255,255,0.08)",
-} as const;
-
 export const CuePointsBar = memo(function CuePointsBar({ cuePoints, duration, onSeek }: CuePointsProps) {
   if (cuePoints.length === 0 || duration <= 0) return null;
 
   return (
     <div className="mt-4">
-      <p className="text-xs mb-2 flex items-center gap-1" style={{ color: "rgba(255,255,255,0.5)" }}>
-        <span style={{ opacity: 0.6 }}>⚡</span>
+      <p className="text-xs mb-2 flex items-center gap-1 text-white/50">
+        <span className="opacity-60">⚡</span>
         Jump to section
       </p>
       <div className="flex flex-wrap gap-2">
@@ -66,8 +60,7 @@ const CueButton = memo(function CueButton({ cue, index, onSeek }: CueButtonProps
       animate={{ opacity: 1, scale: 1 }}
       transition={{ delay: index * 0.03 }}
       onClick={handleClick}
-      className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-all hover:bg-white/10 focus:outline-none focus:ring-2 focus:ring-white/20"
-      style={CUE_BUTTON_STYLE}
+      className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-all bg-white/5 text-white/70 border border-white/10 hover:bg-white/10 focus:outline-none focus:ring-2 focus:ring-white/20"
       title={`Jump to ${formattedTime}`}
       aria-label={`Jump to ${cue.label} at ${formattedTime}`}
     >

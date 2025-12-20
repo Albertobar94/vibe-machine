@@ -28,11 +28,7 @@ export const StatsBar = memo(function StatsBar({ currentTrack, totalTracks, stat
     >
       {/* Main Stats Bar */}
       <div
-        className="flex items-center justify-between gap-3 sm:gap-6 p-4 sm:p-5 rounded-2xl backdrop-blur-xl border"
-        style={{
-          backgroundColor: "var(--theme-bg-card)",
-          borderColor: "var(--theme-border)",
-        }}
+        className="flex items-center justify-between gap-3 sm:gap-6 p-4 sm:p-5 rounded-2xl backdrop-blur-xl border bg-theme-card border-theme"
         role="region"
         aria-label="Session statistics"
       >
@@ -45,31 +41,22 @@ export const StatsBar = memo(function StatsBar({ currentTrack, totalTracks, stat
                 background: `conic-gradient(var(--theme-primary) ${progress}%, rgba(255,255,255,0.06) ${progress}%)`,
               }}
             >
-              <div
-                className="w-9 h-9 sm:w-11 sm:h-11 rounded-full flex items-center justify-center"
-                style={{ backgroundColor: "var(--theme-bg)" }}
-              >
-                <Disc3
-                  className="w-4 h-4 sm:w-5 sm:h-5"
-                  style={{ color: "var(--theme-primary)", opacity: 0.9 }}
-                />
+              <div className="w-9 h-9 sm:w-11 sm:h-11 rounded-full flex items-center justify-center bg-theme">
+                <Disc3 className="w-4 h-4 sm:w-5 sm:h-5 text-theme-primary opacity-90" />
               </div>
             </div>
           </div>
 
           <div>
             <div className="flex items-baseline gap-1.5">
-              <span
-                className="text-3xl sm:text-4xl font-bold tabular-nums"
-                style={{ color: "var(--theme-primary)" }}
-              >
+              <span className="text-3xl sm:text-4xl font-bold tabular-nums text-theme-primary">
                 {currentTrack}
               </span>
-              <span className="text-base sm:text-lg font-medium" style={{ color: "rgba(255,255,255,0.4)" }}>
+              <span className="text-base sm:text-lg font-medium text-white/40">
                 / {totalTracks}
               </span>
             </div>
-            <p className="text-xs sm:text-sm" style={{ color: "rgba(255,255,255,0.4)" }}>
+            <p className="text-xs sm:text-sm text-white/40">
               {totalTracks - currentTrack} left
             </p>
           </div>
@@ -78,13 +65,9 @@ export const StatsBar = memo(function StatsBar({ currentTrack, totalTracks, stat
         {/* Center: Session Progress - Subtle */}
         <div className="hidden md:flex flex-col items-center gap-2 flex-1 max-w-sm">
           <div className="w-full">
-            <div
-              className="h-1 rounded-full overflow-hidden"
-              style={{ backgroundColor: "rgba(255,255,255,0.05)" }}
-            >
+            <div className="h-1 rounded-full overflow-hidden bg-white/5">
               <motion.div
-                className="h-full rounded-full"
-                style={{ backgroundColor: "var(--theme-primary)", opacity: 0.7 }}
+                className="h-full rounded-full bg-theme-primary-solid opacity-70"
                 initial={{ width: 0 }}
                 animate={{ width: `${progress}%` }}
                 transition={{ duration: 0.3 }}
@@ -94,23 +77,23 @@ export const StatsBar = memo(function StatsBar({ currentTrack, totalTracks, stat
         </div>
 
         {/* Right: Stats */}
-          <div className="flex items-center gap-1.5 sm:gap-2">
-            <StatPill
-              icon={<Heart className="w-4 h-4" />}
-              value={stats.liked}
-              label="Liked"
-            />
-            <StatPill
-              icon={<Trash2 className="w-4 h-4" />}
-              value={stats.disliked}
-              label="Trashed"
-            />
-            <StatPill
-              icon={<SkipForward className="w-4 h-4" />}
-              value={stats.skipped}
-              label="Skipped"
-              hideOnMobile
-            />
+        <div className="flex items-center gap-1.5 sm:gap-2">
+          <StatPill
+            icon={<Heart className="w-4 h-4" />}
+            value={stats.liked}
+            label="Liked"
+          />
+          <StatPill
+            icon={<Trash2 className="w-4 h-4" />}
+            value={stats.disliked}
+            label="Trashed"
+          />
+          <StatPill
+            icon={<SkipForward className="w-4 h-4" />}
+            value={stats.skipped}
+            label="Skipped"
+            hideOnMobile
+          />
         </div>
       </div>
     </motion.div>
@@ -125,28 +108,19 @@ interface StatPillProps {
 }
 
 const StatPill = memo(function StatPill({ icon, value, label, hideOnMobile }: StatPillProps) {
-  const styles = useMemo(
-    () => ({
-      backgroundColor: "rgba(255,255,255,0.04)",
-      color: "rgba(255,255,255,0.6)",
-    }),
-    []
-  );
-
   return (
     <motion.div
       key={value}
       initial={{ scale: 1 }}
       animate={{ scale: [1, 1.05, 1] }}
       transition={{ duration: 0.15 }}
-      className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full ${
+      className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/5 text-white/60 ${
         hideOnMobile ? "hidden sm:flex" : "flex"
       }`}
-      style={styles}
       role="status"
       aria-label={`${label}: ${value}`}
     >
-      <span style={{ opacity: 0.5 }}>{icon}</span>
+      <span className="opacity-50">{icon}</span>
       <span className="text-sm font-bold tabular-nums">{value}</span>
     </motion.div>
   );

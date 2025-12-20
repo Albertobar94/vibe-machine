@@ -7,6 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import { X, Palette, User, Plus, Trash2, Check, Settings, Play, FolderEdit } from "lucide-react";
 import { useApp, Profile, SmartPlaySettings } from "@/lib/store";
 import { themes, Theme } from "@/lib/themes";
+import { cn } from "@/lib/utils";
 
 interface SettingsModalProps {
   isOpen: boolean;
@@ -88,12 +89,7 @@ export function SettingsModal({ isOpen, onClose }: SettingsModalProps) {
             exit={{ opacity: 0 }}
             transition={{ duration: 0.2 }}
             onClick={onClose}
-            className="fixed inset-0 z-50"
-            style={{
-              backgroundColor: "rgba(0, 0, 0, 0.75)",
-              backdropFilter: "blur(12px)",
-              WebkitBackdropFilter: "blur(12px)",
-            }}
+            className="fixed inset-0 z-50 backdrop-modal"
             aria-hidden="true"
           />
 
@@ -111,25 +107,13 @@ export function SettingsModal({ isOpen, onClose }: SettingsModalProps) {
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.95, y: 20 }}
               transition={{ type: "spring", duration: 0.4, bounce: 0.2 }}
-              className="relative w-full max-w-3xl rounded-2xl overflow-hidden flex flex-col pointer-events-auto"
-              style={{
-                backgroundColor: "var(--theme-bg)",
-                border: "1px solid var(--theme-border)",
-                height: "650px",
-                maxHeight: "90vh",
-              }}
+              className="relative w-full max-w-3xl h-[650px] max-h-[90vh] rounded-2xl overflow-hidden flex flex-col pointer-events-auto bg-theme border border-theme"
             >
               {/* Header */}
-              <header
-                className="flex items-center justify-between p-5 border-b flex-shrink-0"
-                style={{ borderColor: "var(--theme-border)" }}
-              >
+              <header className="flex items-center justify-between p-5 border-b border-theme flex-shrink-0">
                 <div className="flex items-center gap-3">
-                  <div
-                    className="w-10 h-10 rounded-xl flex items-center justify-center"
-                    style={{ backgroundColor: "rgba(var(--theme-primary-rgb), 0.15)" }}
-                  >
-                    <Settings className="w-5 h-5" style={{ color: "var(--theme-primary)" }} />
+                  <div className="w-10 h-10 rounded-xl flex items-center justify-center bg-theme-primary-15">
+                    <Settings className="w-5 h-5 text-theme-primary" />
                   </div>
                   <h2 id="settings-title" className="text-xl font-bold text-theme">
                     Settings
@@ -138,12 +122,7 @@ export function SettingsModal({ isOpen, onClose }: SettingsModalProps) {
                 <button
                   ref={closeButtonRef}
                   onClick={onClose}
-                  className="p-2 rounded-lg hover:bg-white/10 transition-colors focus:outline-none focus:ring-2"
-                  style={
-                    {
-                      "--tw-ring-color": "rgba(var(--theme-primary-rgb), 0.5)",
-                    } as React.CSSProperties
-                  }
+                  className="p-2 rounded-lg hover:bg-white/10 transition-colors focus:outline-none focus:ring-2 ring-theme-primary"
                   aria-label="Close settings"
                 >
                   <X className="w-5 h-5 text-theme-muted" />
@@ -152,8 +131,7 @@ export function SettingsModal({ isOpen, onClose }: SettingsModalProps) {
 
               {/* Tabs */}
               <nav
-                className="flex border-b flex-shrink-0"
-                style={{ borderColor: "var(--theme-border)" }}
+                className="flex border-b border-theme flex-shrink-0"
                 role="tablist"
                 aria-label="Settings sections"
               >
@@ -193,10 +171,7 @@ export function SettingsModal({ isOpen, onClose }: SettingsModalProps) {
                     aria-labelledby="themes-tab"
                   >
                     <div>
-                      <h3
-                        className="text-lg font-bold mb-2"
-                        style={{ color: "var(--theme-primary)" }}
-                      >
+                      <h3 className="text-lg font-bold mb-2 text-theme-primary">
                         Visual Themes
                       </h3>
                       <p className="text-sm text-theme-muted">
@@ -223,10 +198,7 @@ export function SettingsModal({ isOpen, onClose }: SettingsModalProps) {
                     aria-labelledby="profiles-tab"
                   >
                     <div>
-                      <h3
-                        className="text-lg font-bold mb-2"
-                        style={{ color: "var(--theme-primary)" }}
-                      >
+                      <h3 className="text-lg font-bold mb-2 text-theme-primary">
                         User Profiles
                       </h3>
                       <p className="text-sm text-theme-muted">
@@ -258,20 +230,13 @@ export function SettingsModal({ isOpen, onClose }: SettingsModalProps) {
                           onChange={(e) => setNewProfileName(e.target.value)}
                           onKeyDown={(e) => e.key === "Enter" && handleCreateProfile()}
                           placeholder="Profile name..."
-                          className="flex-1 px-4 py-3 rounded-xl bg-white/5 border text-theme placeholder:text-theme-muted focus:outline-none focus:ring-2"
-                          style={
-                            {
-                              borderColor: "var(--theme-border)",
-                              "--tw-ring-color": "rgba(var(--theme-primary-rgb), 0.5)",
-                            } as React.CSSProperties
-                          }
+                          className="flex-1 px-4 py-3 rounded-xl bg-white/5 border border-theme text-theme placeholder:text-theme-muted focus:outline-none focus:ring-2 ring-theme-primary"
                           autoFocus
                           aria-label="New profile name"
                         />
                         <Button
                           onClick={handleCreateProfile}
-                          className="px-4"
-                          style={{ backgroundColor: "var(--theme-primary)", color: "#000" }}
+                          className="px-4 bg-theme-primary-solid text-black"
                           aria-label="Create profile"
                         >
                           <Check className="w-5 h-5" />
@@ -292,8 +257,7 @@ export function SettingsModal({ isOpen, onClose }: SettingsModalProps) {
                       <Button
                         onClick={() => setShowNewProfileInput(true)}
                         variant="outline"
-                        className="w-full py-6 border-dashed text-theme-muted hover:text-theme hover:bg-white/5"
-                        style={{ borderColor: "var(--theme-border)" }}
+                        className="w-full py-6 border-dashed border-theme text-theme-muted hover:text-theme hover:bg-white/5"
                       >
                         <Plus className="w-4 h-4 mr-2" />
                         Create New Profile
@@ -328,14 +292,11 @@ export function SettingsModal({ isOpen, onClose }: SettingsModalProps) {
               </div>
 
               {/* Footer */}
-              <footer
-                className="p-4 border-t text-center flex-shrink-0"
-                style={{ borderColor: "var(--theme-border)" }}
-              >
+              <footer className="p-4 border-t border-theme text-center flex-shrink-0">
                 <p className="text-xs text-theme-muted">
                   Active:{" "}
-                  <span style={{ color: "var(--theme-text-secondary)" }}>{profile.name}</span> •
-                  Theme: <span style={{ color: "var(--theme-text-secondary)" }}>{theme.name}</span>
+                  <span className="text-theme-secondary">{profile.name}</span> •
+                  Theme: <span className="text-theme-secondary">{theme.name}</span>
                 </p>
               </footer>
             </motion.div>
@@ -364,15 +325,12 @@ function TabButton({
       aria-selected={active}
       aria-controls={`${label.toLowerCase().replace(/\s+/g, "")}-panel`}
       id={`${label.toLowerCase().replace(/\s+/g, "")}-tab`}
-      className="flex-1 flex items-center justify-center gap-2 px-4 py-4 text-sm font-semibold transition-all focus:outline-none focus:ring-2 focus:ring-inset hover:bg-white/5"
-      style={
-        {
-          color: active ? "var(--theme-primary)" : "var(--theme-text-muted)",
-          borderBottom: active ? `3px solid var(--theme-primary)` : "3px solid transparent",
-          "--tw-ring-color": "rgba(var(--theme-primary-rgb), 0.5)",
-          backgroundColor: active ? "rgba(var(--theme-primary-rgb), 0.05)" : "transparent",
-        } as React.CSSProperties
-      }
+      className={cn(
+        "flex-1 flex items-center justify-center gap-2 px-4 py-4 text-sm font-semibold transition-all focus:outline-none focus:ring-2 focus:ring-inset ring-theme-primary hover:bg-white/5 border-b-[3px]",
+        active
+          ? "text-theme-primary border-theme-primary bg-theme-primary-8"
+          : "text-theme-muted border-transparent"
+      )}
     >
       {icon}
       <span className="hidden sm:inline">{label}</span>
@@ -459,13 +417,12 @@ function ProfileCard({
 }) {
   return (
     <div
-      className="p-4 rounded-xl border transition-all"
-      style={{
-        borderColor: isActive ? "var(--theme-primary)" : "var(--theme-border)",
-        backgroundColor: isActive
-          ? "rgba(var(--theme-primary-rgb), 0.1)"
-          : "rgba(255,255,255,0.03)",
-      }}
+      className={cn(
+        "p-4 rounded-xl border transition-all",
+        isActive
+          ? "border-theme-primary bg-theme-primary-10"
+          : "border-theme bg-white/[0.03]"
+      )}
     >
       <div className="flex items-center justify-between">
         <button
@@ -474,14 +431,13 @@ function ProfileCard({
           aria-pressed={isActive}
         >
           <div
-            className="w-10 h-10 rounded-full flex items-center justify-center"
-            style={{
-              backgroundColor: isActive ? "var(--theme-primary)" : "rgba(255,255,255,0.1)",
-            }}
+            className={cn(
+              "w-10 h-10 rounded-full flex items-center justify-center",
+              isActive ? "bg-theme-primary-solid" : "bg-white/10"
+            )}
           >
             <User
-              className="w-5 h-5"
-              style={{ color: isActive ? "#000" : "var(--theme-text-muted)" }}
+              className={cn("w-5 h-5", isActive ? "text-black" : "text-theme-muted")}
             />
           </div>
           <div>
@@ -494,21 +450,14 @@ function ProfileCard({
 
         <div className="flex items-center gap-1">
           {isActive && (
-            <Badge
-              className="text-xs mr-2"
-              style={{
-                backgroundColor: "rgba(var(--theme-primary-rgb), 0.2)",
-                color: "var(--theme-primary)",
-              }}
-            >
+            <Badge className="text-xs mr-2 bg-theme-primary-20 text-theme-primary">
               Active
             </Badge>
           )}
           {canDelete && (
             <button
               onClick={onDelete}
-              className="p-2 rounded-lg hover:bg-red-500/20 text-theme-muted hover:text-red-400 transition-colors focus:outline-none focus:ring-2"
-              style={{ "--tw-ring-color": "rgba(239, 68, 68, 0.5)" } as React.CSSProperties}
+              className="p-2 rounded-lg hover:bg-red-500/20 text-theme-muted hover:text-red-400 transition-colors focus:outline-none focus:ring-2 ring-red-500/50"
               title="Delete profile"
               aria-label={`Delete ${profileData.name}`}
             >
@@ -683,13 +632,10 @@ function SmartPlaySettingsPanel({ settings, onUpdate }: SmartPlaySettingsPanelPr
 
       {/* Enable/Disable Toggle */}
       <div
-        className="flex items-center justify-between p-4 rounded-xl border cursor-pointer transition-colors hover:bg-white/5"
-        style={{
-          borderColor: "var(--theme-border)",
-          backgroundColor: enabled
-            ? "rgba(var(--theme-primary-rgb), 0.1)"
-            : "rgba(255,255,255,0.02)",
-        }}
+        className={cn(
+          "flex items-center justify-between p-4 rounded-xl border border-theme cursor-pointer transition-colors hover:bg-white/5",
+          enabled ? "bg-theme-primary-10" : "bg-white/[0.02]"
+        )}
         onClick={() => handleEnabledChange(!enabled)}
       >
         <div>
@@ -699,25 +645,22 @@ function SmartPlaySettingsPanel({ settings, onUpdate }: SmartPlaySettingsPanelPr
           </p>
         </div>
         <div
-          className={`relative w-14 h-7 rounded-full transition-colors`}
-          style={{ backgroundColor: enabled ? "var(--theme-primary)" : "rgba(128,128,128,0.4)" }}
+          className={cn(
+            "relative w-14 h-7 rounded-full transition-colors",
+            enabled ? "bg-theme-primary-solid" : "bg-gray-500/40"
+          )}
         >
           <div
-            className={`absolute top-1 w-5 h-5 rounded-full bg-white transition-transform ${
+            className={cn(
+              "absolute top-1 w-5 h-5 rounded-full bg-white transition-transform",
               enabled ? "translate-x-8" : "translate-x-1"
-            }`}
+            )}
           />
         </div>
       </div>
 
       {/* Current Configuration */}
-      <div
-        className="flex items-center justify-between p-3 rounded-lg border"
-        style={{
-          borderColor: "var(--theme-border)",
-          backgroundColor: "rgba(var(--theme-primary-rgb), 0.05)",
-        }}
-      >
+      <div className="flex items-center justify-between p-3 rounded-lg border border-theme bg-theme-primary-8">
         <div>
           <p className="text-xs text-theme-muted">Current Configuration</p>
           <p className="text-sm font-bold text-theme">{getCurrentPresetName()}</p>
@@ -725,12 +668,7 @@ function SmartPlaySettingsPanel({ settings, onUpdate }: SmartPlaySettingsPanelPr
         {getCurrentPresetName() === "Custom" && (
           <Badge
             variant="outline"
-            className="text-xs"
-            style={{
-              backgroundColor: "rgba(var(--theme-primary-rgb), 0.1)",
-              borderColor: "var(--theme-primary)",
-              color: "var(--theme-primary)",
-            }}
+            className="text-xs bg-theme-primary-10 border-theme-primary text-theme-primary"
           >
             Custom
           </Badge>
@@ -747,21 +685,17 @@ function SmartPlaySettingsPanel({ settings, onUpdate }: SmartPlaySettingsPanelPr
               <button
                 key={preset.name}
                 onClick={() => applyPreset(preset)}
-                className="p-3 rounded-lg border text-left transition-all hover:scale-[1.02] hover:bg-white/5 focus:outline-none focus:ring-2 focus:ring-opacity-50"
-                style={
-                  {
-                    borderColor: isActive ? "var(--theme-primary)" : "var(--theme-border)",
-                    backgroundColor: isActive
-                      ? "rgba(var(--theme-primary-rgb), 0.1)"
-                      : "transparent",
-                    "--tw-ring-color": "rgba(var(--theme-primary-rgb), 0.5)",
-                  } as React.CSSProperties
-                }
+                className={cn(
+                  "p-3 rounded-lg border text-left transition-all hover:scale-[1.02] hover:bg-white/5 focus:outline-none focus:ring-2 ring-theme-primary",
+                  isActive
+                    ? "border-theme-primary bg-theme-primary-10"
+                    : "border-theme bg-transparent"
+                )}
               >
                 <div className="flex items-center justify-between mb-1">
                   <p className="text-sm font-semibold text-theme">{preset.name}</p>
                   {isActive && (
-                    <Check className="w-4 h-4" style={{ color: "var(--theme-primary)" }} />
+                    <Check className="w-4 h-4 text-theme-primary" />
                   )}
                 </div>
                 <p className="text-xs text-theme-muted">
@@ -777,7 +711,7 @@ function SmartPlaySettingsPanel({ settings, onUpdate }: SmartPlaySettingsPanelPr
       <div>
         <div className="flex justify-between items-center mb-3">
           <label className="text-sm font-semibold text-theme">Clip Duration</label>
-          <span className="text-lg font-bold" style={{ color: "var(--theme-primary)" }}>
+          <span className="text-lg font-bold text-theme-primary">
             {duration}s
           </span>
         </div>
@@ -806,13 +740,7 @@ function SmartPlaySettingsPanel({ settings, onUpdate }: SmartPlaySettingsPanelPr
           <label className="text-sm font-semibold text-theme">Jump Points</label>
           <button
             onClick={addTimestamp}
-            className="flex items-center gap-1 px-3 py-1 rounded-lg text-xs font-semibold transition-colors hover:bg-white/10 focus:outline-none focus:ring-2 focus:ring-opacity-50"
-            style={
-              {
-                color: "var(--theme-primary)",
-                "--tw-ring-color": "rgba(var(--theme-primary-rgb), 0.5)",
-              } as React.CSSProperties
-            }
+            className="flex items-center gap-1 px-3 py-1 rounded-lg text-xs font-semibold text-theme-primary transition-colors hover:bg-white/10 focus:outline-none focus:ring-2 ring-theme-primary"
           >
             <Plus className="w-3 h-3" />
             Add
@@ -825,10 +753,7 @@ function SmartPlaySettingsPanel({ settings, onUpdate }: SmartPlaySettingsPanelPr
         <div className="space-y-2 max-h-48 overflow-y-auto pr-1">
           {timestamps.map((time, index) => (
             <div key={index} className="flex items-center gap-2 p-2 rounded-lg bg-white/5 group">
-              <span
-                className="w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold flex-shrink-0"
-                style={{ backgroundColor: "var(--theme-primary)", color: "#000" }}
-              >
+              <span className="w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold flex-shrink-0 bg-theme-primary-solid text-black">
                 {index + 1}
               </span>
               <div className="flex-1 relative">
@@ -844,13 +769,7 @@ function SmartPlaySettingsPanel({ settings, onUpdate }: SmartPlaySettingsPanelPr
                     }
                   }}
                   placeholder="MM:SS"
-                  className="w-full px-3 py-2 rounded-lg bg-white/5 border text-theme text-sm font-mono focus:outline-none focus:ring-2 focus:ring-opacity-50"
-                  style={
-                    {
-                      borderColor: "var(--theme-border)",
-                      "--tw-ring-color": "rgba(var(--theme-primary-rgb), 0.5)",
-                    } as React.CSSProperties
-                  }
+                  className="w-full px-3 py-2 rounded-lg bg-white/5 border border-theme text-theme text-sm font-mono focus:outline-none focus:ring-2 ring-theme-primary"
                   aria-label={`Jump point ${index + 1} time`}
                 />
                 <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-theme-muted pointer-events-none">
@@ -876,12 +795,9 @@ function SmartPlaySettingsPanel({ settings, onUpdate }: SmartPlaySettingsPanelPr
       </div>
 
       {/* Summary */}
-      <div
-        className="p-3 rounded-lg text-center text-sm"
-        style={{ backgroundColor: "rgba(var(--theme-primary-rgb), 0.1)" }}
-      >
+      <div className="p-3 rounded-lg text-center text-sm bg-theme-primary-10">
         <span className="text-theme-muted">Total preview time: </span>
-        <span className="font-bold" style={{ color: "var(--theme-primary)" }}>
+        <span className="font-bold text-theme-primary">
           {timestamps.length * duration}s
         </span>
         <span className="text-theme-muted">
@@ -925,7 +841,7 @@ function EditFolderSettingsPanel({ settings, onUpdate }: EditFolderSettingsPanel
     <div className="space-y-6">
       {/* Description */}
       <div>
-        <h3 className="text-lg font-bold mb-2" style={{ color: "var(--theme-primary)" }}>
+        <h3 className="text-lg font-bold mb-2 text-theme-primary">
           Edit Folder
         </h3>
         <p className="text-sm text-theme-muted">
@@ -935,13 +851,7 @@ function EditFolderSettingsPanel({ settings, onUpdate }: EditFolderSettingsPanel
       </div>
 
       {/* Enable Toggle */}
-      <div
-        className="p-5 rounded-xl border"
-        style={{
-          backgroundColor: "rgba(255,255,255,0.03)",
-          borderColor: "var(--theme-border)",
-        }}
-      >
+      <div className="p-5 rounded-xl border border-theme bg-white/[0.03]">
         <div className="flex items-center justify-between">
           <div className="flex-1">
             <h4 className="text-sm font-bold text-theme">Enable Edit Folder</h4>
@@ -951,24 +861,19 @@ function EditFolderSettingsPanel({ settings, onUpdate }: EditFolderSettingsPanel
           </div>
           <button
             onClick={handleToggle}
-            className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-opacity-50 ${
+            className={cn(
+              "relative inline-flex h-6 w-11 items-center rounded-full transition-colors focus:outline-none focus:ring-2 ring-theme-primary",
               settings.enabled ? "bg-green-500" : "bg-gray-600"
-            }`}
-            style={
-              settings.enabled
-                ? ({
-                    "--tw-ring-color": "rgba(var(--theme-primary-rgb), 0.5)",
-                  } as React.CSSProperties)
-                : {}
-            }
+            )}
             role="switch"
             aria-checked={settings.enabled}
             aria-label="Toggle edit folder feature"
           >
             <span
-              className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${
+              className={cn(
+                "inline-block h-4 w-4 transform rounded-full bg-white transition-transform",
                 settings.enabled ? "translate-x-6" : "translate-x-1"
-              }`}
+              )}
             />
           </button>
         </div>
@@ -976,13 +881,7 @@ function EditFolderSettingsPanel({ settings, onUpdate }: EditFolderSettingsPanel
 
       {/* Folder Selection - Only shown when enabled */}
       {settings.enabled && (
-        <div
-          className="p-5 rounded-xl border space-y-4"
-          style={{
-            backgroundColor: "rgba(255,255,255,0.03)",
-            borderColor: "var(--theme-border)",
-          }}
-        >
+        <div className="p-5 rounded-xl border border-theme bg-white/[0.03] space-y-4">
           <div>
             <h4 className="text-sm font-bold text-theme mb-1">Edit Folder Location</h4>
             <p className="text-xs text-theme-muted">
@@ -992,22 +891,14 @@ function EditFolderSettingsPanel({ settings, onUpdate }: EditFolderSettingsPanel
 
           {settings.folderPath ? (
             <div className="space-y-2">
-              <div
-                className="p-3 rounded-lg border text-sm font-mono break-all"
-                style={{
-                  backgroundColor: "rgba(var(--theme-primary-rgb), 0.1)",
-                  borderColor: "rgba(var(--theme-primary-rgb), 0.3)",
-                  color: "var(--theme-primary)",
-                }}
-              >
+              <div className="p-3 rounded-lg border border-theme-primary/30 bg-theme-primary-10 text-sm font-mono break-all text-theme-primary">
                 {settings.folderPath}
               </div>
               <div className="flex gap-2">
                 <Button
                   onClick={handleSelectFolder}
                   variant="outline"
-                  className="flex-1"
-                  style={{ borderColor: "var(--theme-border)" }}
+                  className="flex-1 border-theme"
                 >
                   <FolderEdit className="w-4 h-4 mr-2" />
                   Change Folder
@@ -1020,8 +911,7 @@ function EditFolderSettingsPanel({ settings, onUpdate }: EditFolderSettingsPanel
           ) : (
             <Button
               onClick={handleSelectFolder}
-              className="w-full py-6"
-              style={{ backgroundColor: "var(--theme-primary)", color: "#000" }}
+              className="w-full py-6 bg-theme-primary-solid text-black"
             >
               <FolderEdit className="w-4 h-4 mr-2" />
               Select Edit Folder
@@ -1031,15 +921,9 @@ function EditFolderSettingsPanel({ settings, onUpdate }: EditFolderSettingsPanel
       )}
 
       {/* Info Box */}
-      <div
-        className="p-5 rounded-xl text-sm border"
-        style={{
-          backgroundColor: "rgba(var(--theme-success-rgb), 0.1)",
-          borderColor: "rgba(var(--theme-success-rgb), 0.2)",
-        }}
-      >
+      <div className="p-5 rounded-xl text-sm border border-theme-success/20 bg-theme-success/10">
         <p className="text-theme">
-          <strong style={{ color: "var(--theme-success)" }}>💡 Pro Tip:</strong>{" "}
+          <strong className="text-theme-success">💡 Pro Tip:</strong>{" "}
           <span className="text-theme-muted">
             Use the Edit folder for tracks that have good potential but need improvements like
             better EQ, mastering, or metadata corrections.

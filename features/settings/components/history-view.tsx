@@ -24,6 +24,7 @@ import {
   type HistoryEntry,
   type HistoryStats,
 } from "@/lib/tauri";
+import { cn } from "@/lib/utils";
 
 interface HistoryViewProps {
   isOpen: boolean;
@@ -128,19 +129,19 @@ export function HistoryView({ isOpen, onClose, folder }: HistoryViewProps) {
     return <SkipForward className="w-4 h-4" />;
   };
 
-  const getActionColor = (action: string) => {
+  const getActionColorClasses = (action: string) => {
     if (
       action === "like" ||
       action === "edit" ||
       action.startsWith("like") ||
       action.startsWith("keep")
     ) {
-      return { bg: "rgba(var(--theme-success-rgb), 0.15)", color: "var(--theme-success)" };
+      return "bg-theme-success/15 text-theme-success";
     }
     if (action === "dislike") {
-      return { bg: "rgba(var(--theme-danger-rgb), 0.15)", color: "var(--theme-danger)" };
+      return "bg-theme-danger/15 text-theme-danger";
     }
-    return { bg: "rgba(255,255,255,0.1)", color: "var(--theme-text-muted)" };
+    return "bg-white/10 text-theme-muted";
   };
 
   const formatDate = (timestamp: number) => {
@@ -163,12 +164,7 @@ export function HistoryView({ isOpen, onClose, folder }: HistoryViewProps) {
             exit={{ opacity: 0 }}
             transition={{ duration: 0.2 }}
             onClick={onClose}
-            className="fixed inset-0 z-50"
-            style={{
-              backgroundColor: "rgba(0, 0, 0, 0.75)",
-              backdropFilter: "blur(12px)",
-              WebkitBackdropFilter: "blur(12px)",
-            }}
+            className="fixed inset-0 z-50 backdrop-modal"
             aria-hidden="true"
           />
 
@@ -185,23 +181,13 @@ export function HistoryView({ isOpen, onClose, folder }: HistoryViewProps) {
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.95, y: 20 }}
               transition={{ type: "spring", duration: 0.4, bounce: 0.2 }}
-              className="relative w-full max-w-2xl max-h-[85vh] rounded-2xl overflow-hidden flex flex-col pointer-events-auto"
-              style={{
-                backgroundColor: "var(--theme-bg)",
-                border: "1px solid var(--theme-border)",
-              }}
+              className="relative w-full max-w-2xl max-h-[85vh] rounded-2xl overflow-hidden flex flex-col pointer-events-auto bg-theme border border-theme"
             >
               {/* Header */}
-              <header
-                className="flex items-center justify-between p-5 border-b flex-shrink-0"
-                style={{ borderColor: "var(--theme-border)" }}
-              >
+              <header className="flex items-center justify-between p-5 border-b border-theme flex-shrink-0">
                 <div className="flex items-center gap-3">
-                  <div
-                    className="w-10 h-10 rounded-xl flex items-center justify-center"
-                    style={{ backgroundColor: "rgba(var(--theme-primary-rgb), 0.15)" }}
-                  >
-                    <Clock className="w-5 h-5" style={{ color: "var(--theme-primary)" }} />
+                  <div className="w-10 h-10 rounded-xl flex items-center justify-center bg-theme-primary-15">
+                    <Clock className="w-5 h-5 text-theme-primary" />
                   </div>
                   <div>
                     <h2 id="history-title" className="text-xl font-bold text-theme">
@@ -218,12 +204,7 @@ export function HistoryView({ isOpen, onClose, folder }: HistoryViewProps) {
                 <button
                   ref={closeButtonRef}
                   onClick={onClose}
-                  className="p-2 rounded-lg hover:bg-white/10 transition-colors focus:outline-none focus:ring-2"
-                  style={
-                    {
-                      "--tw-ring-color": "rgba(var(--theme-primary-rgb), 0.5)",
-                    } as React.CSSProperties
-                  }
+                  className="p-2 rounded-lg hover:bg-white/10 transition-colors focus:outline-none focus:ring-2 ring-theme-primary"
                   aria-label="Close history"
                 >
                   <X className="w-5 h-5 text-theme-muted" />
@@ -232,10 +213,7 @@ export function HistoryView({ isOpen, onClose, folder }: HistoryViewProps) {
 
               {/* Stats Bar */}
               {stats && (
-                <div
-                  className="flex items-center justify-between p-4 border-b flex-shrink-0"
-                  style={{ borderColor: "var(--theme-border)" }}
-                >
+                <div className="flex items-center justify-between p-4 border-b border-theme flex-shrink-0">
                   <div className="flex items-center gap-3">
                     <StatBadge
                       icon={<Heart className="w-3 h-3" />}
@@ -280,8 +258,7 @@ export function HistoryView({ isOpen, onClose, folder }: HistoryViewProps) {
 
               {/* Filters */}
               <div
-                className="flex items-center gap-2 p-4 border-b flex-shrink-0"
-                style={{ borderColor: "var(--theme-border)" }}
+                className="flex items-center gap-2 p-4 border-b border-theme flex-shrink-0"
                 role="group"
                 aria-label="Filter options"
               >
@@ -290,15 +267,12 @@ export function HistoryView({ isOpen, onClose, folder }: HistoryViewProps) {
                   <button
                     key={f}
                     onClick={() => setFilter(f)}
-                    className="px-3 py-1.5 rounded-full text-xs font-medium transition-colors focus:outline-none focus:ring-2"
-                    style={
-                      {
-                        backgroundColor:
-                          filter === f ? "var(--theme-primary)" : "rgba(255,255,255,0.05)",
-                        color: filter === f ? "#000" : "var(--theme-text-muted)",
-                        "--tw-ring-color": "rgba(var(--theme-primary-rgb), 0.5)",
-                      } as React.CSSProperties
-                    }
+                    className={cn(
+                      "px-3 py-1.5 rounded-full text-xs font-medium transition-colors focus:outline-none focus:ring-2 ring-theme-primary",
+                      filter === f
+                        ? "bg-theme-primary-solid text-black"
+                        : "bg-white/5 text-theme-muted"
+                    )}
                     aria-pressed={filter === f}
                   >
                     {f.charAt(0).toUpperCase() + f.slice(1)}
@@ -323,23 +297,22 @@ export function HistoryView({ isOpen, onClose, folder }: HistoryViewProps) {
                 ) : (
                   <div className="space-y-2">
                     {filteredEntries.map((entry, index) => {
-                      const actionStyle = getActionColor(entry.action);
                       return (
                         <motion.div
                           key={entry.path + entry.timestamp}
                           initial={{ opacity: 0, x: -20 }}
                           animate={{ opacity: 1, x: 0 }}
                           transition={{ delay: index * 0.02 }}
-                          className="flex items-center gap-3 p-3 rounded-xl border"
-                          style={{
-                            borderColor: "var(--theme-border)",
-                            backgroundColor: "rgba(255,255,255,0.02)",
-                            opacity: entry.fileExists ? 1 : 0.6,
-                          }}
+                          className={cn(
+                            "flex items-center gap-3 p-3 rounded-xl border border-theme bg-white/[0.02]",
+                            !entry.fileExists && "opacity-60"
+                          )}
                         >
                           <div
-                            className="w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0"
-                            style={{ backgroundColor: actionStyle.bg, color: actionStyle.color }}
+                            className={cn(
+                              "w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0",
+                              getActionColorClasses(entry.action)
+                            )}
                           >
                             {getActionIcon(entry.action)}
                           </div>
@@ -367,12 +340,7 @@ export function HistoryView({ isOpen, onClose, folder }: HistoryViewProps) {
                                   return (
                                     <Badge
                                       variant="outline"
-                                      className="text-[10px] px-2 py-0.5"
-                                      style={{
-                                        backgroundColor: "rgba(var(--theme-primary-rgb), 0.1)",
-                                        color: "var(--theme-primary)",
-                                        borderColor: "rgba(var(--theme-primary-rgb), 0.3)",
-                                      }}
+                                      className="text-[10px] px-2 py-0.5 bg-theme-primary-10 text-theme-primary border-theme-primary/30"
                                     >
                                       <Check className="w-3 h-3 mr-1" />
                                       Moved
@@ -383,12 +351,7 @@ export function HistoryView({ isOpen, onClose, folder }: HistoryViewProps) {
                                   return (
                                     <Badge
                                       variant="outline"
-                                      className="text-[10px] px-2 py-0.5"
-                                      style={{
-                                        backgroundColor: "rgba(251, 146, 60, 0.1)",
-                                        color: "#fb923c",
-                                        borderColor: "rgba(251, 146, 60, 0.3)",
-                                      }}
+                                      className="text-[10px] px-2 py-0.5 bg-orange-400/10 text-orange-400 border-orange-400/30"
                                     >
                                       <AlertTriangle className="w-3 h-3 mr-1" />
                                       Missing
@@ -409,10 +372,7 @@ export function HistoryView({ isOpen, onClose, folder }: HistoryViewProps) {
               </div>
 
               {/* Footer */}
-              <footer
-                className="p-4 border-t flex items-center justify-between flex-shrink-0"
-                style={{ borderColor: "var(--theme-border)" }}
-              >
+              <footer className="p-4 border-t border-theme flex items-center justify-between flex-shrink-0">
                 <p className="text-xs text-theme-muted">
                   {filteredEntries.length} of {entries.length} tracks
                 </p>
@@ -463,25 +423,25 @@ function StatBadge({
   label: string;
   variant: "success" | "danger" | "muted" | "warning";
 }) {
-  const getStyles = () => {
+  const getVariantClasses = () => {
     switch (variant) {
       case "success":
-        return { bg: "rgba(var(--theme-success-rgb), 0.15)", color: "var(--theme-success)" };
+        return "bg-theme-success/15 text-theme-success";
       case "danger":
-        return { bg: "rgba(var(--theme-danger-rgb), 0.15)", color: "var(--theme-danger)" };
+        return "bg-theme-danger/15 text-theme-danger";
       case "warning":
-        return { bg: "rgba(251, 146, 60, 0.15)", color: "#fb923c" };
+        return "bg-orange-400/15 text-orange-400";
       default:
-        return { bg: "rgba(255,255,255,0.05)", color: "var(--theme-text-muted)" };
+        return "bg-white/5 text-theme-muted";
     }
   };
 
-  const styles = getStyles();
-
   return (
     <div
-      className="flex items-center gap-1.5 px-2 py-1 rounded-full text-xs font-medium"
-      style={{ backgroundColor: styles.bg, color: styles.color }}
+      className={cn(
+        "flex items-center gap-1.5 px-2 py-1 rounded-full text-xs font-medium",
+        getVariantClasses()
+      )}
       title={label}
     >
       {icon}

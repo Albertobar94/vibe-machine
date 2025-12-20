@@ -3,6 +3,7 @@
 import { useRef, useState, useCallback, useEffect } from "react";
 import { motion } from "framer-motion";
 import type { CuePoint, FrequencyBand } from "@/lib/audio-analyzer";
+import { cn } from "@/lib/utils";
 
 interface SeekableProgressProps {
   currentTime: number;
@@ -154,10 +155,10 @@ export function SeekableProgress({
       {/* Waveform Container */}
       <div
         ref={containerRef}
-        className={`relative h-16 lg:h-20 rounded-xl overflow-hidden transition-opacity ${
+        className={cn(
+          "relative h-16 lg:h-20 rounded-xl overflow-hidden transition-opacity bg-white/[0.02]",
           isLoaded ? "cursor-pointer" : "cursor-not-allowed opacity-50"
-        }`}
-        style={{ backgroundColor: "rgba(255,255,255,0.02)" }}
+        )}
         onMouseEnter={() => setIsHovering(true)}
         onMouseLeave={handleMouseLeave}
         onMouseMove={handleMouseMove}
@@ -307,10 +308,9 @@ export function SeekableProgress({
 
       {/* Time Display */}
       <div className="flex justify-between items-center text-base font-mono px-1">
-        <span 
+        <span
           key={`current-time-${Math.floor(currentTime)}`}
-          className="tabular-nums font-bold text-lg" 
-          style={{ color: "var(--theme-primary)" }}
+          className="tabular-nums font-bold text-lg text-theme-primary"
         >
           {formatTime(currentTime)}
         </span>

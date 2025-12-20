@@ -82,10 +82,7 @@ export default function Home() {
   };
 
   return (
-    <div
-      className="fixed inset-0 flex flex-col overflow-hidden"
-      style={{ backgroundColor: "var(--theme-bg)" }}
-    >
+    <div className="fixed inset-0 flex flex-col overflow-hidden bg-theme">
       {/* Animated Background - Only on setup and summary screens */}
       {(isSetup || isSummary) && <AnimatedBackground artworkUrl={null} />}
 
@@ -95,25 +92,13 @@ export default function Home() {
       </a>
 
       {/* Fixed Header with Logo and Buttons */}
-      <header
-        className="flex-shrink-0 flex items-center justify-between px-4 py-3 border-b"
-        style={{
-          backgroundColor: "var(--theme-bg)",
-          borderColor: "var(--theme-border)",
-        }}
-      >
+      <header className="flex-shrink-0 flex items-center justify-between px-4 py-3 border-b bg-theme border-theme">
         {/* Logo */}
         <div className="flex items-center gap-3">
-          <div
-            className="w-8 h-8 rounded-lg flex items-center justify-center"
-            style={{ backgroundColor: "var(--theme-primary)" }}
-          >
+          <div className="w-8 h-8 rounded-lg flex items-center justify-center bg-theme-primary-solid">
             <Music className="w-4 h-4 text-black" />
           </div>
-          <span
-            className="font-bold text-sm tracking-wide hidden sm:block"
-            style={{ color: "var(--theme-primary)" }}
-          >
+          <span className="font-bold text-sm tracking-wide hidden sm:block text-theme-primary">
             VIBE MACHINE
           </span>
         </div>
@@ -123,13 +108,7 @@ export default function Home() {
           {/* History Button */}
           <button
             onClick={() => setHistoryOpen(true)}
-            className="flex items-center gap-2 px-3 py-2 rounded-lg border transition-all hover:bg-white/5 focus:outline-none focus:ring-2"
-            style={
-              {
-                borderColor: "var(--theme-border)",
-                "--tw-ring-color": "rgba(var(--theme-primary-rgb), 0.5)",
-              } as React.CSSProperties
-            }
+            className="flex items-center gap-2 px-3 py-2 rounded-lg border transition-all hover:bg-white/5 focus:outline-none focus:ring-2 border-theme ring-theme-primary"
             title="View History"
             aria-label="View track history"
           >
@@ -140,13 +119,7 @@ export default function Home() {
           {/* Settings Button */}
           <button
             onClick={() => setSettingsOpen(true)}
-            className="flex items-center gap-2 px-3 py-2 rounded-lg border transition-all hover:bg-white/5 focus:outline-none focus:ring-2"
-            style={
-              {
-                borderColor: "var(--theme-border)",
-                "--tw-ring-color": "rgba(var(--theme-primary-rgb), 0.5)",
-              } as React.CSSProperties
-            }
+            className="flex items-center gap-2 px-3 py-2 rounded-lg border transition-all hover:bg-white/5 focus:outline-none focus:ring-2 border-theme ring-theme-primary"
             title="Settings"
             aria-label="Open settings"
           >
@@ -186,10 +159,7 @@ export default function Home() {
         )}
 
         {isError && (
-          <div
-            className="flex items-center justify-center min-h-[calc(100vh-60px)] p-4"
-            style={{ pointerEvents: "auto", zIndex: 10 }}
-          >
+          <div className="flex items-center justify-center min-h-[calc(100vh-60px)] p-4 pointer-events-auto z-10">
             <div className="text-center space-y-4 max-w-md">
               <div className="w-16 h-16 rounded-full bg-red-500/20 flex items-center justify-center mx-auto">
                 <Settings className="w-8 h-8 text-red-500" />
@@ -212,9 +182,8 @@ export default function Home() {
                       await startSession(folderToRetry);
                     }
                   }}
-                  className="px-4 py-2 rounded-lg bg-theme-primary text-black font-medium hover:opacity-90 cursor-pointer transition-opacity"
+                  className="px-4 py-2 rounded-lg bg-theme-primary-solid text-black font-medium hover:opacity-90 cursor-pointer transition-opacity pointer-events-auto relative z-[1000]"
                   type="button"
-                  style={{ pointerEvents: "auto", position: "relative", zIndex: 1000 }}
                 >
                   Retry
                 </button>
@@ -225,9 +194,8 @@ export default function Home() {
                     console.log("Start Over button clicked");
                     restart();
                   }}
-                  className="px-4 py-2 rounded-lg border border-theme-border text-theme hover:bg-white/5 cursor-pointer transition-colors"
+                  className="px-4 py-2 rounded-lg border border-theme text-theme hover:bg-white/5 cursor-pointer transition-colors pointer-events-auto relative z-[1000]"
                   type="button"
-                  style={{ pointerEvents: "auto", position: "relative", zIndex: 1000 }}
                 >
                   Start Over
                 </button>
@@ -239,7 +207,7 @@ export default function Home() {
         {isNoTracks && (
           <div className="flex items-center justify-center min-h-[calc(100vh-60px)] p-4">
             <div className="text-center space-y-4 max-w-md">
-              <div className="w-16 h-16 rounded-full bg-theme-primary/20 flex items-center justify-center mx-auto">
+              <div className="w-16 h-16 rounded-full bg-theme-primary-20 flex items-center justify-center mx-auto">
                 <Music className="w-8 h-8 text-theme-primary" />
               </div>
               <h3 className="text-2xl font-bold text-theme">No Tracks Found</h3>
@@ -248,7 +216,7 @@ export default function Home() {
               </p>
               <button
                 onClick={restart}
-                className="px-4 py-2 rounded-lg bg-theme-primary text-black font-medium hover:opacity-90"
+                className="px-4 py-2 rounded-lg bg-theme-primary-solid text-black font-medium hover:opacity-90"
               >
                 Select Different Folder
               </button>

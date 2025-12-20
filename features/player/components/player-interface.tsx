@@ -269,7 +269,7 @@ export function PlayerInterface({
           animate={{ rotate: 360 }}
           transition={{ duration: 2, repeat: Infinity, ease: "linear" }}
         >
-          <Loader2 className="w-16 h-16" style={{ color: "var(--theme-primary)" }} />
+          <Loader2 className="w-16 h-16 text-theme-primary" />
         </motion.div>
         <div className="text-center">
           <p className="text-xl font-semibold text-theme mb-2">Scanning folder...</p>
@@ -286,10 +286,9 @@ export function PlayerInterface({
           initial={{ scale: 0 }}
           animate={{ scale: 1 }}
           transition={{ type: "spring", stiffness: 200 }}
-          className="w-32 h-32 rounded-full flex items-center justify-center"
-          style={{ backgroundColor: "rgba(var(--theme-success-rgb), 0.1)" }}
+          className="w-32 h-32 rounded-full flex items-center justify-center bg-theme-success-10"
         >
-          <Trophy className="w-16 h-16" style={{ color: "var(--theme-success)" }} />
+          <Trophy className="w-16 h-16 text-theme-success" />
         </motion.div>
         <div className="text-center max-w-md">
           <h3 className="text-2xl font-bold text-theme mb-3">All Caught Up!</h3>
@@ -302,11 +301,7 @@ export function PlayerInterface({
           <Button
             onClick={onBack}
             variant="outline"
-            className="gap-2"
-            style={{
-              borderColor: "var(--theme-border)",
-              backgroundColor: "rgba(255,255,255,0.03)",
-            }}
+            className="gap-2 border-theme bg-white/[0.03]"
           >
             <ArrowLeft className="w-4 h-4" />
             Back to Folder Selection
@@ -323,10 +318,9 @@ export function PlayerInterface({
           initial={{ scale: 0 }}
           animate={{ scale: 1 }}
           transition={{ type: "spring", stiffness: 200 }}
-          className="w-32 h-32 rounded-full flex items-center justify-center"
-          style={{ backgroundColor: "rgba(var(--theme-primary-rgb), 0.1)" }}
+          className="w-32 h-32 rounded-full flex items-center justify-center bg-theme-primary-10"
         >
-          <FolderOpen className="w-16 h-16" style={{ color: "var(--theme-primary)" }} />
+          <FolderOpen className="w-16 h-16 text-theme-primary" />
         </motion.div>
         <div className="text-center max-w-md">
           <h3 className="text-2xl font-bold text-theme mb-3">No Tracks Found</h3>
@@ -343,11 +337,7 @@ export function PlayerInterface({
           <Button
             onClick={onBack}
             variant="outline"
-            className="gap-2"
-            style={{
-              borderColor: "var(--theme-border)",
-              backgroundColor: "rgba(255,255,255,0.03)",
-            }}
+            className="gap-2 border-theme bg-white/[0.03]"
           >
             <ArrowLeft className="w-4 h-4" />
             Back to Folder Selection

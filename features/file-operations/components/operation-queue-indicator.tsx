@@ -24,7 +24,7 @@ export function OperationQueueIndicator({ operations }: OperationQueueIndicatorP
   const getStatusIcon = (status: Operation["status"]) => {
     switch (status) {
       case "processing":
-        return <Loader2 className="w-4 h-4 animate-spin" style={{ color: "var(--theme-primary)" }} />;
+        return <Loader2 className="w-4 h-4 animate-spin text-theme-primary" />;
       case "completed":
         return <CheckCircle2 className="w-4 h-4 text-green-500" />;
       case "error":
@@ -65,30 +65,15 @@ export function OperationQueueIndicator({ operations }: OperationQueueIndicatorP
       exit={{ y: 100, opacity: 0 }}
       className="fixed bottom-4 right-4 z-50 max-w-md"
     >
-      <div
-        className="backdrop-blur-xl rounded-2xl shadow-2xl border overflow-hidden"
-        style={{
-          backgroundColor: "rgba(var(--theme-bg-rgb, 0, 0, 0), 0.95)",
-          borderColor: "var(--theme-border)",
-        }}
-      >
+      <div className="backdrop-blur-xl rounded-2xl shadow-2xl border overflow-hidden bg-black/95 border-theme">
         {/* Header */}
-        <div
-          className="px-4 py-3 border-b flex items-center justify-between"
-          style={{
-            backgroundColor: "rgba(var(--theme-primary-rgb), 0.1)",
-            borderColor: "var(--theme-border)",
-          }}
-        >
+        <div className="px-4 py-3 border-b flex items-center justify-between bg-theme-primary-10 border-theme">
           <div className="flex items-center gap-2">
-            <Loader2
-              className="w-5 h-5 animate-spin"
-              style={{ color: "var(--theme-primary)" }}
-            />
+            <Loader2 className="w-5 h-5 animate-spin text-theme-primary" />
             <span className="font-semibold text-theme">Processing Files</span>
           </div>
           <div className="text-xs text-theme-muted">
-            {processingCount > 0 && <span className="font-bold" style={{ color: "var(--theme-primary)" }}>{processingCount} active</span>}
+            {processingCount > 0 && <span className="font-bold text-theme-primary">{processingCount} active</span>}
             {pendingCount > 0 && <span className="ml-2">{pendingCount} queued</span>}
           </div>
         </div>
@@ -102,8 +87,7 @@ export function OperationQueueIndicator({ operations }: OperationQueueIndicatorP
                 initial={{ opacity: 0, height: 0 }}
                 animate={{ opacity: 1, height: "auto" }}
                 exit={{ opacity: 0, height: 0 }}
-                className="px-4 py-3 border-b last:border-b-0"
-                style={{ borderColor: "var(--theme-border-light)" }}
+                className="px-4 py-3 border-b last:border-b-0 border-theme-light"
               >
                 <div className="flex items-start gap-3">
                   <div className="mt-0.5">{getStatusIcon(op.status)}</div>
@@ -117,7 +101,7 @@ export function OperationQueueIndicator({ operations }: OperationQueueIndicatorP
               </motion.div>
             ))}
           </AnimatePresence>
-          
+
           {operations.length > 5 && (
             <div className="px-4 py-2 text-center text-xs text-theme-muted">
               + {operations.length - 5} more operations
@@ -127,13 +111,9 @@ export function OperationQueueIndicator({ operations }: OperationQueueIndicatorP
 
         {/* Progress Bar */}
         {activeOps.length > 0 && (
-          <div
-            className="h-1"
-            style={{ backgroundColor: "rgba(255,255,255,0.1)" }}
-          >
+          <div className="h-1 bg-white/10">
             <motion.div
-              className="h-full"
-              style={{ backgroundColor: "var(--theme-primary)" }}
+              className="h-full bg-theme-primary-solid"
               initial={{ width: "0%" }}
               animate={{ width: "100%" }}
               transition={{ duration: 2, repeat: Infinity }}
@@ -144,4 +124,3 @@ export function OperationQueueIndicator({ operations }: OperationQueueIndicatorP
     </motion.div>
   );
 }
-
