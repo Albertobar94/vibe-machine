@@ -2,6 +2,8 @@ import { useMachine } from "@xstate/react";
 import { useCallback, useRef, useEffect } from "react";
 import { playerMachine } from "../machines/playerMachine";
 import { getTrackMetadata, getArtwork } from "../api/tauri";
+import { perfStart, perfEnd } from "@/lib/performance";
+import { getCachedArtwork, getCachedMetadata } from "@/lib/cache";
 import type { Decision } from "../types";
 
 interface UsePlayerMachineOptions {
@@ -35,21 +37,26 @@ export function usePlayerMachine(options: UsePlayerMachineOptions = {}) {
   const isDecided = state.matches("decided");
   const isDone = state.matches("done");
 
-  // Load a track
+  // Load a track with caching for better performance
   const loadTrack = useCallback(
     async (trackPath: string) => {
+      perfStart("track-switch");
       send({ type: "LOAD_TRACK", trackPath });
 
       try {
-        const metadata = await getTrackMetadata(trackPath);
+        // Use cached metadata if available
+        const metadata = await getCachedMetadata(trackPath, getTrackMetadata);
         let artwork: string | null = null;
 
         if (metadata.hasArtwork) {
-          artwork = await getArtwork(trackPath);
+          // Use cached artwork if available
+          artwork = await getCachedArtwork(trackPath, getArtwork);
         }
 
         send({ type: "TRACK_LOADED", metadata, artwork });
+        perfEnd("track-switch");
       } catch (error) {
+        perfEnd("track-switch");
         send({
           type: "LOAD_ERROR",
           error:

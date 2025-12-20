@@ -95,6 +95,14 @@ export function PlayerInterface({
           setError("all_processed");
         }
         setTracks(result.tracks);
+        // Initialize stats with total track count
+        setStats({
+          total: result.tracks.length,
+          liked: 0,
+          edited: 0,
+          disliked: 0,
+          skipped: 0,
+        });
       } catch (err) {
         setError("Failed to scan folder");
         console.error(err);
@@ -145,7 +153,7 @@ export function PlayerInterface({
         // Update stats immediately for instant UI feedback
         switch (decision) {
           case "like":
-            setStats((prev) => ({ ...prev, liked: prev.liked + 1, total: prev.total + 1 }));
+            setStats((prev) => ({ ...prev, liked: prev.liked + 1 }));
             if (destinationPath) {
               // Move to destination folder
               queueOperation("move");
@@ -162,7 +170,7 @@ export function PlayerInterface({
             }
             break;
           case "edit":
-            setStats((prev) => ({ ...prev, edited: prev.edited + 1, total: prev.total + 1 }));
+            setStats((prev) => ({ ...prev, edited: prev.edited + 1 }));
             if (profile.editFolder.enabled && profile.editFolder.folderPath) {
               // Move to edit folder
               queueOperation("edit");
@@ -173,7 +181,7 @@ export function PlayerInterface({
             }
             break;
           case "dislike":
-            setStats((prev) => ({ ...prev, disliked: prev.disliked + 1, total: prev.total + 1 }));
+            setStats((prev) => ({ ...prev, disliked: prev.disliked + 1 }));
             queueOperation("trash");
             processFileOperation(opId, async () => {
               await moveToTrash(currentTrack, trashPath);
@@ -181,7 +189,7 @@ export function PlayerInterface({
             });
             break;
           case "skip":
-            setStats((prev) => ({ ...prev, skipped: prev.skipped + 1, total: prev.total + 1 }));
+            setStats((prev) => ({ ...prev, skipped: prev.skipped + 1 }));
             queueOperation("skip");
             processFileOperation(opId, async () => {
               await markLiked(currentTrack, "skip");
@@ -198,7 +206,8 @@ export function PlayerInterface({
         if (currentIndex < tracks.length - 1) {
           setCurrentIndex((prev) => prev + 1);
         } else {
-          onSessionEnd({ ...stats, total: stats.total + 1 });
+          // Use current stats (total is already set from scan, don't increment)
+          onSessionEnd(stats);
         }
       } catch (err) {
         console.error("Action failed:", err);
@@ -360,7 +369,7 @@ export function PlayerInterface({
 
       <div className="flex-1 flex flex-col overflow-hidden">
         {/* Main Content - Centered card */}
-        <main 
+        <main
           className="flex-1 flex items-center justify-center p-4 sm:p-6 lg:p-8 overflow-hidden"
           role="main"
           aria-label="Track review interface"

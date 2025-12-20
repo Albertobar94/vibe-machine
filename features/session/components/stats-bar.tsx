@@ -1,5 +1,6 @@
 "use client";
 
+import { memo, useMemo } from "react";
 import { Heart, Trash2, SkipForward, Disc3 } from "lucide-react";
 import { motion } from "framer-motion";
 
@@ -14,8 +15,11 @@ interface StatsBarProps {
   };
 }
 
-export function StatsBar({ currentTrack, totalTracks, stats }: StatsBarProps) {
-  const progress = totalTracks > 0 ? (currentTrack / totalTracks) * 100 : 0;
+export const StatsBar = memo(function StatsBar({ currentTrack, totalTracks, stats }: StatsBarProps) {
+  const progress = useMemo(
+    () => (totalTracks > 0 ? (currentTrack / totalTracks) * 100 : 0),
+    [currentTrack, totalTracks]
+  );
 
   return (
     <motion.div
@@ -94,19 +98,16 @@ export function StatsBar({ currentTrack, totalTracks, stats }: StatsBarProps) {
             <StatPill
               icon={<Heart className="w-4 h-4" />}
               value={stats.liked}
-              variant="success"
               label="Liked"
             />
             <StatPill
               icon={<Trash2 className="w-4 h-4" />}
               value={stats.disliked}
-              variant="danger"
               label="Trashed"
             />
             <StatPill
               icon={<SkipForward className="w-4 h-4" />}
               value={stats.skipped}
-              variant="muted"
               label="Skipped"
               hideOnMobile
             />
@@ -114,24 +115,23 @@ export function StatsBar({ currentTrack, totalTracks, stats }: StatsBarProps) {
       </div>
     </motion.div>
   );
-}
+});
 
 interface StatPillProps {
   icon: React.ReactNode;
   value: number;
-  variant: "success" | "danger" | "muted";
   label: string;
   hideOnMobile?: boolean;
 }
 
-function StatPill({ icon, value, variant, label, hideOnMobile }: StatPillProps) {
-  const getStyles = () => {
-    // Unified subtle styling - less visual noise
-    return {
+const StatPill = memo(function StatPill({ icon, value, label, hideOnMobile }: StatPillProps) {
+  const styles = useMemo(
+    () => ({
       backgroundColor: "rgba(255,255,255,0.04)",
       color: "rgba(255,255,255,0.6)",
-    };
-  };
+    }),
+    []
+  );
 
   return (
     <motion.div
@@ -142,7 +142,7 @@ function StatPill({ icon, value, variant, label, hideOnMobile }: StatPillProps) 
       className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full ${
         hideOnMobile ? "hidden sm:flex" : "flex"
       }`}
-      style={getStyles()}
+      style={styles}
       role="status"
       aria-label={`${label}: ${value}`}
     >
@@ -150,4 +150,4 @@ function StatPill({ icon, value, variant, label, hideOnMobile }: StatPillProps) 
       <span className="text-sm font-bold tabular-nums">{value}</span>
     </motion.div>
   );
-}
+});

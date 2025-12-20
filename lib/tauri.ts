@@ -1,5 +1,6 @@
 import { invoke } from "@tauri-apps/api/tauri";
 import { open } from "@tauri-apps/api/dialog";
+import { perfMeasure } from "./performance";
 
 export interface TrackMetadata {
   filepath: string;
@@ -54,17 +55,17 @@ export interface SessionStats {
 
 // Scan folder for audio files
 export async function scanFolder(path: string, shuffle: boolean = false): Promise<ScanResult> {
-  return invoke("scan_folder", { path, shuffle });
+  return perfMeasure("folder-scan", () => invoke("scan_folder", { path, shuffle }));
 }
 
 // Get track metadata
 export async function getTrackMetadata(path: string): Promise<TrackMetadata> {
-  return invoke("get_track_metadata", { path });
+  return perfMeasure("track-metadata", () => invoke("get_track_metadata", { path }));
 }
 
 // Get artwork as base64
 export async function getArtwork(path: string): Promise<string | null> {
-  return invoke("get_artwork", { path });
+  return perfMeasure("track-artwork", () => invoke("get_artwork", { path }));
 }
 
 // Move file to destination
@@ -73,12 +74,14 @@ export async function moveFile(
   destinationPath: string,
   removeArtwork: boolean = false
 ): Promise<boolean> {
-  return invoke("move_file", { sourcePath, destinationPath, removeArtwork });
+  return perfMeasure("file-move", () =>
+    invoke("move_file", { sourcePath, destinationPath, removeArtwork })
+  );
 }
 
 // Move file to trash
 export async function moveToTrash(sourcePath: string, trashPath: string): Promise<boolean> {
-  return invoke("move_to_trash", { sourcePath, trashPath });
+  return perfMeasure("file-trash", () => invoke("move_to_trash", { sourcePath, trashPath }));
 }
 
 // Mark track as liked in history

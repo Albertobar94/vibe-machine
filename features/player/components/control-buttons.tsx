@@ -1,5 +1,6 @@
 "use client";
 
+import { memo, useCallback, useMemo } from "react";
 import { Heart, Trash2, SkipForward, RotateCcw, LogOut, FolderInput } from "lucide-react";
 import { motion } from "framer-motion";
 import { Decision } from "./player-interface";
@@ -10,7 +11,12 @@ interface ControlButtonsProps {
   hasDestination: boolean;
 }
 
-export function ControlButtons({ onDecision, onReplay, hasDestination }: ControlButtonsProps) {
+export const ControlButtons = memo(function ControlButtons({ onDecision, onReplay, hasDestination }: ControlButtonsProps) {
+  const handleLike = useCallback(() => onDecision("like"), [onDecision]);
+  const handleDislike = useCallback(() => onDecision("dislike"), [onDecision]);
+  const handleSkip = useCallback(() => onDecision("skip"), [onDecision]);
+  const handleQuit = useCallback(() => onDecision("quit"), [onDecision]);
+
   return (
     <motion.div
       initial={{ y: 100, opacity: 0 }}
@@ -38,7 +44,7 @@ export function ControlButtons({ onDecision, onReplay, hasDestination }: Control
               }
               label={hasDestination ? "Move" : "Keep"}
               shortcut="A"
-              onClick={() => onDecision("like")}
+              onClick={handleLike}
               variant="primary"
               size="xl"
               featured
@@ -55,7 +61,7 @@ export function ControlButtons({ onDecision, onReplay, hasDestination }: Control
               icon={<Trash2 className="w-6 h-6" />}
               label="Delete"
               shortcut="D"
-              onClick={() => onDecision("dislike")}
+              onClick={handleDislike}
               variant="danger"
               size="lg"
             />
@@ -64,7 +70,7 @@ export function ControlButtons({ onDecision, onReplay, hasDestination }: Control
               icon={<SkipForward className="w-5 h-5" />}
               label="Skip"
               shortcut="S"
-              onClick={() => onDecision("skip")}
+              onClick={handleSkip}
               variant="ghost"
             />
           </div>
@@ -81,7 +87,7 @@ export function ControlButtons({ onDecision, onReplay, hasDestination }: Control
               icon={<LogOut className="w-4 h-4" />}
               label="End Session"
               shortcut="Q"
-              onClick={() => onDecision("quit")}
+              onClick={handleQuit}
             />
           </div>
 
@@ -92,7 +98,7 @@ export function ControlButtons({ onDecision, onReplay, hasDestination }: Control
       </div>
     </motion.div>
   );
-}
+});
 
 interface ActionButtonProps {
   icon: React.ReactNode;
@@ -105,7 +111,14 @@ interface ActionButtonProps {
   featured?: boolean;
 }
 
-function ActionButton({
+const SIZE_STYLES = {
+  sm: "h-14 w-16 text-[10px]",
+  md: "h-16 w-20 text-xs",
+  lg: "h-18 w-24 sm:h-20 sm:w-28 text-xs sm:text-sm",
+  xl: "h-20 w-28 sm:h-24 sm:w-32 text-sm",
+} as const;
+
+const ActionButton = memo(function ActionButton({
   icon,
   label,
   shortcut,
@@ -115,14 +128,7 @@ function ActionButton({
   disabled = false,
   featured = false,
 }: ActionButtonProps) {
-  const sizeStyles = {
-    sm: "h-14 w-16 text-[10px]",
-    md: "h-16 w-20 text-xs",
-    lg: "h-18 w-24 sm:h-20 sm:w-28 text-xs sm:text-sm",
-    xl: "h-20 w-28 sm:h-24 sm:w-32 text-sm",
-  };
-
-  const getVariantStyles = () => {
+  const variantStyles = useMemo(() => {
     switch (variant) {
       case "primary":
         return {
@@ -160,7 +166,7 @@ function ActionButton({
           border: "1px solid rgba(255,255,255,0.08)",
         };
     }
-  };
+  }, [variant, featured]);
 
   return (
     <motion.button
@@ -169,9 +175,9 @@ function ActionButton({
       onClick={onClick}
       disabled={disabled}
       className={`relative flex flex-col items-center justify-center gap-1.5 rounded-2xl font-bold transition-all disabled:opacity-40 disabled:cursor-not-allowed ${
-        sizeStyles[size]
+        SIZE_STYLES[size]
       } ${featured ? "ring-2 ring-white/20" : ""}`}
-      style={getVariantStyles()}
+      style={variantStyles}
       aria-label={`${label} (${shortcut})`}
     >
       {icon}
@@ -200,7 +206,7 @@ function ActionButton({
       )}
     </motion.button>
   );
-}
+});
 
 interface SecondaryButtonProps {
   icon: React.ReactNode;
@@ -209,18 +215,21 @@ interface SecondaryButtonProps {
   onClick: () => void;
 }
 
-function SecondaryButton({ icon, label, shortcut, onClick }: SecondaryButtonProps) {
+const SecondaryButton = memo(function SecondaryButton({ icon, label, shortcut, onClick }: SecondaryButtonProps) {
+  const buttonStyle = useMemo(
+    () => ({
+      backgroundColor: "rgba(255,255,255,0.05)",
+      color: "var(--theme-text-muted)",
+      "--tw-ring-color": "rgba(var(--theme-primary-rgb), 0.5)",
+    } as React.CSSProperties),
+    []
+  );
+
   return (
     <button
       onClick={onClick}
       className="flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm transition-all hover:bg-white/10 focus:outline-none focus:ring-2"
-      style={
-        {
-          backgroundColor: "rgba(255,255,255,0.05)",
-          color: "var(--theme-text-muted)",
-          "--tw-ring-color": "rgba(var(--theme-primary-rgb), 0.5)",
-        } as React.CSSProperties
-      }
+      style={buttonStyle}
       aria-label={`${label} (${shortcut})`}
     >
       {icon}
@@ -234,4 +243,4 @@ function SecondaryButton({ icon, label, shortcut, onClick }: SecondaryButtonProp
       </kbd>
     </button>
   );
-}
+});

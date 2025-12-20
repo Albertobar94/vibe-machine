@@ -33,6 +33,15 @@ export type AppEvent =
       decision: "like" | "dislike" | "skip" | "edit";
       hasArtwork?: boolean;
       inPlace?: boolean;
+    }
+  | {
+      type: "UPDATE_SESSION_STATS";
+      stats: {
+        total: number;
+        liked: number;
+        disliked: number;
+        skipped: number;
+      };
     };
 
 const initialContext: AppContext = {
@@ -52,8 +61,7 @@ export const appMachine = setup({
   },
   guards: {
     hasSourceFolder: ({ context }) => context.sourceFolder !== null,
-    hasMoreTracks: ({ context }) =>
-      context.currentTrackIndex < context.tracks.length - 1,
+    hasMoreTracks: ({ context }) => context.currentTrackIndex < context.tracks.length - 1,
     // Check the event result, not context (since action hasn't run yet)
     hasTracks: ({ event }) => {
       if (event.type === "SCAN_SUCCESS") {
@@ -152,6 +160,18 @@ export const appMachine = setup({
       sessionStats: () => INITIAL_SESSION_STATS,
       error: () => null,
     }),
+    updateSessionStats: assign({
+      sessionStats: ({ context, event }) => {
+        if (event.type !== "UPDATE_SESSION_STATS") return context.sessionStats;
+        return {
+          ...context.sessionStats,
+          total: event.stats.total,
+          liked: event.stats.liked,
+          disliked: event.stats.disliked,
+          skipped: event.stats.skipped,
+        };
+      },
+    }),
   },
 }).createMachine({
   id: "app",
@@ -239,6 +259,9 @@ export const appMachine = setup({
             actions: "updateStats",
           },
         ],
+        UPDATE_SESSION_STATS: {
+          actions: "updateSessionStats",
+        },
         QUIT_SESSION: {
           target: "summary",
         },

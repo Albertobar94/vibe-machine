@@ -1,10 +1,17 @@
 "use client";
 
-import { useState } from "react";
+import { useState, lazy, Suspense } from "react";
 import { FolderSelector, SessionSummary, useAppMachine } from "@/features/session";
 import { PlayerInterface, AnimatedBackground } from "@/features/player";
-import { SettingsModal, HistoryView } from "@/features/settings";
 import { Settings, History, Music } from "lucide-react";
+
+// Lazy load heavy modal components for better initial load performance
+const SettingsModal = lazy(() =>
+  import("@/features/settings").then((mod) => ({ default: mod.SettingsModal }))
+);
+const HistoryView = lazy(() =>
+  import("@/features/settings").then((mod) => ({ default: mod.HistoryView }))
+);
 
 export default function Home() {
   // XState machine for app state management
@@ -25,6 +32,7 @@ export default function Home() {
     quitSession,
     restart,
     retryScan,
+    updateSessionStats,
   } = useAppMachine();
 
   // UI-only state (modals)
@@ -43,8 +51,15 @@ export default function Home() {
   };
 
   // Handler for PlayerInterface session end
-  const handleSessionEnd = () => {
-    // The machine handles this via QUIT_SESSION or when all tracks are processed
+  const handleSessionEnd = (finalStats: {
+    total: number;
+    liked: number;
+    disliked: number;
+    skipped: number;
+  }) => {
+    // Update the app machine's stats with the final stats from PlayerInterface
+    updateSessionStats(finalStats);
+    // Then transition to summary
     quitSession();
   };
 
@@ -141,13 +156,19 @@ export default function Home() {
         </div>
       </header>
 
-      {/* Modals */}
-      <SettingsModal isOpen={settingsOpen} onClose={() => setSettingsOpen(false)} />
-      <HistoryView
-        isOpen={historyOpen}
-        onClose={() => setHistoryOpen(false)}
-        folder={sourceFolder || undefined}
-      />
+      {/* Modals - Lazy loaded with Suspense */}
+      <Suspense fallback={null}>
+        {settingsOpen && (
+          <SettingsModal isOpen={settingsOpen} onClose={() => setSettingsOpen(false)} />
+        )}
+        {historyOpen && (
+          <HistoryView
+            isOpen={historyOpen}
+            onClose={() => setHistoryOpen(false)}
+            folder={sourceFolder || undefined}
+          />
+        )}
+      </Suspense>
 
       {/* Main Content */}
       <main id="main-content" className="flex-1 min-h-0 overflow-hidden">

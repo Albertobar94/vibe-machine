@@ -1,30 +1,35 @@
 "use client";
 
-import { useState } from "react";
+import { useState, memo, useMemo, useCallback } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Keyboard, X } from "lucide-react";
 
-export function KeyboardLegend() {
+const SHORTCUTS = [
+  { key: "A", action: "Move/Keep track", isPrimary: true },
+  { key: "E", action: "Move to Edit folder (if enabled)", isPrimary: false },
+  { key: "S", action: "Skip", isPrimary: false },
+  { key: "D", action: "Delete (trash)", isPrimary: false },
+  { key: "Space", action: "Pause/Resume playback (Smart Play continues)", isPrimary: false },
+  {
+    key: "←/→",
+    action: "Smart Play: Previous/Next section • Normal: Seek ±5s",
+    isPrimary: false,
+  },
+  {
+    key: "R",
+    action: "Restart Smart Play from first section",
+    isPrimary: false,
+  },
+  { key: "Q", action: "Quit session", isPrimary: false },
+] as const;
+
+export const KeyboardLegend = memo(function KeyboardLegend() {
   const [isOpen, setIsOpen] = useState(false);
 
-  const shortcuts = [
-    { key: "A", action: "Move/Keep track", isPrimary: true },
-    { key: "E", action: "Move to Edit folder (if enabled)", isPrimary: false },
-    { key: "S", action: "Skip", isPrimary: false },
-    { key: "D", action: "Delete (trash)", isPrimary: false },
-    { key: "Space", action: "Pause/Resume playback (Smart Play continues)", isPrimary: false },
-    {
-      key: "←/→",
-      action: "Smart Play: Previous/Next section • Normal: Seek ±5s",
-      isPrimary: false,
-    },
-    {
-      key: "R",
-      action: "Restart Smart Play from first section",
-      isPrimary: false,
-    },
-    { key: "Q", action: "Quit session", isPrimary: false },
-  ];
+  const openModal = useCallback(() => setIsOpen(true), []);
+  const closeModal = useCallback(() => setIsOpen(false), []);
+
+  const shortcuts = SHORTCUTS;
 
   return (
     <>
@@ -167,4 +172,4 @@ export function KeyboardLegend() {
       </AnimatePresence>
     </>
   );
-}
+});

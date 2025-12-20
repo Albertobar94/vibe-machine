@@ -1,6 +1,7 @@
 import { useMachine } from "@xstate/react";
 import { appMachine } from "../machines/appMachine";
 import { scanFolder } from "../api/tauri";
+import { clearAllCaches } from "@/lib/cache";
 
 export function useAppMachine() {
   const [state, send] = useMachine(appMachine);
@@ -46,6 +47,9 @@ export function useAppMachine() {
     if (!folderToScan) {
       return;
     }
+
+    // Clear caches when starting a new session (new folder = new tracks)
+    clearAllCaches();
 
     // Send START_SESSION event - guard will check if sourceFolder is set in machine context
     send({ type: "START_SESSION" });
@@ -105,6 +109,15 @@ export function useAppMachine() {
     send({ type: "QUIT_SESSION" });
   };
 
+  const updateSessionStats = (stats: {
+    total: number;
+    liked: number;
+    disliked: number;
+    skipped: number;
+  }) => {
+    send({ type: "UPDATE_SESSION_STATS", stats });
+  };
+
   const restart = () => {
     send({ type: "RESTART" });
   };
@@ -146,5 +159,6 @@ export function useAppMachine() {
     quitSession,
     restart,
     retryScan,
+    updateSessionStats,
   };
 }
