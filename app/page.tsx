@@ -3,6 +3,8 @@
 import { useState, lazy, Suspense } from "react";
 import { FolderSelector, SessionSummary, useAppMachine } from "@/features/session";
 import { PlayerInterface, AnimatedBackground } from "@/features/player";
+import { WelcomeModal, KeyboardHint } from "@/features/onboarding";
+import { ScanningProgress } from "@/components/scanning-progress";
 import { Settings, History, Music } from "lucide-react";
 
 // Lazy load heavy modal components for better initial load performance
@@ -148,14 +150,7 @@ export default function Home() {
           <FolderSelector onStart={handleStart} />
         )}
 
-        {isScanning && (
-          <div className="flex items-center justify-center min-h-[calc(100vh-60px)] p-4">
-            <div className="text-center space-y-4">
-              <div className="animate-spin w-12 h-12 border-4 border-theme-primary border-t-transparent rounded-full mx-auto" />
-              <p className="text-theme-muted">Scanning folder for audio files...</p>
-            </div>
-          </div>
-        )}
+        {isScanning && <ScanningProgress folderPath={sourceFolder || undefined} />}
 
         {isError && (
           <div className="flex items-center justify-center min-h-[calc(100vh-60px)] p-4 pointer-events-auto z-10">
@@ -234,6 +229,10 @@ export default function Home() {
 
         {isSummary && <SessionSummary stats={summaryStats} onRestart={handleRestart} />}
       </main>
+
+      {/* Onboarding */}
+      <WelcomeModal />
+      {isPlaying && <KeyboardHint />}
     </div>
   );
 }

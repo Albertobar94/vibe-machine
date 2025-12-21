@@ -48,17 +48,3 @@ export async function batchTrashFiles(
   return invoke("batch_trash_files", { paths });
 }
 
-/**
- * Undo a file move operation
- */
-export async function undoMove(
-  currentPath: string,
-  originalPath: string
-): Promise<void> {
-  // Move the file back to its original location
-  await invoke("move_file", {
-    path: currentPath,
-    destination: originalPath.substring(0, originalPath.lastIndexOf("/")),
-    removeArtwork: false,
-  });
-}

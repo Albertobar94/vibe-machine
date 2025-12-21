@@ -20,7 +20,6 @@ export { getTrackMetadata, getArtwork, isLiked, markLiked } from "./api/tauri";
 export { PlayerInterface } from "./components/player-interface";
 export { TrackDisplay } from "./components/track-display";
 export { ControlButtons } from "./components/control-buttons";
-export { CuePointsBar } from "./components/cue-points";
 export { SeekableProgress } from "./components/seekable-progress";
 export { AnimatedBackground } from "./components/animated-background";
 export { KeyboardLegend } from "./components/keyboard-legend";

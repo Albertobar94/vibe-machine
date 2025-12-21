@@ -21,7 +21,6 @@ export {
   removeArtwork,
   batchMoveFiles,
   batchTrashFiles,
-  undoMove,
 } from "./api/tauri";
 
 // Components

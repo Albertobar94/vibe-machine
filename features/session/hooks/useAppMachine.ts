@@ -2,6 +2,7 @@ import { useMachine } from "@xstate/react";
 import { appMachine } from "../machines/appMachine";
 import { scanFolder } from "../api/tauri";
 import { clearAllCaches } from "@/lib/cache";
+import { showToast } from "@/lib/toast";
 
 export function useAppMachine() {
   const [state, send] = useMachine(appMachine);
@@ -89,10 +90,12 @@ export function useAppMachine() {
         timeoutId = null;
       }
 
+      const errorMessage = error instanceof Error ? error.message : "Failed to scan folder";
       console.error("scanFolder error:", error);
+      showToast.scanError(errorMessage);
       send({
         type: "SCAN_ERROR",
-        error: error instanceof Error ? error.message : "Failed to scan folder",
+        error: errorMessage,
       });
     }
   };

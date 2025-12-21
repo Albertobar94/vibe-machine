@@ -2,7 +2,7 @@
 
 import { useRef, useState, useCallback, useEffect } from "react";
 import { motion } from "framer-motion";
-import type { CuePoint, FrequencyBand } from "@/lib/audio-analyzer";
+import type { FrequencyBand } from "@/lib/audio-analyzer";
 import { cn } from "@/lib/utils";
 
 interface SeekableProgressProps {
@@ -11,7 +11,6 @@ interface SeekableProgressProps {
   onSeek: (time: number) => void;
   isPlaying: boolean;
   isLoaded?: boolean;
-  cuePoints?: CuePoint[];
   waveformPeaks?: number[]; // Real waveform data
   frequencyData?: FrequencyBand[]; // Frequency analysis for coloring
 }
@@ -22,7 +21,6 @@ export function SeekableProgress({
   onSeek,
   isPlaying,
   isLoaded = true,
-  cuePoints = [],
   waveformPeaks,
   frequencyData,
 }: SeekableProgressProps) {
@@ -189,12 +187,12 @@ export function SeekableProgress({
             const barProgress = ((i + 0.5) / bars.length) * 100;
             const isActive = barProgress <= progress;
             const isHovered = (isHovering || isDragging) && barProgress <= hoverPosition && !isActive;
-            
+
             // Height ranges from 15% to 75% (reduced from 95% for better dynamics visibility)
             const barHeight = 15 + height * 60;
 
             // Get frequency data for this bar if available
-            const freqIndex = frequencyData && frequencyData.length > 0 
+            const freqIndex = frequencyData && frequencyData.length > 0
               ? Math.floor((i / bars.length) * frequencyData.length)
               : undefined;
             const freqBand = freqIndex !== undefined ? frequencyData?.[freqIndex] : undefined;
@@ -214,46 +212,6 @@ export function SeekableProgress({
             );
           })}
         </div>
-
-        {/* Cue Point Markers */}
-        {cuePoints.map((cue, index) => {
-          const position = (cue.time / duration) * 100;
-
-          return (
-            <motion.div
-              key={`cue-${cue.type}-${cue.time}`}
-              initial={{ opacity: 0, scaleY: 0 }}
-              animate={{ opacity: 1, scaleY: 1 }}
-              transition={{ delay: index * 0.08, duration: 0.3 }}
-              className="absolute top-0 bottom-0 cursor-pointer group z-10"
-              style={{ left: `calc(${position}% - 1px)` }}
-              onClick={(e) => {
-                e.stopPropagation();
-                onSeek(cue.time);
-              }}
-              title={`${cue.label} - ${formatTime(cue.time)}`}
-            >
-              {/* Cue line */}
-              <div
-                className="w-0.5 h-full group-hover:w-1 transition-all"
-                style={{
-                  backgroundColor: cue.color,
-                  boxShadow: `0 0 8px ${cue.color}`,
-                }}
-              />
-              {/* Cue label - show on hover */}
-              <div
-                className="absolute top-1 left-1/2 -translate-x-1/2 px-1.5 py-0.5 rounded text-[9px] font-bold opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap pointer-events-none"
-                style={{
-                  backgroundColor: cue.color,
-                  color: "#000",
-                }}
-              >
-                {cue.label}
-              </div>
-            </motion.div>
-          );
-        })}
 
         {/* Playhead */}
         {duration > 0 && (

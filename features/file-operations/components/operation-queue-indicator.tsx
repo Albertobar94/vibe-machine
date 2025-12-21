@@ -1,22 +1,27 @@
 "use client";
 
 import { motion, AnimatePresence } from "framer-motion";
-import { Loader2, CheckCircle2, XCircle, FileText } from "lucide-react";
+import { Loader2, CheckCircle2, XCircle, FileText, RotateCcw, X } from "lucide-react";
 
 interface Operation {
   id: string;
   type: string;
   track: string;
   status: "pending" | "processing" | "completed" | "error";
+  originalPath?: string;
+  newPath?: string;
 }
 
 interface OperationQueueIndicatorProps {
   operations: Operation[];
+  onRetry?: (operationId: string) => void;
+  onDismiss?: (operationId: string) => void;
 }
 
-export function OperationQueueIndicator({ operations }: OperationQueueIndicatorProps) {
+export function OperationQueueIndicator({ operations, onRetry, onDismiss }: OperationQueueIndicatorProps) {
   const activeOps = operations.filter((op) => op.status === "pending" || op.status === "processing");
   const processingCount = operations.filter((op) => op.status === "processing").length;
+  const errorCount = operations.filter((op) => op.status === "error").length;
   const pendingCount = operations.filter((op) => op.status === "pending").length;
 
   if (operations.length === 0) return null;
@@ -75,6 +80,7 @@ export function OperationQueueIndicator({ operations }: OperationQueueIndicatorP
           <div className="text-xs text-theme-muted">
             {processingCount > 0 && <span className="font-bold text-theme-primary">{processingCount} active</span>}
             {pendingCount > 0 && <span className="ml-2">{pendingCount} queued</span>}
+            {errorCount > 0 && <span className="ml-2 text-red-400">{errorCount} failed</span>}
           </div>
         </div>
 
@@ -97,6 +103,30 @@ export function OperationQueueIndicator({ operations }: OperationQueueIndicatorP
                     </p>
                     <p className="text-xs text-theme-muted">{getOperationLabel(op.type)}</p>
                   </div>
+                  {op.status === "error" && (
+                    <div className="flex items-center gap-1">
+                      {onRetry && (
+                        <button
+                          onClick={() => onRetry(op.id)}
+                          className="p-1.5 rounded-md hover:bg-white/10 transition-colors"
+                          title="Retry operation"
+                          aria-label="Retry operation"
+                        >
+                          <RotateCcw className="w-3.5 h-3.5 text-theme-muted hover:text-theme" />
+                        </button>
+                      )}
+                      {onDismiss && (
+                        <button
+                          onClick={() => onDismiss(op.id)}
+                          className="p-1.5 rounded-md hover:bg-white/10 transition-colors"
+                          title="Dismiss error"
+                          aria-label="Dismiss error"
+                        >
+                          <X className="w-3.5 h-3.5 text-theme-muted hover:text-theme" />
+                        </button>
+                      )}
+                    </div>
+                  )}
                 </div>
               </motion.div>
             ))}

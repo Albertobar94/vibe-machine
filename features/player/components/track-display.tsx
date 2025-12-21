@@ -3,6 +3,7 @@
 import { useEffect, useState, useCallback, useRef } from "react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { Skeleton } from "@/components/ui/skeleton";
 import {
   Disc3,
   Clock,
@@ -73,6 +74,7 @@ export function TrackDisplay({
   const profileSmartPlay = profile.smartPlay || defaultSmartPlay;
 
   const [artworkUrl, setArtworkUrl] = useState<string | null>(null);
+  const [artworkLoading, setArtworkLoading] = useState(true);
   const [currentTime, setCurrentTime] = useState(0);
   const [duration, setDuration] = useState(0);
   const [isPlaying, setIsPlaying] = useState(false);
@@ -94,6 +96,7 @@ export function TrackDisplay({
     const loadArtwork = async () => {
       try {
         setArtworkUrl(null);
+        setArtworkLoading(true);
         if (onArtworkChange) {
           onArtworkChange(null);
         }
@@ -109,6 +112,8 @@ export function TrackDisplay({
         }
       } catch (error) {
         console.error("Error loading artwork:", error);
+      } finally {
+        setArtworkLoading(false);
       }
     };
     loadArtwork();
@@ -561,7 +566,9 @@ export function TrackDisplay({
               role="button"
               aria-label={isPlaying ? "Pause" : "Play"}
             >
-              {artworkUrl ? (
+              {artworkLoading ? (
+                <Skeleton className="w-full h-full" />
+              ) : artworkUrl ? (
                 <motion.img
                   initial={{ scale: 1.1, opacity: 0 }}
                   animate={{ scale: 1, opacity: 1 }}
@@ -679,7 +686,6 @@ export function TrackDisplay({
                 onSeek={handleSeek}
                 isPlaying={isPlaying}
                 isLoaded={isLoaded}
-                cuePoints={[]}
               />
             </motion.div>
           </div>

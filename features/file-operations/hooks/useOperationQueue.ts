@@ -14,12 +14,10 @@ export function useOperationQueue() {
   const isIdle = state.matches("idle");
   const isProcessing = state.matches("processing");
   const isFailed = state.matches({ processing: "failed" });
-  const isUndoing = state.matches("undoing");
   const currentOperation = state.context.currentOperation;
   const queueLength = state.context.queue.length;
   const completedCount = state.context.completed.length;
   const failedCount = state.context.failed.length;
-  const undoStackLength = state.context.undoStack.length;
 
   // Execute a file operation
   const executeOperation = useCallback(
@@ -118,13 +116,6 @@ export function useOperationQueue() {
     send({ type: "CLEAR_ALL" });
   }, [send]);
 
-  // Undo functionality
-  const undo = useCallback(() => {
-    send({ type: "UNDO" });
-  }, [send]);
-
-  const canUndo = undoStackLength > 0;
-
   return {
     // State
     state,
@@ -133,19 +124,15 @@ export function useOperationQueue() {
     isIdle,
     isProcessing,
     isFailed,
-    isUndoing,
     currentOperation,
     queueLength,
     completedCount,
     failedCount,
-    undoStackLength,
-    canUndo,
 
     // Context
     queue: state.context.queue,
     completed: state.context.completed,
     failed: state.context.failed,
-    undoStack: state.context.undoStack,
     error: state.context.error,
 
     // Actions
@@ -160,7 +147,6 @@ export function useOperationQueue() {
     clearCompleted,
     clearFailed,
     clearAll,
-    undo,
 
     // Execute helper (for custom integrations)
     executeOperation,

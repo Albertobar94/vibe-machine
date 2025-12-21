@@ -18,6 +18,7 @@ import {
 } from "@/lib/tauri";
 import { useKeyboardShortcuts } from "@/lib/keyboard";
 import { useApp } from "@/lib/store";
+import { showToast } from "@/lib/toast";
 
 interface PlayerInterfaceProps {
   sourcePath: string;
@@ -156,13 +157,13 @@ export function PlayerInterface({
               processFileOperation(opId, async () => {
                 await moveFile(currentTrack, destinationPath, false);
                 await markLiked(currentTrack, "like");
-              });
+              }, "move", currentTrack);
             } else {
               // Keep in place
               queueOperation("keep");
               processFileOperation(opId, async () => {
                 await markLiked(currentTrack, "like");
-              });
+              }, "keep", currentTrack);
             }
             break;
           case "edit":
@@ -173,7 +174,7 @@ export function PlayerInterface({
               processFileOperation(opId, async () => {
                 await moveFile(currentTrack, profile.editFolder.folderPath, false);
                 await markLiked(currentTrack, "edit");
-              });
+              }, "edit", currentTrack);
             }
             break;
           case "dislike":
@@ -182,14 +183,14 @@ export function PlayerInterface({
             processFileOperation(opId, async () => {
               await moveToTrash(currentTrack, trashPath);
               await markLiked(currentTrack, "dislike");
-            });
+            }, "trash", currentTrack);
             break;
           case "skip":
             setStats((prev) => ({ ...prev, skipped: prev.skipped + 1 }));
             queueOperation("skip");
             processFileOperation(opId, async () => {
               await markLiked(currentTrack, "skip");
-            });
+            }, "skip", currentTrack);
             break;
           case "quit":
             onSessionEnd(stats);
@@ -222,28 +223,33 @@ export function PlayerInterface({
   );
 
   // Process file operations in background
-  const processFileOperation = useCallback(async (opId: string, operation: () => Promise<void>) => {
-    setOperationQueue((prev) =>
-      prev.map((op) => (op.id === opId ? { ...op, status: "processing" as const } : op))
-    );
-
-    try {
-      await operation();
+  const processFileOperation = useCallback(
+    async (opId: string, operation: () => Promise<void>, operationType: string, trackPath: string) => {
       setOperationQueue((prev) =>
-        prev.map((op) => (op.id === opId ? { ...op, status: "completed" as const } : op))
+        prev.map((op) => (op.id === opId ? { ...op, status: "processing" as const } : op))
       );
 
-      // Auto-remove completed operations after 3 seconds
-      setTimeout(() => {
-        setOperationQueue((prev) => prev.filter((op) => op.id !== opId));
-      }, 3000);
-    } catch (error) {
-      console.error("File operation failed:", error);
-      setOperationQueue((prev) =>
-        prev.map((op) => (op.id === opId ? { ...op, status: "error" as const } : op))
-      );
-    }
-  }, []);
+      try {
+        await operation();
+        setOperationQueue((prev) =>
+          prev.map((op) => (op.id === opId ? { ...op, status: "completed" as const } : op))
+        );
+
+        // Auto-remove completed operations after 3 seconds
+        setTimeout(() => {
+          setOperationQueue((prev) => prev.filter((op) => op.id !== opId));
+        }, 3000);
+      } catch (error) {
+        const trackName = trackPath.split("/").pop() || "Track";
+        console.error("File operation failed:", error);
+        showToast.operationError(operationType, trackName, error instanceof Error ? error.message : undefined);
+        setOperationQueue((prev) =>
+          prev.map((op) => (op.id === opId ? { ...op, status: "error" as const } : op))
+        );
+      }
+    },
+    []
+  );
 
   // Enable keyboard shortcuts
   useKeyboardShortcuts(

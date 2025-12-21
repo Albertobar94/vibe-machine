@@ -25,4 +25,3 @@ export interface OperationQueueState {
 }
 
 export const MAX_RETRY_COUNT = 3;
-export const UNDO_STACK_SIZE = 5;

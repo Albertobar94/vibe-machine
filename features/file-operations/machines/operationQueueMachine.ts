@@ -4,7 +4,7 @@ import type {
   QueueItem,
   OperationType,
 } from "../types";
-import { MAX_RETRY_COUNT, UNDO_STACK_SIZE } from "../types";
+import { MAX_RETRY_COUNT } from "../types";
 
 // Context
 export interface OperationQueueContext {
@@ -12,7 +12,6 @@ export interface OperationQueueContext {
   currentOperation: QueueItem | null;
   completed: QueueItem[];
   failed: QueueItem[];
-  undoStack: FileOperation[]; // Last N completed operations for undo
   error: string | null;
 }
 
@@ -25,9 +24,6 @@ export type OperationQueueEvent =
   | { type: "OPERATION_FAILURE"; error: string }
   | { type: "RETRY" }
   | { type: "SKIP_FAILED" }
-  | { type: "UNDO" }
-  | { type: "UNDO_SUCCESS" }
-  | { type: "UNDO_FAILURE"; error: string }
   | { type: "CLEAR_COMPLETED" }
   | { type: "CLEAR_FAILED" }
   | { type: "CLEAR_ALL" };
@@ -37,7 +33,6 @@ const initialContext: OperationQueueContext = {
   currentOperation: null,
   completed: [],
   failed: [],
-  undoStack: [],
   error: null,
 };
 
@@ -60,13 +55,6 @@ export const operationQueueMachine = setup({
     canRetry: ({ context }) =>
       context.currentOperation !== null &&
       context.currentOperation.retryCount < MAX_RETRY_COUNT,
-    hasUndoableOperations: ({ context }) => context.undoStack.length > 0,
-    isUndoableOperation: ({ context }) => {
-      if (!context.currentOperation) return false;
-      const type = context.currentOperation.operation.type;
-      // Only move and trash operations are undoable
-      return type === "move" || type === "trash";
-    },
   },
   actions: {
     enqueueOperation: assign({
@@ -101,17 +89,6 @@ export const operationQueueMachine = setup({
           ...context.completed,
           { ...context.currentOperation, status: "completed" as const },
         ];
-      },
-      undoStack: ({ context }) => {
-        if (!context.currentOperation) return context.undoStack;
-        const op = context.currentOperation.operation;
-        // Only add undoable operations to the stack
-        if (op.type === "move" || op.type === "trash") {
-          const newStack = [op, ...context.undoStack];
-          // Keep only the last N operations
-          return newStack.slice(0, UNDO_STACK_SIZE);
-        }
-        return context.undoStack;
       },
       currentOperation: () => null,
       error: () => null,
@@ -161,19 +138,6 @@ export const operationQueueMachine = setup({
       currentOperation: () => null,
       error: () => null,
     }),
-    popUndoStack: assign({
-      undoStack: ({ context }) => context.undoStack.slice(1),
-    }),
-    undoSuccess: assign({
-      undoStack: ({ context }) => context.undoStack.slice(1),
-      error: () => null,
-    }),
-    undoFailure: assign({
-      error: ({ event }) => {
-        if (event.type === "UNDO_FAILURE") return event.error;
-        return null;
-      },
-    }),
     clearCompleted: assign({
       completed: () => [],
     }),
@@ -185,7 +149,6 @@ export const operationQueueMachine = setup({
       currentOperation: () => null,
       completed: () => [],
       failed: () => [],
-      undoStack: () => [],
       error: () => null,
     }),
   },
@@ -203,10 +166,6 @@ export const operationQueueMachine = setup({
         BATCH_ENQUEUE: {
           target: "processing",
           actions: "batchEnqueue",
-        },
-        UNDO: {
-          target: "undoing",
-          guard: "hasUndoableOperations",
         },
         CLEAR_COMPLETED: {
           actions: "clearCompleted",
@@ -287,26 +246,6 @@ export const operationQueueMachine = setup({
               actions: "batchEnqueue",
             },
           },
-        },
-      },
-    },
-
-    undoing: {
-      on: {
-        UNDO_SUCCESS: {
-          target: "idle",
-          actions: "undoSuccess",
-        },
-        UNDO_FAILURE: {
-          target: "idle",
-          actions: "undoFailure",
-        },
-        // Allow enqueuing while undoing
-        ENQUEUE: {
-          actions: "enqueueOperation",
-        },
-        BATCH_ENQUEUE: {
-          actions: "batchEnqueue",
         },
       },
     },
