@@ -247,7 +247,6 @@ function findDanceMusicCues(
   
   // Thresholds
   const loudThreshold = avgRms + stdRms * 0.5;
-  const quietThreshold = avgRms - stdRms * 0.5;
   const transientThreshold = avgTransient + stdTransient * 2;
   
   // Minimum distance from start and end (8 bars at 128 BPM = ~15 seconds)
@@ -562,11 +561,4 @@ function findLoudestMoments(
   // Sort by intensity and take top N
   moments.sort((a, b) => b.intensity - a.intensity);
   return moments.slice(0, count);
-}
-
-export function formatTime(seconds: number): string {
-  if (!isFinite(seconds) || isNaN(seconds) || seconds < 0) return "0:00";
-  const mins = Math.floor(seconds / 60);
-  const secs = Math.floor(seconds % 60);
-  return `${mins}:${secs.toString().padStart(2, "0")}`;
 }

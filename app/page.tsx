@@ -31,7 +31,6 @@ export default function Home() {
     startSession,
     quitSession,
     restart,
-    retryScan,
     updateSessionStats,
   } = useAppMachine();
 

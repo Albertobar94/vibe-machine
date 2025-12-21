@@ -29,8 +29,6 @@ export const KeyboardLegend = memo(function KeyboardLegend() {
   const openModal = useCallback(() => setIsOpen(true), []);
   const closeModal = useCallback(() => setIsOpen(false), []);
 
-  const shortcuts = SHORTCUTS;
-
   return (
     <>
       {/* Floating help button */}
@@ -102,7 +100,7 @@ export const KeyboardLegend = memo(function KeyboardLegend() {
                 {/* Shortcuts list - Scrollable content */}
                 <div className="flex-1 overflow-y-auto p-5">
                   <div className="space-y-2">
-                    {shortcuts.map((shortcut) => (
+                    {SHORTCUTS.map((shortcut) => (
                       <motion.div
                         key={shortcut.key}
                         initial={{ opacity: 0, x: -10 }}

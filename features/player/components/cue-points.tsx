@@ -3,7 +3,7 @@
 import { memo, useCallback, useMemo } from "react";
 import { motion } from "framer-motion";
 import type { CuePoint, CueType } from "@/lib/audio-analyzer";
-import { formatTime } from "@/lib/audio-analyzer";
+import { formatTime } from "@/lib/utils";
 
 interface CuePointsProps {
   cuePoints: CuePoint[];

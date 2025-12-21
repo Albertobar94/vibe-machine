@@ -573,6 +573,7 @@ export function TrackDisplay({
               ) : (
                 <div className="w-full h-full flex flex-col items-center justify-center gap-3">
                   <motion.div
+                    style={{ willChange: isPlaying ? "transform" : "auto" }}
                     animate={isPlaying ? { rotate: 360 } : {}}
                     transition={{ duration: 3, repeat: Infinity, ease: "linear" }}
                   >
@@ -600,12 +601,13 @@ export function TrackDisplay({
                   initial={{ opacity: 0, y: 10 }}
                   animate={{ opacity: 1, y: 0 }}
                 >
-                  <motion.div className="flex items-center gap-1">
+                  <motion.div className="flex items-end gap-1 h-5">
                     {[1, 2, 3, 4].map((i) => (
                       <motion.div
                         key={i}
-                        className="w-1 rounded-full bg-theme-primary-solid"
-                        animate={{ height: [6, 20, 6] }}
+                        className="w-1 h-5 rounded-full bg-theme-primary-solid origin-bottom"
+                        style={{ willChange: "transform" }}
+                        animate={{ scaleY: [0.3, 1, 0.3] }}
                         transition={{ duration: 0.5, repeat: Infinity, delay: i * 0.1 }}
                       />
                     ))}

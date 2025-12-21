@@ -4,8 +4,19 @@ import { useState, useEffect, useRef, useCallback } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { X, Palette, User, Plus, Trash2, Check, Settings, Play, FolderEdit } from "lucide-react";
-import { useApp, Profile, SmartPlaySettings } from "@/lib/store";
+import {
+  X,
+  Palette,
+  User,
+  Plus,
+  Trash2,
+  Check,
+  Settings,
+  Play,
+  FolderEdit,
+  Sparkles,
+} from "lucide-react";
+import { useApp, Profile, SmartPlaySettings, AnimationSettings } from "@/lib/store";
 import { themes, Theme } from "@/lib/themes";
 import { cn } from "@/lib/utils";
 
@@ -25,10 +36,11 @@ export function SettingsModal({ isOpen, onClose }: SettingsModalProps) {
     deleteProfile,
     updateSmartPlaySettings,
     updateEditFolderSettings,
+    updateAnimationSettings,
   } = useApp();
-  const [activeTab, setActiveTab] = useState<"themes" | "profiles" | "smartplay" | "editfolder">(
-    "themes"
-  );
+  const [activeTab, setActiveTab] = useState<
+    "themes" | "profiles" | "smartplay" | "editfolder" | "animations"
+  >("themes");
   const [newProfileName, setNewProfileName] = useState("");
   const [showNewProfileInput, setShowNewProfileInput] = useState(false);
   const modalRef = useRef<HTMLDivElement>(null);
@@ -159,6 +171,12 @@ export function SettingsModal({ isOpen, onClose }: SettingsModalProps) {
                   icon={<FolderEdit className="w-4 h-4" />}
                   label="Edit Folder"
                 />
+                <TabButton
+                  active={activeTab === "animations"}
+                  onClick={() => setActiveTab("animations")}
+                  icon={<Sparkles className="w-4 h-4" />}
+                  label="Animations"
+                />
               </nav>
 
               {/* Content */}
@@ -171,9 +189,7 @@ export function SettingsModal({ isOpen, onClose }: SettingsModalProps) {
                     aria-labelledby="themes-tab"
                   >
                     <div>
-                      <h3 className="text-lg font-bold mb-2 text-theme-primary">
-                        Visual Themes
-                      </h3>
+                      <h3 className="text-lg font-bold mb-2 text-theme-primary">Visual Themes</h3>
                       <p className="text-sm text-theme-muted">
                         Choose a theme that matches your vibe and enhances your music curation
                         experience
@@ -198,9 +214,7 @@ export function SettingsModal({ isOpen, onClose }: SettingsModalProps) {
                     aria-labelledby="profiles-tab"
                   >
                     <div>
-                      <h3 className="text-lg font-bold mb-2 text-theme-primary">
-                        User Profiles
-                      </h3>
+                      <h3 className="text-lg font-bold mb-2 text-theme-primary">User Profiles</h3>
                       <p className="text-sm text-theme-muted">
                         Create and manage profiles with individual themes, Smart Play settings, and
                         listening histories
@@ -289,14 +303,22 @@ export function SettingsModal({ isOpen, onClose }: SettingsModalProps) {
                     />
                   </div>
                 )}
+
+                {activeTab === "animations" && (
+                  <div role="tabpanel" id="animations-panel" aria-labelledby="animations-tab">
+                    <AnimationSettingsPanel
+                      settings={profile.animations || { enabled: true, reducedMotion: false }}
+                      onUpdate={updateAnimationSettings}
+                    />
+                  </div>
+                )}
               </div>
 
               {/* Footer */}
               <footer className="p-4 border-t border-theme text-center flex-shrink-0">
                 <p className="text-xs text-theme-muted">
-                  Active:{" "}
-                  <span className="text-theme-secondary">{profile.name}</span> •
-                  Theme: <span className="text-theme-secondary">{theme.name}</span>
+                  Active: <span className="text-theme-secondary">{profile.name}</span> • Theme:{" "}
+                  <span className="text-theme-secondary">{theme.name}</span>
                 </p>
               </footer>
             </motion.div>
@@ -352,7 +374,7 @@ function ThemeCard({
   return (
     <button
       onClick={onClick}
-      className="w-full p-4 rounded-xl border text-left transition-all hover:scale-[1.02] focus:outline-none focus:ring-2"
+      className="w-full p-4 rounded-xl border text-left focus:outline-none focus:ring-2"
       style={
         {
           borderColor: isActive ? c.primary : "var(--theme-border)",
@@ -419,9 +441,7 @@ function ProfileCard({
     <div
       className={cn(
         "p-4 rounded-xl border transition-all",
-        isActive
-          ? "border-theme-primary bg-theme-primary-10"
-          : "border-theme bg-white/[0.03]"
+        isActive ? "border-theme-primary bg-theme-primary-10" : "border-theme bg-white/[0.03]"
       )}
     >
       <div className="flex items-center justify-between">
@@ -436,9 +456,7 @@ function ProfileCard({
               isActive ? "bg-theme-primary-solid" : "bg-white/10"
             )}
           >
-            <User
-              className={cn("w-5 h-5", isActive ? "text-black" : "text-theme-muted")}
-            />
+            <User className={cn("w-5 h-5", isActive ? "text-black" : "text-theme-muted")} />
           </div>
           <div>
             <p className="font-medium text-theme">{profileData.name}</p>
@@ -450,9 +468,7 @@ function ProfileCard({
 
         <div className="flex items-center gap-1">
           {isActive && (
-            <Badge className="text-xs mr-2 bg-theme-primary-20 text-theme-primary">
-              Active
-            </Badge>
+            <Badge className="text-xs mr-2 bg-theme-primary-20 text-theme-primary">Active</Badge>
           )}
           {canDelete && (
             <button
@@ -694,9 +710,7 @@ function SmartPlaySettingsPanel({ settings, onUpdate }: SmartPlaySettingsPanelPr
               >
                 <div className="flex items-center justify-between mb-1">
                   <p className="text-sm font-semibold text-theme">{preset.name}</p>
-                  {isActive && (
-                    <Check className="w-4 h-4 text-theme-primary" />
-                  )}
+                  {isActive && <Check className="w-4 h-4 text-theme-primary" />}
                 </div>
                 <p className="text-xs text-theme-muted">
                   {preset.description} • {preset.duration}s clips
@@ -711,9 +725,7 @@ function SmartPlaySettingsPanel({ settings, onUpdate }: SmartPlaySettingsPanelPr
       <div>
         <div className="flex justify-between items-center mb-3">
           <label className="text-sm font-semibold text-theme">Clip Duration</label>
-          <span className="text-lg font-bold text-theme-primary">
-            {duration}s
-          </span>
+          <span className="text-lg font-bold text-theme-primary">{duration}s</span>
         </div>
         <input
           type="range"
@@ -797,9 +809,7 @@ function SmartPlaySettingsPanel({ settings, onUpdate }: SmartPlaySettingsPanelPr
       {/* Summary */}
       <div className="p-3 rounded-lg text-center text-sm bg-theme-primary-10">
         <span className="text-theme-muted">Total preview time: </span>
-        <span className="font-bold text-theme-primary">
-          {timestamps.length * duration}s
-        </span>
+        <span className="font-bold text-theme-primary">{timestamps.length * duration}s</span>
         <span className="text-theme-muted">
           {" "}
           ({timestamps.length} × {duration}s clips)
@@ -841,9 +851,7 @@ function EditFolderSettingsPanel({ settings, onUpdate }: EditFolderSettingsPanel
     <div className="space-y-6">
       {/* Description */}
       <div>
-        <h3 className="text-lg font-bold mb-2 text-theme-primary">
-          Edit Folder
-        </h3>
+        <h3 className="text-lg font-bold mb-2 text-theme-primary">Edit Folder</h3>
         <p className="text-sm text-theme-muted">
           Enable an optional folder for tracks that need editing or improvements. Tracks sent to
           this folder will be marked for later processing.
@@ -927,6 +935,166 @@ function EditFolderSettingsPanel({ settings, onUpdate }: EditFolderSettingsPanel
           <span className="text-theme-muted">
             Use the Edit folder for tracks that have good potential but need improvements like
             better EQ, mastering, or metadata corrections.
+          </span>
+        </p>
+      </div>
+    </div>
+  );
+}
+
+// Animation Settings Panel
+interface AnimationSettingsPanelProps {
+  settings: AnimationSettings;
+  onUpdate: (settings: AnimationSettings) => void;
+}
+
+function AnimationSettingsPanel({ settings, onUpdate }: AnimationSettingsPanelProps) {
+  const [prefersReducedMotion, setPrefersReducedMotion] = useState(false);
+
+  // Detect system reduced motion preference
+  useEffect(() => {
+    const mediaQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
+    setPrefersReducedMotion(mediaQuery.matches);
+
+    const handleChange = (e: MediaQueryListEvent) => {
+      setPrefersReducedMotion(e.matches);
+    };
+
+    mediaQuery.addEventListener("change", handleChange);
+    return () => mediaQuery.removeEventListener("change", handleChange);
+  }, []);
+
+  const handleAnimationsToggle = () => {
+    onUpdate({ ...settings, enabled: !settings.enabled });
+  };
+
+  const handleReducedMotionToggle = () => {
+    onUpdate({ ...settings, reducedMotion: !settings.reducedMotion });
+  };
+
+  return (
+    <div className="space-y-6">
+      {/* Description */}
+      <div>
+        <h3 className="text-lg font-bold mb-2 text-theme-primary">Animation Settings</h3>
+        <p className="text-sm text-theme-muted">
+          Control animation behavior throughout the app. Disabling animations can improve
+          performance on older devices and reduce visual distractions.
+        </p>
+      </div>
+
+      {/* Animations Toggle */}
+      <div className="p-5 rounded-xl border border-theme bg-white/[0.03]">
+        <div className="flex items-center justify-between">
+          <div className="flex-1">
+            <h4 className="text-sm font-bold text-theme">Enable Animations</h4>
+            <p className="text-xs text-theme-muted mt-1">
+              {settings.enabled
+                ? "Animations are enabled for smooth transitions"
+                : "Animations are disabled for better performance"}
+            </p>
+          </div>
+          <button
+            onClick={handleAnimationsToggle}
+            className={cn(
+              "relative inline-flex h-6 w-11 items-center rounded-full transition-colors focus:outline-none focus:ring-2 ring-theme-primary",
+              settings.enabled ? "bg-theme-primary-solid" : "bg-gray-600"
+            )}
+            role="switch"
+            aria-checked={settings.enabled}
+            aria-label="Toggle animations"
+          >
+            <span
+              className={cn(
+                "inline-block h-4 w-4 transform rounded-full bg-white transition-transform",
+                settings.enabled ? "translate-x-6" : "translate-x-1"
+              )}
+            />
+          </button>
+        </div>
+      </div>
+
+      {/* Reduced Motion Toggle */}
+      <div className="p-5 rounded-xl border border-theme bg-white/[0.03]">
+        <div className="flex items-center justify-between">
+          <div className="flex-1">
+            <h4 className="text-sm font-bold text-theme">Respect System Preference</h4>
+            <p className="text-xs text-theme-muted mt-1">
+              {settings.reducedMotion
+                ? "Following system's reduced motion preference"
+                : "Ignoring system's reduced motion preference"}
+            </p>
+            {prefersReducedMotion && (
+              <p className="text-xs text-theme-primary mt-2">
+                ⚡ Your system has reduced motion enabled
+              </p>
+            )}
+          </div>
+          <button
+            onClick={handleReducedMotionToggle}
+            className={cn(
+              "relative inline-flex h-6 w-11 items-center rounded-full transition-colors focus:outline-none focus:ring-2 ring-theme-primary",
+              settings.reducedMotion ? "bg-theme-primary-solid" : "bg-gray-600"
+            )}
+            role="switch"
+            aria-checked={settings.reducedMotion}
+            aria-label="Toggle reduced motion preference"
+          >
+            <span
+              className={cn(
+                "inline-block h-4 w-4 transform rounded-full bg-white transition-transform",
+                settings.reducedMotion ? "translate-x-6" : "translate-x-1"
+              )}
+            />
+          </button>
+        </div>
+      </div>
+
+      {/* Animation Preview */}
+      <div className="p-5 rounded-xl border border-theme bg-white/[0.03]">
+        <h4 className="text-sm font-bold text-theme mb-3">Preview</h4>
+        <div className="flex items-center gap-4">
+          {settings.enabled && !settings.reducedMotion && !prefersReducedMotion ? (
+            <>
+              <motion.div
+                className="w-12 h-12 rounded-lg bg-theme-primary-solid"
+                animate={{ scale: [1, 1.1, 1] }}
+                transition={{ duration: 1.5, repeat: Infinity, ease: "easeInOut" }}
+              />
+              <motion.div
+                className="w-12 h-12 rounded-lg bg-theme-secondary"
+                animate={{ rotate: 360 }}
+                transition={{ duration: 3, repeat: Infinity, ease: "linear" }}
+              />
+              <motion.div
+                className="w-12 h-12 rounded-lg bg-theme-success"
+                animate={{ opacity: [1, 0.5, 1] }}
+                transition={{ duration: 2, repeat: Infinity, ease: "easeInOut" }}
+              />
+            </>
+          ) : (
+            <>
+              <div className="w-12 h-12 rounded-lg bg-theme-primary-solid" />
+              <div className="w-12 h-12 rounded-lg bg-theme-secondary" />
+              <div className="w-12 h-12 rounded-lg bg-theme-success" />
+            </>
+          )}
+          <span className="text-xs text-theme-muted ml-2">
+            {settings.enabled && !settings.reducedMotion && !prefersReducedMotion
+              ? "Animations active"
+              : "Animations disabled"}
+          </span>
+        </div>
+      </div>
+
+      {/* Info Box */}
+      <div className="p-5 rounded-xl text-sm border border-theme-primary/20 bg-theme-primary/10">
+        <p className="text-theme">
+          <strong className="text-theme-primary">💡 Accessibility:</strong>{" "}
+          <span className="text-theme-muted">
+            Reducing motion can help users who are sensitive to movement or have vestibular
+            disorders. The app will automatically respect your system's accessibility settings when
+            "Respect System Preference" is enabled.
           </span>
         </p>
       </div>

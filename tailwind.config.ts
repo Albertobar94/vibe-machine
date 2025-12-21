@@ -122,6 +122,14 @@ const config = {
           "0%": { transform: "scale(0.9)", opacity: "0" },
           "100%": { transform: "scale(1)", opacity: "1" },
         },
+        "focus-ring-pulse": {
+          "0%, 100%": { boxShadow: "0 0 0 2px rgba(var(--theme-primary-rgb), 0.5)" },
+          "50%": { boxShadow: "0 0 0 4px rgba(var(--theme-primary-rgb), 0.3)" },
+        },
+        "shimmer": {
+          "0%": { transform: "translateX(-100%)" },
+          "100%": { transform: "translateX(100%)" },
+        },
       },
       animation: {
         "accordion-down": "accordion-down 0.2s ease-out",
@@ -129,6 +137,12 @@ const config = {
         "slide-in": "slide-in 0.3s ease-out",
         "fade-in": "fade-in 0.2s ease-out",
         "scale-in": "scale-in 0.2s ease-out",
+        "focus-ring-pulse": "focus-ring-pulse 2s ease-in-out infinite",
+        "shimmer": "shimmer 2s ease-in-out infinite",
+      },
+      // Focus ring transition duration
+      transitionDuration: {
+        "focus": "150ms",
       },
     },
   },

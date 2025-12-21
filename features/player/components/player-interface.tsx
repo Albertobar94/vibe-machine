@@ -3,10 +3,8 @@
 import { useState, useRef, useEffect, useCallback } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { TrackDisplay } from "./track-display";
-import { ControlButtons } from "./control-buttons";
 import { KeyboardLegend } from "./keyboard-legend";
 import { AnimatedBackground } from "./animated-background";
-import { StatsBar } from "@/features/session/components/stats-bar";
 import { OperationQueueIndicator } from "@/features/file-operations/components/operation-queue-indicator";
 import { Loader2, FolderOpen, Trophy, AlertCircle, ArrowLeft } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -16,7 +14,6 @@ import {
   moveFile,
   moveToTrash,
   markLiked,
-  removeArtwork,
   type TrackMetadata,
 } from "@/lib/tauri";
 import { useKeyboardShortcuts } from "@/lib/keyboard";
@@ -63,7 +60,6 @@ export function PlayerInterface({
   });
   const [smartPlayActive, setSmartPlayActive] = useState(false);
   const [currentArtwork, setCurrentArtwork] = useState<string | null>(null);
-  const [processingOperation, setProcessingOperation] = useState(false);
   const [operationQueue, setOperationQueue] = useState<
     Array<{
       id: string;
@@ -255,7 +251,6 @@ export function PlayerInterface({
     handleReplay,
     !!destinationPath,
     audioRef,
-    () => smartPlayStopRef.current?.(),
     smartPlayActive,
     () => smartPlayNextRef.current?.(),
     () => smartPlayPrevRef.current?.(),
@@ -298,11 +293,7 @@ export function PlayerInterface({
           <p className="text-sm text-theme-muted mb-6">
             To start fresh, open History and clear the history for this folder.
           </p>
-          <Button
-            onClick={onBack}
-            variant="outline"
-            className="gap-2 border-theme bg-white/[0.03]"
-          >
+          <Button onClick={onBack} variant="outline" className="gap-2 border-theme bg-white/[0.03]">
             <ArrowLeft className="w-4 h-4" />
             Back to Folder Selection
           </Button>
@@ -334,11 +325,7 @@ export function PlayerInterface({
               {alreadyProcessed} tracks were already processed
             </p>
           )}
-          <Button
-            onClick={onBack}
-            variant="outline"
-            className="gap-2 border-theme bg-white/[0.03]"
-          >
+          <Button onClick={onBack} variant="outline" className="gap-2 border-theme bg-white/[0.03]">
             <ArrowLeft className="w-4 h-4" />
             Back to Folder Selection
           </Button>

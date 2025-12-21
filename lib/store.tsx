@@ -15,12 +15,18 @@ export interface EditFolderSettings {
   folderPath: string;
 }
 
+export interface AnimationSettings {
+  enabled: boolean; // Master toggle for all animations
+  reducedMotion: boolean; // Respect system reduced motion preference
+}
+
 export interface Profile {
   id: string;
   name: string;
   activeThemeId: string;
   smartPlay: SmartPlaySettings;
   editFolder: EditFolderSettings;
+  animations: AnimationSettings;
   createdAt: number;
 }
 
@@ -28,6 +34,11 @@ interface ProfileSettings {
   activeProfileId: string;
   profiles: Profile[];
 }
+
+const defaultAnimations: AnimationSettings = {
+  enabled: true,
+  reducedMotion: false,
+};
 
 const defaultProfile: Profile = {
   id: "default",
@@ -42,6 +53,7 @@ const defaultProfile: Profile = {
     enabled: false,
     folderPath: "",
   },
+  animations: defaultAnimations,
   createdAt: Date.now(),
 };
 
@@ -73,11 +85,12 @@ function getProfileSettings(): ProfileSettings {
       if (!parsed.activeProfileId) {
         parsed.activeProfileId = "default";
       }
-      // Migrate profiles that don't have smartPlay or editFolder settings
+      // Migrate profiles that don't have smartPlay, editFolder, or animations settings
       parsed.profiles = parsed.profiles.map((p: Profile) => ({
         ...p,
         smartPlay: p.smartPlay || defaultSmartPlay,
         editFolder: p.editFolder || { enabled: false, folderPath: "" },
+        animations: p.animations || defaultAnimations,
       }));
       return parsed;
     }
@@ -107,6 +120,7 @@ interface AppContextType {
   deleteProfile: (profileId: string) => void;
   updateSmartPlaySettings: (settings: SmartPlaySettings) => void;
   updateEditFolderSettings: (settings: EditFolderSettings) => void;
+  updateAnimationSettings: (settings: AnimationSettings) => void;
 }
 
 const AppContext = createContext<AppContextType | undefined>(undefined);
@@ -199,6 +213,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           enabled: false,
           folderPath: "",
         },
+        animations: defaultAnimations,
         createdAt: Date.now(),
       };
 
@@ -238,6 +253,25 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const updateEditFolderSettings = useCallback(
     (editFolderSettings: EditFolderSettings) => {
       const updatedProfile = { ...currentProfile, editFolder: editFolderSettings };
+      setCurrentProfile(updatedProfile);
+
+      const settings = getProfileSettings();
+      const updatedProfiles = settings.profiles.map((p) =>
+        p.id === updatedProfile.id ? updatedProfile : p
+      );
+      setAllProfiles(updatedProfiles);
+
+      saveProfileSettings({
+        ...settings,
+        profiles: updatedProfiles,
+      });
+    },
+    [currentProfile]
+  );
+
+  const updateAnimationSettings = useCallback(
+    (animationSettings: AnimationSettings) => {
+      const updatedProfile = { ...currentProfile, animations: animationSettings };
       setCurrentProfile(updatedProfile);
 
       const settings = getProfileSettings();
@@ -295,6 +329,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         deleteProfile,
         updateSmartPlaySettings,
         updateEditFolderSettings,
+        updateAnimationSettings,
       }}
     >
       {children}
