@@ -1,11 +1,12 @@
 "use client";
 
-import { useState, lazy, Suspense } from "react";
-import { FolderSelector, SessionSummary, useAppMachine } from "@/features/session";
-import { PlayerInterface, AnimatedBackground } from "@/features/player";
-import { WelcomeModal, KeyboardHint } from "@/features/onboarding";
+import { History, Music, Settings } from "lucide-react";
+import { lazy, Suspense, useState } from "react";
+
 import { ScanningProgress } from "@/components/scanning-progress";
-import { Settings, History, Music } from "lucide-react";
+import { KeyboardHint, WelcomeModal } from "@/features/onboarding";
+import { AnimatedBackground, PlayerInterface } from "@/features/player";
+import { FolderSelector, SessionSummary, useAppMachine } from "@/features/session";
 
 // Lazy load heavy modal components for better initial load performance
 const SettingsModal = lazy(() =>
@@ -93,13 +94,13 @@ export default function Home() {
       </a>
 
       {/* Fixed Header with Logo and Buttons */}
-      <header className="flex-shrink-0 flex items-center justify-between px-4 py-3 border-b bg-theme border-theme">
+      <header className="flex flex-shrink-0 items-center justify-between border-b px-4 py-3 bg-theme border-theme">
         {/* Logo */}
         <div className="flex items-center gap-3">
-          <div className="w-8 h-8 rounded-lg flex items-center justify-center bg-theme-primary-solid">
-            <Music className="w-4 h-4 text-black" />
+          <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-theme-primary-solid">
+            <Music className="h-4 w-4 text-black" />
           </div>
-          <span className="font-bold text-sm tracking-wide hidden sm:block text-theme-primary">
+          <span className="hidden text-sm font-bold tracking-wide text-theme-primary sm:block">
             VIBE MACHINE
           </span>
         </div>
@@ -109,23 +110,23 @@ export default function Home() {
           {/* History Button */}
           <button
             onClick={() => setHistoryOpen(true)}
-            className="flex items-center gap-2 px-3 py-2 rounded-lg border transition-all hover:bg-white/5 focus:outline-none focus:ring-2 border-theme ring-theme-primary"
+            className="flex items-center gap-2 rounded-lg border px-3 py-2 ring-theme-primary transition-all border-theme hover:bg-white/5 focus:outline-none focus:ring-2"
             title="View History"
             aria-label="View track history"
           >
-            <History className="w-4 h-4 text-theme-muted" />
-            <span className="text-sm text-theme-muted hidden sm:inline">History</span>
+            <History className="h-4 w-4 text-theme-muted" />
+            <span className="hidden text-sm text-theme-muted sm:inline">History</span>
           </button>
 
           {/* Settings Button */}
           <button
             onClick={() => setSettingsOpen(true)}
-            className="flex items-center gap-2 px-3 py-2 rounded-lg border transition-all hover:bg-white/5 focus:outline-none focus:ring-2 border-theme ring-theme-primary"
+            className="flex items-center gap-2 rounded-lg border px-3 py-2 ring-theme-primary transition-all border-theme hover:bg-white/5 focus:outline-none focus:ring-2"
             title="Settings"
             aria-label="Open settings"
           >
-            <Settings className="w-4 h-4 text-theme-muted" />
-            <span className="text-sm text-theme-muted hidden sm:inline">Settings</span>
+            <Settings className="h-4 w-4 text-theme-muted" />
+            <span className="hidden text-sm text-theme-muted sm:inline">Settings</span>
           </button>
         </div>
       </header>
@@ -145,7 +146,7 @@ export default function Home() {
       </Suspense>
 
       {/* Main Content */}
-      <main id="main-content" className="flex-1 min-h-0 overflow-hidden">
+      <main id="main-content" className="min-h-0 flex-1 overflow-hidden">
         {isSetup && !isError && !isNoTracks && !isScanning && (
           <FolderSelector onStart={handleStart} />
         )}
@@ -153,14 +154,14 @@ export default function Home() {
         {isScanning && <ScanningProgress folderPath={sourceFolder || undefined} />}
 
         {isError && (
-          <div className="flex items-center justify-center min-h-[calc(100vh-60px)] p-4 pointer-events-auto z-10">
-            <div className="text-center space-y-4 max-w-md">
-              <div className="w-16 h-16 rounded-full bg-red-500/20 flex items-center justify-center mx-auto">
-                <Settings className="w-8 h-8 text-red-500" />
+          <div className="pointer-events-auto z-10 flex min-h-[calc(100vh-60px)] items-center justify-center p-4">
+            <div className="max-w-md space-y-4 text-center">
+              <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-red-500/20">
+                <Settings className="h-8 w-8 text-red-500" />
               </div>
               <h3 className="text-2xl font-bold text-theme">Scan Failed</h3>
               <p className="text-theme-muted">{error || "Failed to scan folder"}</p>
-              <div className="flex gap-3 justify-center">
+              <div className="flex justify-center gap-3">
                 <button
                   onClick={async (e) => {
                     e.preventDefault();
@@ -176,7 +177,7 @@ export default function Home() {
                       await startSession(folderToRetry);
                     }
                   }}
-                  className="px-4 py-2 rounded-lg bg-theme-primary-solid text-black font-medium hover:opacity-90 cursor-pointer transition-opacity pointer-events-auto relative z-[1000]"
+                  className="pointer-events-auto relative z-[1000] cursor-pointer rounded-lg px-4 py-2 font-medium text-black transition-opacity bg-theme-primary-solid hover:opacity-90"
                   type="button"
                 >
                   Retry
@@ -188,7 +189,7 @@ export default function Home() {
                     console.log("Start Over button clicked");
                     restart();
                   }}
-                  className="px-4 py-2 rounded-lg border border-theme text-theme hover:bg-white/5 cursor-pointer transition-colors pointer-events-auto relative z-[1000]"
+                  className="pointer-events-auto relative z-[1000] cursor-pointer rounded-lg border px-4 py-2 transition-colors text-theme border-theme hover:bg-white/5"
                   type="button"
                 >
                   Start Over
@@ -199,10 +200,10 @@ export default function Home() {
         )}
 
         {isNoTracks && (
-          <div className="flex items-center justify-center min-h-[calc(100vh-60px)] p-4">
-            <div className="text-center space-y-4 max-w-md">
-              <div className="w-16 h-16 rounded-full bg-theme-primary-20 flex items-center justify-center mx-auto">
-                <Music className="w-8 h-8 text-theme-primary" />
+          <div className="flex min-h-[calc(100vh-60px)] items-center justify-center p-4">
+            <div className="max-w-md space-y-4 text-center">
+              <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-theme-primary-20">
+                <Music className="h-8 w-8 text-theme-primary" />
               </div>
               <h3 className="text-2xl font-bold text-theme">No Tracks Found</h3>
               <p className="text-theme-muted">
@@ -210,7 +211,7 @@ export default function Home() {
               </p>
               <button
                 onClick={restart}
-                className="px-4 py-2 rounded-lg bg-theme-primary-solid text-black font-medium hover:opacity-90"
+                className="rounded-lg px-4 py-2 font-medium text-black bg-theme-primary-solid hover:opacity-90"
               >
                 Select Different Folder
               </button>

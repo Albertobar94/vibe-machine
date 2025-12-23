@@ -1,23 +1,25 @@
 "use client";
 
-import { useState, useEffect, useRef, useCallback } from "react";
-import { motion, AnimatePresence } from "framer-motion";
-import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
+import { AnimatePresence, motion } from "framer-motion";
 import {
-  X,
-  Palette,
-  User,
-  Plus,
-  Trash2,
   Check,
-  Settings,
-  Play,
   FolderEdit,
+  Palette,
+  Play,
+  Plus,
+  Settings,
   Sparkles,
+  Trash2,
+  User,
+  X,
 } from "lucide-react";
-import { useApp, Profile, SmartPlaySettings, AnimationSettings } from "@/lib/store";
-import { themes, Theme } from "@/lib/themes";
+import { useCallback, useEffect, useRef, useState } from "react";
+
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { AnimationSettings, Profile, SmartPlaySettings, useApp } from "@/lib/store";
+import { selectFolder } from "@/lib/tauri";
+import { Theme, themes } from "@/lib/themes";
 import { cn } from "@/lib/utils";
 
 interface SettingsModalProps {
@@ -107,7 +109,7 @@ export function SettingsModal({ isOpen, onClose }: SettingsModalProps) {
 
           {/* Modal Container */}
           <div
-            className="fixed inset-0 z-50 flex items-center justify-center p-4 pointer-events-none"
+            className="pointer-events-none fixed inset-0 z-50 flex items-center justify-center p-4"
             role="dialog"
             aria-modal="true"
             aria-labelledby="settings-title"
@@ -119,13 +121,13 @@ export function SettingsModal({ isOpen, onClose }: SettingsModalProps) {
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.95, y: 20 }}
               transition={{ type: "spring", duration: 0.4, bounce: 0.2 }}
-              className="relative w-full max-w-3xl h-[650px] max-h-[90vh] rounded-2xl overflow-hidden flex flex-col pointer-events-auto bg-theme border border-theme"
+              className="pointer-events-auto relative flex h-[650px] max-h-[90vh] w-full max-w-3xl flex-col overflow-hidden rounded-2xl border bg-theme border-theme"
             >
               {/* Header */}
-              <header className="flex items-center justify-between p-5 border-b border-theme flex-shrink-0">
+              <header className="flex flex-shrink-0 items-center justify-between border-b p-5 border-theme">
                 <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-xl flex items-center justify-center bg-theme-primary-15">
-                    <Settings className="w-5 h-5 text-theme-primary" />
+                  <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-theme-primary-15">
+                    <Settings className="h-5 w-5 text-theme-primary" />
                   </div>
                   <h2 id="settings-title" className="text-xl font-bold text-theme">
                     Settings
@@ -134,47 +136,47 @@ export function SettingsModal({ isOpen, onClose }: SettingsModalProps) {
                 <button
                   ref={closeButtonRef}
                   onClick={onClose}
-                  className="p-2 rounded-lg hover:bg-white/10 transition-colors focus:outline-none focus:ring-2 ring-theme-primary"
+                  className="rounded-lg p-2 ring-theme-primary transition-colors hover:bg-white/10 focus:outline-none focus:ring-2"
                   aria-label="Close settings"
                 >
-                  <X className="w-5 h-5 text-theme-muted" />
+                  <X className="h-5 w-5 text-theme-muted" />
                 </button>
               </header>
 
               {/* Tabs */}
               <nav
-                className="flex border-b border-theme flex-shrink-0"
+                className="flex flex-shrink-0 border-b border-theme"
                 role="tablist"
                 aria-label="Settings sections"
               >
                 <TabButton
                   active={activeTab === "themes"}
                   onClick={() => setActiveTab("themes")}
-                  icon={<Palette className="w-4 h-4" />}
+                  icon={<Palette className="h-4 w-4" />}
                   label="Themes"
                 />
                 <TabButton
                   active={activeTab === "profiles"}
                   onClick={() => setActiveTab("profiles")}
-                  icon={<User className="w-4 h-4" />}
+                  icon={<User className="h-4 w-4" />}
                   label="Profiles"
                 />
                 <TabButton
                   active={activeTab === "smartplay"}
                   onClick={() => setActiveTab("smartplay")}
-                  icon={<Play className="w-4 h-4" />}
+                  icon={<Play className="h-4 w-4" />}
                   label="Smart Play"
                 />
                 <TabButton
                   active={activeTab === "editfolder"}
                   onClick={() => setActiveTab("editfolder")}
-                  icon={<FolderEdit className="w-4 h-4" />}
+                  icon={<FolderEdit className="h-4 w-4" />}
                   label="Edit Folder"
                 />
                 <TabButton
                   active={activeTab === "animations"}
                   onClick={() => setActiveTab("animations")}
-                  icon={<Sparkles className="w-4 h-4" />}
+                  icon={<Sparkles className="h-4 w-4" />}
                   label="Animations"
                 />
               </nav>
@@ -189,7 +191,7 @@ export function SettingsModal({ isOpen, onClose }: SettingsModalProps) {
                     aria-labelledby="themes-tab"
                   >
                     <div>
-                      <h3 className="text-lg font-bold mb-2 text-theme-primary">Visual Themes</h3>
+                      <h3 className="mb-2 text-lg font-bold text-theme-primary">Visual Themes</h3>
                       <p className="text-sm text-theme-muted">
                         Choose a theme that matches your vibe and enhances your music curation
                         experience
@@ -214,7 +216,7 @@ export function SettingsModal({ isOpen, onClose }: SettingsModalProps) {
                     aria-labelledby="profiles-tab"
                   >
                     <div>
-                      <h3 className="text-lg font-bold mb-2 text-theme-primary">User Profiles</h3>
+                      <h3 className="mb-2 text-lg font-bold text-theme-primary">User Profiles</h3>
                       <p className="text-sm text-theme-muted">
                         Create and manage profiles with individual themes, Smart Play settings, and
                         listening histories
@@ -244,16 +246,16 @@ export function SettingsModal({ isOpen, onClose }: SettingsModalProps) {
                           onChange={(e) => setNewProfileName(e.target.value)}
                           onKeyDown={(e) => e.key === "Enter" && handleCreateProfile()}
                           placeholder="Profile name..."
-                          className="flex-1 px-4 py-3 rounded-xl bg-white/5 border border-theme text-theme placeholder:text-theme-muted focus:outline-none focus:ring-2 ring-theme-primary"
+                          className="flex-1 rounded-xl border bg-white/5 px-4 py-3 ring-theme-primary text-theme border-theme placeholder:text-theme-muted focus:outline-none focus:ring-2"
                           autoFocus
                           aria-label="New profile name"
                         />
                         <Button
                           onClick={handleCreateProfile}
-                          className="px-4 bg-theme-primary-solid text-black"
+                          className="px-4 text-black bg-theme-primary-solid"
                           aria-label="Create profile"
                         >
-                          <Check className="w-5 h-5" />
+                          <Check className="h-5 w-5" />
                         </Button>
                         <Button
                           onClick={() => {
@@ -264,16 +266,16 @@ export function SettingsModal({ isOpen, onClose }: SettingsModalProps) {
                           className="px-4"
                           aria-label="Cancel"
                         >
-                          <X className="w-5 h-5" />
+                          <X className="h-5 w-5" />
                         </Button>
                       </div>
                     ) : (
                       <Button
                         onClick={() => setShowNewProfileInput(true)}
                         variant="outline"
-                        className="w-full py-6 border-dashed border-theme text-theme-muted hover:text-theme hover:bg-white/5"
+                        className="w-full border-dashed py-6 text-theme-muted border-theme hover:bg-white/5 hover:text-theme"
                       >
-                        <Plus className="w-4 h-4 mr-2" />
+                        <Plus className="mr-2 h-4 w-4" />
                         Create New Profile
                       </Button>
                     )}
@@ -315,7 +317,7 @@ export function SettingsModal({ isOpen, onClose }: SettingsModalProps) {
               </div>
 
               {/* Footer */}
-              <footer className="p-4 border-t border-theme text-center flex-shrink-0">
+              <footer className="flex-shrink-0 border-t p-4 text-center border-theme">
                 <p className="text-xs text-theme-muted">
                   Active: <span className="text-theme-secondary">{profile.name}</span> • Theme:{" "}
                   <span className="text-theme-secondary">{theme.name}</span>
@@ -348,10 +350,10 @@ function TabButton({
       aria-controls={`${label.toLowerCase().replace(/\s+/g, "")}-panel`}
       id={`${label.toLowerCase().replace(/\s+/g, "")}-tab`}
       className={cn(
-        "flex-1 flex items-center justify-center gap-2 px-4 py-4 text-sm font-semibold transition-all focus:outline-none focus:ring-2 focus:ring-inset ring-theme-primary hover:bg-white/5 border-b-[3px]",
+        "flex flex-1 items-center justify-center gap-2 border-b-[3px] px-4 py-4 text-sm font-semibold ring-theme-primary transition-all hover:bg-white/5 focus:outline-none focus:ring-2 focus:ring-inset",
         active
-          ? "text-theme-primary border-theme-primary bg-theme-primary-8"
-          : "text-theme-muted border-transparent"
+          ? "border-theme-primary text-theme-primary bg-theme-primary-8"
+          : "border-transparent text-theme-muted"
       )}
     >
       {icon}
@@ -374,7 +376,7 @@ function ThemeCard({
   return (
     <button
       onClick={onClick}
-      className="w-full p-4 rounded-xl border text-left focus:outline-none focus:ring-2"
+      className="w-full rounded-xl border p-4 text-left focus:outline-none focus:ring-2"
       style={
         {
           borderColor: isActive ? c.primary : "var(--theme-border)",
@@ -384,7 +386,7 @@ function ThemeCard({
       }
       aria-pressed={isActive}
     >
-      <div className="flex items-center justify-between mb-3">
+      <div className="mb-3 flex items-center justify-between">
         <div>
           <span className="font-semibold text-theme">{themeOption.name}</span>
           <p className="text-xs text-theme-muted">{themeOption.description}</p>
@@ -400,22 +402,22 @@ function ThemeCard({
       </div>
       <div className="flex gap-2">
         <div
-          className="w-8 h-8 rounded-lg border border-white/10"
+          className="h-8 w-8 rounded-lg border border-white/10"
           style={{ backgroundColor: c.primary }}
           aria-hidden="true"
         />
         <div
-          className="w-8 h-8 rounded-lg border border-white/10"
+          className="h-8 w-8 rounded-lg border border-white/10"
           style={{ backgroundColor: c.success }}
           aria-hidden="true"
         />
         <div
-          className="w-8 h-8 rounded-lg border border-white/10"
+          className="h-8 w-8 rounded-lg border border-white/10"
           style={{ backgroundColor: c.danger }}
           aria-hidden="true"
         />
         <div
-          className="w-8 h-8 rounded-lg border border-white/10"
+          className="h-8 w-8 rounded-lg border border-white/10"
           style={{ backgroundColor: c.secondary }}
           aria-hidden="true"
         />
@@ -440,23 +442,23 @@ function ProfileCard({
   return (
     <div
       className={cn(
-        "p-4 rounded-xl border transition-all",
-        isActive ? "border-theme-primary bg-theme-primary-10" : "border-theme bg-white/[0.03]"
+        "rounded-xl border p-4 transition-all",
+        isActive ? "border-theme-primary bg-theme-primary-10" : "bg-white/[0.03] border-theme"
       )}
     >
       <div className="flex items-center justify-between">
         <button
           onClick={onSelect}
-          className="flex items-center gap-3 flex-1 text-left focus:outline-none"
+          className="flex flex-1 items-center gap-3 text-left focus:outline-none"
           aria-pressed={isActive}
         >
           <div
             className={cn(
-              "w-10 h-10 rounded-full flex items-center justify-center",
+              "flex h-10 w-10 items-center justify-center rounded-full",
               isActive ? "bg-theme-primary-solid" : "bg-white/10"
             )}
           >
-            <User className={cn("w-5 h-5", isActive ? "text-black" : "text-theme-muted")} />
+            <User className={cn("h-5 w-5", isActive ? "text-black" : "text-theme-muted")} />
           </div>
           <div>
             <p className="font-medium text-theme">{profileData.name}</p>
@@ -468,16 +470,16 @@ function ProfileCard({
 
         <div className="flex items-center gap-1">
           {isActive && (
-            <Badge className="text-xs mr-2 bg-theme-primary-20 text-theme-primary">Active</Badge>
+            <Badge className="mr-2 text-xs text-theme-primary bg-theme-primary-20">Active</Badge>
           )}
           {canDelete && (
             <button
               onClick={onDelete}
-              className="p-2 rounded-lg hover:bg-red-500/20 text-theme-muted hover:text-red-400 transition-colors focus:outline-none focus:ring-2 ring-red-500/50"
+              className="rounded-lg p-2 text-theme-muted ring-red-500/50 transition-colors hover:bg-red-500/20 hover:text-red-400 focus:outline-none focus:ring-2"
               title="Delete profile"
               aria-label={`Delete ${profileData.name}`}
             >
-              <Trash2 className="w-4 h-4" />
+              <Trash2 className="h-4 w-4" />
             </button>
           )}
         </div>
@@ -497,10 +499,21 @@ function SmartPlaySettingsPanel({ settings, onUpdate }: SmartPlaySettingsPanelPr
   const [timestamps, setTimestamps] = useState(settings.timestamps);
   const [editingValues, setEditingValues] = useState<string[]>([]);
 
+  // Format seconds to MM:SS for display/input (must be before useEffect)
+  const formatTimeForInput = useCallback((seconds: number): string => {
+    const mins = Math.floor(seconds / 60);
+    const secs = Math.floor(seconds % 60);
+    return `${mins.toString().padStart(2, "0")}:${secs.toString().padStart(2, "0")}`;
+  }, []);
+
   // Initialize editing values from timestamps
   useEffect(() => {
-    setEditingValues(timestamps.map((t) => formatTimeForInput(t)));
-  }, [timestamps]);
+    // Use setTimeout to avoid synchronous setState in effect
+    const timer = setTimeout(() => {
+      setEditingValues(timestamps.map((t) => formatTimeForInput(t)));
+    }, 0);
+    return () => clearTimeout(timer);
+  }, [timestamps, formatTimeForInput]);
 
   // Auto-save when settings change
   const saveSettings = useCallback(
@@ -523,13 +536,6 @@ function SmartPlaySettingsPanel({ settings, onUpdate }: SmartPlaySettingsPanelPr
   const handleTimestampsChange = (newTimestamps: number[]) => {
     setTimestamps(newTimestamps);
     saveSettings(enabled, duration, newTimestamps);
-  };
-
-  // Format seconds to MM:SS for display/input
-  const formatTimeForInput = (seconds: number): string => {
-    const mins = Math.floor(seconds / 60);
-    const secs = Math.floor(seconds % 60);
-    return `${mins.toString().padStart(2, "0")}:${secs.toString().padStart(2, "0")}`;
   };
 
   // Parse MM:SS or M:SS to seconds
@@ -649,7 +655,7 @@ function SmartPlaySettingsPanel({ settings, onUpdate }: SmartPlaySettingsPanelPr
       {/* Enable/Disable Toggle */}
       <div
         className={cn(
-          "flex items-center justify-between p-4 rounded-xl border border-theme cursor-pointer transition-colors hover:bg-white/5",
+          "flex cursor-pointer items-center justify-between rounded-xl border p-4 transition-colors border-theme hover:bg-white/5",
           enabled ? "bg-theme-primary-10" : "bg-white/[0.02]"
         )}
         onClick={() => handleEnabledChange(!enabled)}
@@ -662,13 +668,13 @@ function SmartPlaySettingsPanel({ settings, onUpdate }: SmartPlaySettingsPanelPr
         </div>
         <div
           className={cn(
-            "relative w-14 h-7 rounded-full transition-colors",
+            "relative h-7 w-14 rounded-full transition-colors",
             enabled ? "bg-theme-primary-solid" : "bg-gray-500/40"
           )}
         >
           <div
             className={cn(
-              "absolute top-1 w-5 h-5 rounded-full bg-white transition-transform",
+              "absolute top-1 h-5 w-5 rounded-full bg-white transition-transform",
               enabled ? "translate-x-8" : "translate-x-1"
             )}
           />
@@ -676,7 +682,7 @@ function SmartPlaySettingsPanel({ settings, onUpdate }: SmartPlaySettingsPanelPr
       </div>
 
       {/* Current Configuration */}
-      <div className="flex items-center justify-between p-3 rounded-lg border border-theme bg-theme-primary-8">
+      <div className="flex items-center justify-between rounded-lg border p-3 bg-theme-primary-8 border-theme">
         <div>
           <p className="text-xs text-theme-muted">Current Configuration</p>
           <p className="text-sm font-bold text-theme">{getCurrentPresetName()}</p>
@@ -684,7 +690,7 @@ function SmartPlaySettingsPanel({ settings, onUpdate }: SmartPlaySettingsPanelPr
         {getCurrentPresetName() === "Custom" && (
           <Badge
             variant="outline"
-            className="text-xs bg-theme-primary-10 border-theme-primary text-theme-primary"
+            className="border-theme-primary text-xs text-theme-primary bg-theme-primary-10"
           >
             Custom
           </Badge>
@@ -693,7 +699,7 @@ function SmartPlaySettingsPanel({ settings, onUpdate }: SmartPlaySettingsPanelPr
 
       {/* Quick Presets */}
       <div>
-        <label className="block text-sm font-semibold text-theme mb-3">Quick Presets</label>
+        <label className="mb-3 block text-sm font-semibold text-theme">Quick Presets</label>
         <div className="grid grid-cols-2 gap-2">
           {presets.map((preset) => {
             const isActive = getCurrentPresetName() === preset.name;
@@ -702,15 +708,15 @@ function SmartPlaySettingsPanel({ settings, onUpdate }: SmartPlaySettingsPanelPr
                 key={preset.name}
                 onClick={() => applyPreset(preset)}
                 className={cn(
-                  "p-3 rounded-lg border text-left transition-all hover:scale-[1.02] hover:bg-white/5 focus:outline-none focus:ring-2 ring-theme-primary",
+                  "rounded-lg border p-3 text-left ring-theme-primary transition-all hover:scale-[1.02] hover:bg-white/5 focus:outline-none focus:ring-2",
                   isActive
                     ? "border-theme-primary bg-theme-primary-10"
-                    : "border-theme bg-transparent"
+                    : "bg-transparent border-theme"
                 )}
               >
-                <div className="flex items-center justify-between mb-1">
+                <div className="mb-1 flex items-center justify-between">
                   <p className="text-sm font-semibold text-theme">{preset.name}</p>
-                  {isActive && <Check className="w-4 h-4 text-theme-primary" />}
+                  {isActive && <Check className="h-4 w-4 text-theme-primary" />}
                 </div>
                 <p className="text-xs text-theme-muted">
                   {preset.description} • {preset.duration}s clips
@@ -723,7 +729,7 @@ function SmartPlaySettingsPanel({ settings, onUpdate }: SmartPlaySettingsPanelPr
 
       {/* Clip Duration Slider */}
       <div>
-        <div className="flex justify-between items-center mb-3">
+        <div className="mb-3 flex items-center justify-between">
           <label className="text-sm font-semibold text-theme">Clip Duration</label>
           <span className="text-lg font-bold text-theme-primary">{duration}s</span>
         </div>
@@ -733,14 +739,14 @@ function SmartPlaySettingsPanel({ settings, onUpdate }: SmartPlaySettingsPanelPr
           max="15"
           value={duration}
           onChange={(e) => handleDurationChange(parseInt(e.target.value, 10))}
-          className="w-full h-2 rounded-full appearance-none cursor-pointer"
+          className="h-2 w-full cursor-pointer appearance-none rounded-full"
           style={{
             background: `linear-gradient(to right, var(--theme-primary) 0%, var(--theme-primary) ${
               ((duration - 3) / 12) * 100
             }%, rgba(255,255,255,0.1) ${((duration - 3) / 12) * 100}%, rgba(255,255,255,0.1) 100%)`,
           }}
         />
-        <div className="flex justify-between text-xs text-theme-muted mt-1">
+        <div className="mt-1 flex justify-between text-xs text-theme-muted">
           <span>3s</span>
           <span>15s</span>
         </div>
@@ -748,27 +754,27 @@ function SmartPlaySettingsPanel({ settings, onUpdate }: SmartPlaySettingsPanelPr
 
       {/* Jump Points */}
       <div>
-        <div className="flex justify-between items-center mb-2">
+        <div className="mb-2 flex items-center justify-between">
           <label className="text-sm font-semibold text-theme">Jump Points</label>
           <button
             onClick={addTimestamp}
-            className="flex items-center gap-1 px-3 py-1 rounded-lg text-xs font-semibold text-theme-primary transition-colors hover:bg-white/10 focus:outline-none focus:ring-2 ring-theme-primary"
+            className="flex items-center gap-1 rounded-lg px-3 py-1 text-xs font-semibold text-theme-primary ring-theme-primary transition-colors hover:bg-white/10 focus:outline-none focus:ring-2"
           >
-            <Plus className="w-3 h-3" />
+            <Plus className="h-3 w-3" />
             Add
           </button>
         </div>
-        <p className="text-xs text-theme-muted mb-3">
+        <p className="mb-3 text-xs text-theme-muted">
           Enter times as MM:SS (e.g., 01:30 for 1 minute 30 seconds)
         </p>
 
-        <div className="space-y-2 max-h-48 overflow-y-auto pr-1">
+        <div className="max-h-48 space-y-2 overflow-y-auto pr-1">
           {timestamps.map((time, index) => (
-            <div key={index} className="flex items-center gap-2 p-2 rounded-lg bg-white/5 group">
-              <span className="w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold flex-shrink-0 bg-theme-primary-solid text-black">
+            <div key={index} className="group flex items-center gap-2 rounded-lg bg-white/5 p-2">
+              <span className="flex h-6 w-6 flex-shrink-0 items-center justify-center rounded-full text-xs font-bold text-black bg-theme-primary-solid">
                 {index + 1}
               </span>
-              <div className="flex-1 relative">
+              <div className="relative flex-1">
                 <input
                   type="text"
                   value={editingValues[index] || formatTimeForInput(time)}
@@ -781,33 +787,33 @@ function SmartPlaySettingsPanel({ settings, onUpdate }: SmartPlaySettingsPanelPr
                     }
                   }}
                   placeholder="MM:SS"
-                  className="w-full px-3 py-2 rounded-lg bg-white/5 border border-theme text-theme text-sm font-mono focus:outline-none focus:ring-2 ring-theme-primary"
+                  className="w-full rounded-lg border bg-white/5 px-3 py-2 font-mono text-sm ring-theme-primary text-theme border-theme focus:outline-none focus:ring-2"
                   aria-label={`Jump point ${index + 1} time`}
                 />
-                <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-theme-muted pointer-events-none">
+                <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-xs text-theme-muted">
                   MM:SS
                 </span>
               </div>
               <button
                 onClick={() => removeTimestamp(index)}
-                className="p-1.5 rounded-lg opacity-50 hover:opacity-100 hover:bg-red-500/20 text-red-400 transition-all flex-shrink-0"
+                className="flex-shrink-0 rounded-lg p-1.5 text-red-400 opacity-50 transition-all hover:bg-red-500/20 hover:opacity-100"
                 aria-label={`Remove point ${index + 1}`}
               >
-                <Trash2 className="w-3.5 h-3.5" />
+                <Trash2 className="h-3.5 w-3.5" />
               </button>
             </div>
           ))}
         </div>
 
         {timestamps.length === 0 && (
-          <p className="text-center text-sm text-theme-muted py-4">
+          <p className="py-4 text-center text-sm text-theme-muted">
             No jump points. Click "Add" to create one.
           </p>
         )}
       </div>
 
       {/* Summary */}
-      <div className="p-3 rounded-lg text-center text-sm bg-theme-primary-10">
+      <div className="rounded-lg p-3 text-center text-sm bg-theme-primary-10">
         <span className="text-theme-muted">Total preview time: </span>
         <span className="font-bold text-theme-primary">{timestamps.length * duration}s</span>
         <span className="text-theme-muted">
@@ -826,15 +832,13 @@ interface EditFolderSettingsPanelProps {
 }
 
 function EditFolderSettingsPanel({ settings, onUpdate }: EditFolderSettingsPanelProps) {
-  const { selectFolder } = require("@/lib/tauri");
-
   const handleToggle = () => {
     onUpdate({ ...settings, enabled: !settings.enabled });
   };
 
   const handleSelectFolder = async () => {
     try {
-      const folder = await selectFolder();
+      const folder = await selectFolder("Select Edit Folder");
       if (folder) {
         onUpdate({ ...settings, folderPath: folder });
       }
@@ -851,7 +855,7 @@ function EditFolderSettingsPanel({ settings, onUpdate }: EditFolderSettingsPanel
     <div className="space-y-6">
       {/* Description */}
       <div>
-        <h3 className="text-lg font-bold mb-2 text-theme-primary">Edit Folder</h3>
+        <h3 className="mb-2 text-lg font-bold text-theme-primary">Edit Folder</h3>
         <p className="text-sm text-theme-muted">
           Enable an optional folder for tracks that need editing or improvements. Tracks sent to
           this folder will be marked for later processing.
@@ -859,18 +863,18 @@ function EditFolderSettingsPanel({ settings, onUpdate }: EditFolderSettingsPanel
       </div>
 
       {/* Enable Toggle */}
-      <div className="p-5 rounded-xl border border-theme bg-white/[0.03]">
+      <div className="rounded-xl border bg-white/[0.03] p-5 border-theme">
         <div className="flex items-center justify-between">
           <div className="flex-1">
             <h4 className="text-sm font-bold text-theme">Enable Edit Folder</h4>
-            <p className="text-xs text-theme-muted mt-1">
+            <p className="mt-1 text-xs text-theme-muted">
               Show the "Edit" button (E key) during track review
             </p>
           </div>
           <button
             onClick={handleToggle}
             className={cn(
-              "relative inline-flex h-6 w-11 items-center rounded-full transition-colors focus:outline-none focus:ring-2 ring-theme-primary",
+              "relative inline-flex h-6 w-11 items-center rounded-full ring-theme-primary transition-colors focus:outline-none focus:ring-2",
               settings.enabled ? "bg-green-500" : "bg-gray-600"
             )}
             role="switch"
@@ -889,9 +893,9 @@ function EditFolderSettingsPanel({ settings, onUpdate }: EditFolderSettingsPanel
 
       {/* Folder Selection - Only shown when enabled */}
       {settings.enabled && (
-        <div className="p-5 rounded-xl border border-theme bg-white/[0.03] space-y-4">
+        <div className="space-y-4 rounded-xl border bg-white/[0.03] p-5 border-theme">
           <div>
-            <h4 className="text-sm font-bold text-theme mb-1">Edit Folder Location</h4>
+            <h4 className="mb-1 text-sm font-bold text-theme">Edit Folder Location</h4>
             <p className="text-xs text-theme-muted">
               Choose where tracks marked for editing will be moved
             </p>
@@ -899,7 +903,7 @@ function EditFolderSettingsPanel({ settings, onUpdate }: EditFolderSettingsPanel
 
           {settings.folderPath ? (
             <div className="space-y-2">
-              <div className="p-3 rounded-lg border border-theme-primary/30 bg-theme-primary-10 text-sm font-mono break-all text-theme-primary">
+              <div className="border-theme-primary/30 break-all rounded-lg border p-3 font-mono text-sm text-theme-primary bg-theme-primary-10">
                 {settings.folderPath}
               </div>
               <div className="flex gap-2">
@@ -908,20 +912,20 @@ function EditFolderSettingsPanel({ settings, onUpdate }: EditFolderSettingsPanel
                   variant="outline"
                   className="flex-1 border-theme"
                 >
-                  <FolderEdit className="w-4 h-4 mr-2" />
+                  <FolderEdit className="mr-2 h-4 w-4" />
                   Change Folder
                 </Button>
                 <Button onClick={handleClearFolder} variant="ghost" className="px-4">
-                  <X className="w-4 h-4" />
+                  <X className="h-4 w-4" />
                 </Button>
               </div>
             </div>
           ) : (
             <Button
               onClick={handleSelectFolder}
-              className="w-full py-6 bg-theme-primary-solid text-black"
+              className="w-full py-6 text-black bg-theme-primary-solid"
             >
-              <FolderEdit className="w-4 h-4 mr-2" />
+              <FolderEdit className="mr-2 h-4 w-4" />
               Select Edit Folder
             </Button>
           )}
@@ -929,7 +933,7 @@ function EditFolderSettingsPanel({ settings, onUpdate }: EditFolderSettingsPanel
       )}
 
       {/* Info Box */}
-      <div className="p-5 rounded-xl text-sm border border-theme-success/20 bg-theme-success/10">
+      <div className="border-theme-success/20 rounded-xl border bg-theme-success/10 p-5 text-sm">
         <p className="text-theme">
           <strong className="text-theme-success">💡 Pro Tip:</strong>{" "}
           <span className="text-theme-muted">
@@ -949,12 +953,17 @@ interface AnimationSettingsPanelProps {
 }
 
 function AnimationSettingsPanel({ settings, onUpdate }: AnimationSettingsPanelProps) {
-  const [prefersReducedMotion, setPrefersReducedMotion] = useState(false);
+  // Initialize with lazy initializer to avoid setState in effect
+  const [prefersReducedMotion, setPrefersReducedMotion] = useState(() => {
+    if (typeof window === "undefined") return false;
+    return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  });
 
-  // Detect system reduced motion preference
+  // Listen for changes to system reduced motion preference
   useEffect(() => {
+    if (typeof window === "undefined") return;
+
     const mediaQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
-    setPrefersReducedMotion(mediaQuery.matches);
 
     const handleChange = (e: MediaQueryListEvent) => {
       setPrefersReducedMotion(e.matches);
@@ -976,7 +985,7 @@ function AnimationSettingsPanel({ settings, onUpdate }: AnimationSettingsPanelPr
     <div className="space-y-6">
       {/* Description */}
       <div>
-        <h3 className="text-lg font-bold mb-2 text-theme-primary">Animation Settings</h3>
+        <h3 className="mb-2 text-lg font-bold text-theme-primary">Animation Settings</h3>
         <p className="text-sm text-theme-muted">
           Control animation behavior throughout the app. Disabling animations can improve
           performance on older devices and reduce visual distractions.
@@ -984,11 +993,11 @@ function AnimationSettingsPanel({ settings, onUpdate }: AnimationSettingsPanelPr
       </div>
 
       {/* Animations Toggle */}
-      <div className="p-5 rounded-xl border border-theme bg-white/[0.03]">
+      <div className="rounded-xl border bg-white/[0.03] p-5 border-theme">
         <div className="flex items-center justify-between">
           <div className="flex-1">
             <h4 className="text-sm font-bold text-theme">Enable Animations</h4>
-            <p className="text-xs text-theme-muted mt-1">
+            <p className="mt-1 text-xs text-theme-muted">
               {settings.enabled
                 ? "Animations are enabled for smooth transitions"
                 : "Animations are disabled for better performance"}
@@ -997,7 +1006,7 @@ function AnimationSettingsPanel({ settings, onUpdate }: AnimationSettingsPanelPr
           <button
             onClick={handleAnimationsToggle}
             className={cn(
-              "relative inline-flex h-6 w-11 items-center rounded-full transition-colors focus:outline-none focus:ring-2 ring-theme-primary",
+              "relative inline-flex h-6 w-11 items-center rounded-full ring-theme-primary transition-colors focus:outline-none focus:ring-2",
               settings.enabled ? "bg-theme-primary-solid" : "bg-gray-600"
             )}
             role="switch"
@@ -1015,17 +1024,17 @@ function AnimationSettingsPanel({ settings, onUpdate }: AnimationSettingsPanelPr
       </div>
 
       {/* Reduced Motion Toggle */}
-      <div className="p-5 rounded-xl border border-theme bg-white/[0.03]">
+      <div className="rounded-xl border bg-white/[0.03] p-5 border-theme">
         <div className="flex items-center justify-between">
           <div className="flex-1">
             <h4 className="text-sm font-bold text-theme">Respect System Preference</h4>
-            <p className="text-xs text-theme-muted mt-1">
+            <p className="mt-1 text-xs text-theme-muted">
               {settings.reducedMotion
                 ? "Following system's reduced motion preference"
                 : "Ignoring system's reduced motion preference"}
             </p>
             {prefersReducedMotion && (
-              <p className="text-xs text-theme-primary mt-2">
+              <p className="mt-2 text-xs text-theme-primary">
                 ⚡ Your system has reduced motion enabled
               </p>
             )}
@@ -1033,7 +1042,7 @@ function AnimationSettingsPanel({ settings, onUpdate }: AnimationSettingsPanelPr
           <button
             onClick={handleReducedMotionToggle}
             className={cn(
-              "relative inline-flex h-6 w-11 items-center rounded-full transition-colors focus:outline-none focus:ring-2 ring-theme-primary",
+              "relative inline-flex h-6 w-11 items-center rounded-full ring-theme-primary transition-colors focus:outline-none focus:ring-2",
               settings.reducedMotion ? "bg-theme-primary-solid" : "bg-gray-600"
             )}
             role="switch"
@@ -1051,35 +1060,35 @@ function AnimationSettingsPanel({ settings, onUpdate }: AnimationSettingsPanelPr
       </div>
 
       {/* Animation Preview */}
-      <div className="p-5 rounded-xl border border-theme bg-white/[0.03]">
-        <h4 className="text-sm font-bold text-theme mb-3">Preview</h4>
+      <div className="rounded-xl border bg-white/[0.03] p-5 border-theme">
+        <h4 className="mb-3 text-sm font-bold text-theme">Preview</h4>
         <div className="flex items-center gap-4">
           {settings.enabled && !settings.reducedMotion && !prefersReducedMotion ? (
             <>
               <motion.div
-                className="w-12 h-12 rounded-lg bg-theme-primary-solid"
+                className="h-12 w-12 rounded-lg bg-theme-primary-solid"
                 animate={{ scale: [1, 1.1, 1] }}
                 transition={{ duration: 1.5, repeat: Infinity, ease: "easeInOut" }}
               />
               <motion.div
-                className="w-12 h-12 rounded-lg bg-theme-secondary"
+                className="h-12 w-12 rounded-lg bg-theme-secondary"
                 animate={{ rotate: 360 }}
                 transition={{ duration: 3, repeat: Infinity, ease: "linear" }}
               />
               <motion.div
-                className="w-12 h-12 rounded-lg bg-theme-success"
+                className="h-12 w-12 rounded-lg bg-theme-success"
                 animate={{ opacity: [1, 0.5, 1] }}
                 transition={{ duration: 2, repeat: Infinity, ease: "easeInOut" }}
               />
             </>
           ) : (
             <>
-              <div className="w-12 h-12 rounded-lg bg-theme-primary-solid" />
-              <div className="w-12 h-12 rounded-lg bg-theme-secondary" />
-              <div className="w-12 h-12 rounded-lg bg-theme-success" />
+              <div className="h-12 w-12 rounded-lg bg-theme-primary-solid" />
+              <div className="h-12 w-12 rounded-lg bg-theme-secondary" />
+              <div className="h-12 w-12 rounded-lg bg-theme-success" />
             </>
           )}
-          <span className="text-xs text-theme-muted ml-2">
+          <span className="ml-2 text-xs text-theme-muted">
             {settings.enabled && !settings.reducedMotion && !prefersReducedMotion
               ? "Animations active"
               : "Animations disabled"}
@@ -1088,7 +1097,7 @@ function AnimationSettingsPanel({ settings, onUpdate }: AnimationSettingsPanelPr
       </div>
 
       {/* Info Box */}
-      <div className="p-5 rounded-xl text-sm border border-theme-primary/20 bg-theme-primary/10">
+      <div className="border-theme-primary/20 rounded-xl border bg-theme-primary/10 p-5 text-sm">
         <p className="text-theme">
           <strong className="text-theme-primary">💡 Accessibility:</strong>{" "}
           <span className="text-theme-muted">

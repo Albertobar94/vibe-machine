@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, useEffect, useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
+
 import { useApp } from "./store";
 
 /**
@@ -20,14 +21,18 @@ import { useApp } from "./store";
  */
 export function useAnimations() {
   const { profile } = useApp();
-  const [prefersReducedMotion, setPrefersReducedMotion] = useState(false);
 
-  // Detect system reduced motion preference
+  // Initialize state with lazy initializer to avoid setState in effect
+  const [prefersReducedMotion, setPrefersReducedMotion] = useState(() => {
+    if (typeof window === "undefined") return false;
+    return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  });
+
+  // Listen for changes to system reduced motion preference
   useEffect(() => {
     if (typeof window === "undefined") return;
 
     const mediaQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
-    setPrefersReducedMotion(mediaQuery.matches);
 
     const handleChange = (e: MediaQueryListEvent) => {
       setPrefersReducedMotion(e.matches);

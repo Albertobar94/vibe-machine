@@ -1,4 +1,5 @@
 import { useMachine } from "@xstate/react";
+
 import { onboardingMachine } from "../machines/onboardingMachine";
 
 export function useOnboardingMachine() {
@@ -15,12 +16,12 @@ export function useOnboardingMachine() {
     ? state.matches({ welcome: "step1" })
       ? 1
       : state.matches({ welcome: "step2" })
-      ? 2
-      : state.matches({ welcome: "step3" })
-      ? 3
-      : state.matches({ welcome: "step4" })
-      ? 4
-      : 0
+        ? 2
+        : state.matches({ welcome: "step3" })
+          ? 3
+          : state.matches({ welcome: "step4" })
+            ? 4
+            : 0
     : 0;
 
   // Hint visibility

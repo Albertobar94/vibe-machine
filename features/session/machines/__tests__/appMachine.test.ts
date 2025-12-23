@@ -1,7 +1,8 @@
-import { describe, it, expect, beforeEach, afterEach } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { createActor } from "xstate";
-import { appMachine } from "../appMachine";
+
 import type { ScanResult } from "../../types";
+import { appMachine } from "../appMachine";
 
 describe("appMachine", () => {
   describe("Initial State", () => {
@@ -136,10 +137,7 @@ describe("appMachine", () => {
 
       // The hasTracks guard checks result.tracks.length > 0
       expect(actor.getSnapshot().matches("playing")).toBe(true);
-      expect(actor.getSnapshot().context.tracks).toEqual([
-        "/track1.mp3",
-        "/track2.mp3",
-      ]);
+      expect(actor.getSnapshot().context.tracks).toEqual(["/track1.mp3", "/track2.mp3"]);
       expect(actor.getSnapshot().context.sessionStats.total).toBe(2);
 
       actor.stop();

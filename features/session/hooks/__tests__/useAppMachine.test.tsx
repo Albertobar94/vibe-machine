@@ -1,5 +1,6 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
-import { renderHook, act, waitFor } from "@testing-library/react";
+import { act, renderHook, waitFor } from "@testing-library/react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
 import { useAppMachine } from "../useAppMachine";
 
 // Mock the scanFolder API
@@ -234,13 +235,11 @@ describe("useAppMachine", () => {
     });
 
     it("should allow retry after error", async () => {
-      mockScanFolder
-        .mockRejectedValueOnce(new Error("Network error"))
-        .mockResolvedValueOnce({
-          tracks: ["/track1.mp3"],
-          ignored: 0,
-          alreadyLiked: 0,
-        });
+      mockScanFolder.mockRejectedValueOnce(new Error("Network error")).mockResolvedValueOnce({
+        tracks: ["/track1.mp3"],
+        ignored: 0,
+        alreadyLiked: 0,
+      });
 
       const { result } = renderHook(() => useAppMachine());
 

@@ -1,8 +1,9 @@
 "use client";
 
-import * as React from "react";
 import { cva, type VariantProps } from "class-variance-authority";
-import { motion, type HTMLMotionProps } from "framer-motion";
+import { type HTMLMotionProps, motion } from "framer-motion";
+import * as React from "react";
+
 import { cn } from "@/lib/utils";
 
 const actionButtonVariants = cva(
@@ -46,8 +47,7 @@ const actionButtonVariants = cva(
 );
 
 export interface ActionButtonProps
-  extends Omit<HTMLMotionProps<"button">, "children">,
-    VariantProps<typeof actionButtonVariants> {
+  extends Omit<HTMLMotionProps<"button">, "children">, VariantProps<typeof actionButtonVariants> {
   icon: React.ReactNode;
   label: string;
   shortcut?: string;
@@ -87,10 +87,10 @@ const ActionButton = React.forwardRef<HTMLButtonElement, ActionButtonProps>(
         {shortcut && (
           <kbd
             className={cn(
-              "font-mono font-bold bg-black/80 text-white/80",
+              "bg-black/80 font-mono font-bold text-white/80",
               isCompact
-                ? "ml-1 px-1.5 py-0.5 rounded text-[10px]"
-                : "absolute -top-2 -right-1 px-2 py-0.5 rounded-md text-[10px]",
+                ? "ml-1 rounded px-1.5 py-0.5 text-[10px]"
+                : "absolute -right-1 -top-2 rounded-md px-2 py-0.5 text-[10px]",
               variant === "primary" && isCompact && "bg-black/20 text-white/90"
             )}
             aria-hidden="true"
@@ -102,7 +102,7 @@ const ActionButton = React.forwardRef<HTMLButtonElement, ActionButtonProps>(
         {/* Featured glow effect */}
         {featured && variant === "primary" && (
           <motion.div
-            className="absolute inset-0 rounded-2xl pointer-events-none bg-radial-glow-primary"
+            className="pointer-events-none absolute inset-0 rounded-2xl bg-radial-glow-primary"
             animate={{ opacity: [0.5, 1, 0.5] }}
             transition={{ duration: 2, repeat: Infinity }}
           />

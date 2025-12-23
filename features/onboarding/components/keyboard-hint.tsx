@@ -1,8 +1,9 @@
 "use client";
 
-import { useState, useEffect } from "react";
-import { motion, AnimatePresence } from "framer-motion";
-import { X, Keyboard } from "lucide-react";
+import { AnimatePresence, motion } from "framer-motion";
+import { Keyboard, X } from "lucide-react";
+import { useEffect, useState } from "react";
+
 import { useOnboardingMachine } from "../hooks/useOnboardingMachine";
 
 export function KeyboardHint() {
@@ -14,9 +15,11 @@ export function KeyboardHint() {
       // Show after a delay when user is reviewing tracks
       const timer = setTimeout(() => setIsVisible(true), 5000);
       return () => clearTimeout(timer);
-    } else {
-      setIsVisible(false);
     }
+
+    // Hide when shouldShowKeyboardHint becomes false
+    const timer = setTimeout(() => setIsVisible(false), 0);
+    return () => clearTimeout(timer);
   }, [shouldShowKeyboardHint]);
 
   if (!isVisible) return null;
@@ -29,41 +32,41 @@ export function KeyboardHint() {
         exit={{ opacity: 0, x: 20 }}
         className="fixed bottom-24 right-4 z-50"
       >
-        <div className="bg-theme-card border border-theme rounded-lg p-4 max-w-xs shadow-lg">
+        <div className="max-w-xs rounded-lg border bg-theme-card p-4 shadow-lg border-theme">
           <button
             onClick={() => dismissHint("keyboard")}
-            className="absolute -top-2 -right-2 w-6 h-6 rounded-full bg-white/10 flex items-center justify-center hover:bg-white/20 transition-colors"
+            className="absolute -right-2 -top-2 flex h-6 w-6 items-center justify-center rounded-full bg-white/10 transition-colors hover:bg-white/20"
             aria-label="Dismiss"
           >
-            <X className="w-3 h-3" />
+            <X className="h-3 w-3" />
           </button>
           <div className="flex items-start gap-3">
-            <Keyboard className="w-5 h-5 text-theme-primary flex-shrink-0 mt-0.5" />
+            <Keyboard className="mt-0.5 h-5 w-5 flex-shrink-0 text-theme-primary" />
             <div>
-              <p className="text-sm font-semibold text-theme mb-2">Pro Tip: Use Keyboard</p>
+              <p className="mb-2 text-sm font-semibold text-theme">Pro Tip: Use Keyboard</p>
               <div className="space-y-1 text-xs text-theme-muted">
                 <div className="flex items-center gap-2">
-                  <kbd className="px-1.5 py-0.5 rounded bg-white/10 font-mono">A</kbd>
+                  <kbd className="rounded bg-white/10 px-1.5 py-0.5 font-mono">A</kbd>
                   <span>Keep/Move</span>
                 </div>
                 <div className="flex items-center gap-2">
-                  <kbd className="px-1.5 py-0.5 rounded bg-white/10 font-mono">D</kbd>
+                  <kbd className="rounded bg-white/10 px-1.5 py-0.5 font-mono">D</kbd>
                   <span>Delete</span>
                 </div>
                 <div className="flex items-center gap-2">
-                  <kbd className="px-1.5 py-0.5 rounded bg-white/10 font-mono">S</kbd>
+                  <kbd className="rounded bg-white/10 px-1.5 py-0.5 font-mono">S</kbd>
                   <span>Skip</span>
                 </div>
                 <div className="flex items-center gap-2">
-                  <kbd className="px-1.5 py-0.5 rounded bg-white/10 font-mono">Space</kbd>
+                  <kbd className="rounded bg-white/10 px-1.5 py-0.5 font-mono">Space</kbd>
                   <span>Play/Pause</span>
                 </div>
                 <div className="flex items-center gap-2">
-                  <kbd className="px-1.5 py-0.5 rounded bg-white/10 font-mono">←</kbd>
+                  <kbd className="rounded bg-white/10 px-1.5 py-0.5 font-mono">←</kbd>
                   <span>Seek backward</span>
                 </div>
                 <div className="flex items-center gap-2">
-                  <kbd className="px-1.5 py-0.5 rounded bg-white/10 font-mono">→</kbd>
+                  <kbd className="rounded bg-white/10 px-1.5 py-0.5 font-mono">→</kbd>
                   <span>Seek forward</span>
                 </div>
               </div>

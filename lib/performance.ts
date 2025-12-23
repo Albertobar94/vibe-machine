@@ -56,10 +56,7 @@ export function perfEnd(name: string): number {
 
   // Log with color coding based on thresholds
   const logStyle = getLogStyle(name, duration);
-  console.log(
-    `%c[Perf] ${name}: ${duration.toFixed(2)}ms`,
-    logStyle
-  );
+  console.log(`%c[Perf] ${name}: ${duration.toFixed(2)}ms`, logStyle);
 
   return duration;
 }
@@ -67,10 +64,7 @@ export function perfEnd(name: string): number {
 /**
  * Measure an async operation
  */
-export async function perfMeasure<T>(
-  name: string,
-  operation: () => Promise<T>
-): Promise<T> {
+export async function perfMeasure<T>(name: string, operation: () => Promise<T>): Promise<T> {
   perfStart(name);
   try {
     const result = await operation();
@@ -85,10 +79,7 @@ export async function perfMeasure<T>(
 /**
  * Measure a sync operation
  */
-export function perfMeasureSync<T>(
-  name: string,
-  operation: () => T
-): T {
+export function perfMeasureSync<T>(name: string, operation: () => T): T {
   perfStart(name);
   try {
     const result = operation();

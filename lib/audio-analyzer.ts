@@ -1,9 +1,9 @@
 export interface FrequencyBand {
-  bass: number;    // 0-250 Hz
-  midLow: number;  // 250-500 Hz
-  mid: number;     // 500-2000 Hz
+  bass: number; // 0-250 Hz
+  midLow: number; // 250-500 Hz
+  mid: number; // 500-2000 Hz
   midHigh: number; // 2000-4000 Hz
-  high: number;    // 4000+ Hz
+  high: number; // 4000+ Hz
 }
 
 export interface WaveformData {
@@ -21,14 +21,14 @@ export async function analyzeAudio(audioElement: HTMLAudioElement): Promise<Wave
       const src = audioElement.src;
 
       fetch(src)
-        .then(response => response.arrayBuffer())
-        .then(arrayBuffer => audioContext.decodeAudioData(arrayBuffer))
-        .then(audioBuffer => {
+        .then((response) => response.arrayBuffer())
+        .then((arrayBuffer) => audioContext.decodeAudioData(arrayBuffer))
+        .then((audioBuffer) => {
           const waveformData = processAudioBuffer(audioBuffer);
           audioContext.close();
           resolve(waveformData);
         })
-        .catch(error => {
+        .catch((error) => {
           console.error("Audio analysis error:", error);
           resolve(null);
         });
@@ -63,7 +63,7 @@ function processAudioBuffer(audioBuffer: AudioBuffer): WaveformData {
 
   // Normalize peaks
   const maxPeak = Math.max(...peaks);
-  const normalizedPeaks = peaks.map(p => p / (maxPeak || 1));
+  const normalizedPeaks = peaks.map((p) => p / (maxPeak || 1));
 
   // Analyze frequency content for waveform coloring
   const frequencyData = analyzeFrequencyContent(audioBuffer, peakCount);
@@ -117,8 +117,10 @@ function analyzeFrequencyContent(audioBuffer: AudioBuffer, segmentCount: number)
 
     for (let j = start + 1; j < end; j++) {
       // Count zero crossings (high frequency indicator)
-      if ((channelData[j] >= 0 && channelData[j - 1] < 0) ||
-          (channelData[j] < 0 && channelData[j - 1] >= 0)) {
+      if (
+        (channelData[j] >= 0 && channelData[j - 1] < 0) ||
+        (channelData[j] < 0 && channelData[j - 1] >= 0)
+      ) {
         zeroCrossings++;
       }
 
@@ -144,13 +146,13 @@ function analyzeFrequencyContent(audioBuffer: AudioBuffer, segmentCount: number)
     // Medium ZCR = mids
     // High ZCR + high high-freq energy = highs
 
-    const zcrNorm = Math.min(1, zcr * sampleRate / 1000); // Normalize ZCR
+    const zcrNorm = Math.min(1, (zcr * sampleRate) / 1000); // Normalize ZCR
 
-    let bass = lowFreqEnergy * (1 - zcrNorm) * rmsEnergy;
-    let midLow = rmsEnergy * (1 - Math.abs(zcrNorm - 0.3)) * 0.5;
-    let mid = rmsEnergy * (1 - Math.abs(zcrNorm - 0.5)) * 0.8;
-    let midHigh = rmsEnergy * (1 - Math.abs(zcrNorm - 0.7)) * 0.5;
-    let high = highFreqEnergy * zcrNorm * rmsEnergy;
+    const bass = lowFreqEnergy * (1 - zcrNorm) * rmsEnergy;
+    const midLow = rmsEnergy * (1 - Math.abs(zcrNorm - 0.3)) * 0.5;
+    const mid = rmsEnergy * (1 - Math.abs(zcrNorm - 0.5)) * 0.8;
+    const midHigh = rmsEnergy * (1 - Math.abs(zcrNorm - 0.7)) * 0.5;
+    const high = highFreqEnergy * zcrNorm * rmsEnergy;
 
     // Normalize
     const total = bass + midLow + mid + midHigh + high + 0.0001;

@@ -1,9 +1,11 @@
 "use client";
 
-import { memo, useCallback } from "react";
-import { Heart, Trash2, SkipForward, RotateCcw, LogOut, FolderInput } from "lucide-react";
 import { motion } from "framer-motion";
+import { FolderInput, Heart, LogOut, RotateCcw, SkipForward, Trash2 } from "lucide-react";
+import { memo, useCallback } from "react";
+
 import { ActionButton } from "@/components/ui/action-button";
+
 import { Decision } from "./player-interface";
 
 interface ControlButtonsProps {
@@ -12,7 +14,11 @@ interface ControlButtonsProps {
   hasDestination: boolean;
 }
 
-export const ControlButtons = memo(function ControlButtons({ onDecision, onReplay, hasDestination }: ControlButtonsProps) {
+export const ControlButtons = memo(function ControlButtons({
+  onDecision,
+  onReplay,
+  hasDestination,
+}: ControlButtonsProps) {
   const handleLike = useCallback(() => onDecision("like"), [onDecision]);
   const handleDislike = useCallback(() => onDecision("dislike"), [onDecision]);
   const handleSkip = useCallback(() => onDecision("skip"), [onDecision]);
@@ -28,15 +34,15 @@ export const ControlButtons = memo(function ControlButtons({ onDecision, onRepla
       aria-label="Track actions"
     >
       {/* Gradient fade */}
-      <div className="absolute inset-0 pointer-events-none bg-gradient-to-t-theme" />
+      <div className="pointer-events-none absolute inset-0 bg-gradient-to-t-theme" />
 
-      <div className="relative px-4 sm:px-6 pb-6 sm:pb-8 pt-14 sm:pt-20">
-        <div className="max-w-4xl mx-auto">
+      <div className="relative px-4 pb-6 pt-14 sm:px-6 sm:pb-8 sm:pt-20">
+        <div className="mx-auto max-w-4xl">
           {/* Primary Actions */}
-          <div className="flex items-center justify-center gap-2 sm:gap-4 mb-4">
+          <div className="mb-4 flex items-center justify-center gap-2 sm:gap-4">
             <ActionButton
               icon={
-                hasDestination ? <FolderInput className="w-6 h-6" /> : <Heart className="w-6 h-6" />
+                hasDestination ? <FolderInput className="h-6 w-6" /> : <Heart className="h-6 w-6" />
               }
               label={hasDestination ? "Move" : "Keep"}
               shortcut="A"
@@ -48,12 +54,12 @@ export const ControlButtons = memo(function ControlButtons({ onDecision, onRepla
 
             {/* Divider */}
             <div
-              className="w-px h-12 mx-1 sm:mx-3 hidden sm:block bg-white/15"
+              className="mx-1 hidden h-12 w-px bg-white/15 sm:mx-3 sm:block"
               aria-hidden="true"
             />
 
             <ActionButton
-              icon={<Trash2 className="w-6 h-6" />}
+              icon={<Trash2 className="h-6 w-6" />}
               label="Delete"
               shortcut="D"
               onClick={handleDislike}
@@ -62,7 +68,7 @@ export const ControlButtons = memo(function ControlButtons({ onDecision, onRepla
             />
 
             <ActionButton
-              icon={<SkipForward className="w-5 h-5" />}
+              icon={<SkipForward className="h-5 w-5" />}
               label="Skip"
               shortcut="S"
               onClick={handleSkip}
@@ -74,20 +80,20 @@ export const ControlButtons = memo(function ControlButtons({ onDecision, onRepla
           {/* Secondary Actions */}
           <div className="flex items-center justify-center gap-4">
             <SecondaryButton
-              icon={<RotateCcw className="w-4 h-4" />}
+              icon={<RotateCcw className="h-4 w-4" />}
               label="Replay"
               shortcut="R"
               onClick={onReplay}
             />
             <SecondaryButton
-              icon={<LogOut className="w-4 h-4" />}
+              icon={<LogOut className="h-4 w-4" />}
               label="End Session"
               shortcut="Q"
               onClick={handleQuit}
             />
           </div>
 
-          <p className="text-center text-xs mt-4 text-theme-muted hidden sm:block">
+          <p className="mt-4 hidden text-center text-xs text-theme-muted sm:block">
             Pro tip: Use keyboard shortcuts for faster workflow
           </p>
         </div>
@@ -103,19 +109,21 @@ interface SecondaryButtonProps {
   onClick: () => void;
 }
 
-const SecondaryButton = memo(function SecondaryButton({ icon, label, shortcut, onClick }: SecondaryButtonProps) {
+const SecondaryButton = memo(function SecondaryButton({
+  icon,
+  label,
+  shortcut,
+  onClick,
+}: SecondaryButtonProps) {
   return (
     <button
       onClick={onClick}
-      className="flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm transition-all bg-white/5 text-theme-muted hover:bg-white/10 focus:outline-none focus:ring-2 ring-theme-primary"
+      className="flex items-center gap-2 rounded-xl bg-white/5 px-4 py-2.5 text-sm text-theme-muted ring-theme-primary transition-all hover:bg-white/10 focus:outline-none focus:ring-2"
       aria-label={`${label} (${shortcut})`}
     >
       {icon}
       <span className="font-medium">{label}</span>
-      <kbd
-        className="px-1.5 py-0.5 rounded text-[10px] font-mono bg-white/10"
-        aria-hidden="true"
-      >
+      <kbd className="rounded bg-white/10 px-1.5 py-0.5 font-mono text-[10px]" aria-hidden="true">
         {shortcut}
       </kbd>
     </button>

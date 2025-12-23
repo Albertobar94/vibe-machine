@@ -1,41 +1,42 @@
 "use client";
 
-import { useState } from "react";
 import {
-  Heart,
-  Trash2,
-  SkipForward,
-  Play,
-  Pause,
-  Settings,
-  Music,
-  Check,
-  X,
   AlertTriangle,
+  Check,
+  Heart,
   Loader2,
+  Music,
+  Pause,
+  Play,
+  Settings,
+  SkipForward,
+  Trash2,
+  X,
 } from "lucide-react";
+import { useState } from "react";
+
 import { ActionButton } from "@/components/ui/action-button";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
-import { themes } from "@/lib/themes";
 import { useApp } from "@/lib/store";
+import { themes } from "@/lib/themes";
 
 export default function ShowcasePage() {
   const { theme: currentTheme, setTheme } = useApp();
   const [progress, setProgress] = useState(65);
 
   return (
-    <div className="min-h-screen bg-theme p-8">
-      <div className="max-w-6xl mx-auto space-y-12">
+    <div className="min-h-screen p-8 bg-theme">
+      <div className="mx-auto max-w-6xl space-y-12">
         {/* Header */}
-        <header className="text-center space-y-4">
+        <header className="space-y-4 text-center">
           <h1 className="text-4xl font-bold text-theme-primary">Component Showcase</h1>
           <p className="text-theme-muted">Development-only page for testing UI components</p>
           <Badge
             variant="outline"
-            className="bg-theme-primary-10 border-theme-primary text-theme-primary"
+            className="border-theme-primary text-theme-primary bg-theme-primary-10"
           >
             DEV MODE
           </Badge>
@@ -48,15 +49,15 @@ export default function ShowcasePage() {
               <button
                 key={t.id}
                 onClick={() => setTheme(t.id)}
-                className={`px-4 py-2 rounded-lg border transition-all ${
+                className={`rounded-lg border px-4 py-2 transition-all ${
                   currentTheme.id === t.id
                     ? "border-theme-primary bg-theme-primary-15"
-                    : "border-theme bg-white/5 hover:bg-white/10"
+                    : "bg-white/5 border-theme hover:bg-white/10"
                 }`}
               >
                 <div className="flex items-center gap-2">
                   <div
-                    className="w-4 h-4 rounded-full"
+                    className="h-4 w-4 rounded-full"
                     style={{ backgroundColor: t.colors.primary }}
                   />
                   <span className="text-sm text-theme">{t.name}</span>
@@ -68,7 +69,7 @@ export default function ShowcasePage() {
 
         {/* Color Palette */}
         <Section title="Color Palette">
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+          <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
             <ColorSwatch name="Primary" className="bg-theme-primary-solid" textClass="text-black" />
             <ColorSwatch name="Success" className="bg-theme-success-solid" textClass="text-black" />
             <ColorSwatch name="Danger" className="bg-theme-danger-solid" textClass="text-white" />
@@ -110,7 +111,7 @@ export default function ShowcasePage() {
         <Section title="Action Buttons">
           <div className="space-y-6">
             <div>
-              <h4 className="text-sm font-medium text-theme-muted mb-3">Variants</h4>
+              <h4 className="mb-3 text-sm font-medium text-theme-muted">Variants</h4>
               <div className="flex flex-wrap gap-4">
                 <ActionButton icon={<Heart />} label="Primary" variant="primary" size="lg" />
                 <ActionButton icon={<Check />} label="Success" variant="success" size="lg" />
@@ -122,7 +123,7 @@ export default function ShowcasePage() {
             </div>
 
             <div>
-              <h4 className="text-sm font-medium text-theme-muted mb-3">Sizes</h4>
+              <h4 className="mb-3 text-sm font-medium text-theme-muted">Sizes</h4>
               <div className="flex flex-wrap items-end gap-4">
                 <ActionButton icon={<Heart />} label="Small" variant="primary" size="sm" />
                 <ActionButton icon={<Heart />} label="Medium" variant="primary" size="md" />
@@ -132,7 +133,7 @@ export default function ShowcasePage() {
             </div>
 
             <div>
-              <h4 className="text-sm font-medium text-theme-muted mb-3">With Shortcuts</h4>
+              <h4 className="mb-3 text-sm font-medium text-theme-muted">With Shortcuts</h4>
               <div className="flex flex-wrap gap-4">
                 <ActionButton
                   icon={<Heart />}
@@ -160,7 +161,7 @@ export default function ShowcasePage() {
             </div>
 
             <div>
-              <h4 className="text-sm font-medium text-theme-muted mb-3">Compact</h4>
+              <h4 className="mb-3 text-sm font-medium text-theme-muted">Compact</h4>
               <div className="flex flex-wrap gap-3">
                 <ActionButton icon={<Play />} label="Play" variant="primary" size="compact" />
                 <ActionButton icon={<Pause />} label="Pause" variant="muted" size="compact" />
@@ -179,14 +180,14 @@ export default function ShowcasePage() {
         {/* Standard Buttons */}
         <Section title="Standard Buttons">
           <div className="flex flex-wrap gap-4">
-            <Button className="bg-theme-primary-solid text-black">Primary</Button>
-            <Button variant="outline" className="border-theme bg-white/[0.03]">
+            <Button className="text-black bg-theme-primary-solid">Primary</Button>
+            <Button variant="outline" className="bg-white/[0.03] border-theme">
               Outline
             </Button>
             <Button variant="ghost" className="hover:bg-white/10">
               Ghost
             </Button>
-            <Button disabled className="bg-theme-primary-solid text-black">
+            <Button disabled className="text-black bg-theme-primary-solid">
               Disabled
             </Button>
           </div>
@@ -194,7 +195,7 @@ export default function ShowcasePage() {
 
         {/* Cards */}
         <Section title="Cards">
-          <div className="grid md:grid-cols-2 gap-6">
+          <div className="grid gap-6 md:grid-cols-2">
             <Card className="bg-theme-card border-theme">
               <CardHeader>
                 <CardTitle className="text-theme">Card Title</CardTitle>
@@ -207,11 +208,11 @@ export default function ShowcasePage() {
               </CardContent>
             </Card>
 
-            <Card className="bg-theme-card border-theme backdrop-blur-xl">
+            <Card className="bg-theme-card backdrop-blur-xl border-theme">
               <CardContent className="p-6">
                 <div className="flex items-center gap-4">
-                  <div className="w-12 h-12 rounded-xl bg-theme-primary-15 flex items-center justify-center">
-                    <Music className="w-6 h-6 text-theme-primary" />
+                  <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-theme-primary-15">
+                    <Music className="h-6 w-6 text-theme-primary" />
                   </div>
                   <div>
                     <h3 className="font-bold text-theme">With Icon</h3>
@@ -226,15 +227,15 @@ export default function ShowcasePage() {
         {/* Badges */}
         <Section title="Badges">
           <div className="flex flex-wrap gap-3">
-            <Badge className="bg-theme-primary-solid text-black">Primary</Badge>
-            <Badge variant="outline" className="border-theme text-theme-muted">
+            <Badge className="text-black bg-theme-primary-solid">Primary</Badge>
+            <Badge variant="outline" className="text-theme-muted border-theme">
               Outline
             </Badge>
-            <Badge className="bg-theme-success-solid text-black">Success</Badge>
-            <Badge className="bg-theme-danger-solid text-white">Danger</Badge>
+            <Badge className="text-black bg-theme-success-solid">Success</Badge>
+            <Badge className="text-white bg-theme-danger-solid">Danger</Badge>
             <Badge
               variant="outline"
-              className="bg-theme-primary-10 border-theme-primary text-theme-primary"
+              className="border-theme-primary text-theme-primary bg-theme-primary-10"
             >
               Accent
             </Badge>
@@ -245,7 +246,7 @@ export default function ShowcasePage() {
         <Section title="Progress">
           <div className="space-y-4">
             <div>
-              <div className="flex justify-between mb-2">
+              <div className="mb-2 flex justify-between">
                 <span className="text-sm text-theme-muted">Progress: {progress}%</span>
                 <input
                   type="range"
@@ -263,11 +264,11 @@ export default function ShowcasePage() {
 
         {/* States */}
         <Section title="States">
-          <div className="grid md:grid-cols-3 gap-6">
+          <div className="grid gap-6 md:grid-cols-3">
             {/* Loading */}
             <Card className="bg-theme-card border-theme">
               <CardContent className="p-6 text-center">
-                <Loader2 className="w-8 h-8 animate-spin text-theme-primary mx-auto mb-3" />
+                <Loader2 className="mx-auto mb-3 h-8 w-8 animate-spin text-theme-primary" />
                 <p className="text-theme-muted">Loading...</p>
               </CardContent>
             </Card>
@@ -275,8 +276,8 @@ export default function ShowcasePage() {
             {/* Success */}
             <Card className="bg-theme-card border-theme">
               <CardContent className="p-6 text-center">
-                <div className="w-12 h-12 rounded-full bg-theme-success-10 flex items-center justify-center mx-auto mb-3">
-                  <Check className="w-6 h-6 text-theme-success" />
+                <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-theme-success-10">
+                  <Check className="h-6 w-6 text-theme-success" />
                 </div>
                 <p className="text-theme">Success!</p>
               </CardContent>
@@ -285,8 +286,8 @@ export default function ShowcasePage() {
             {/* Error */}
             <Card className="bg-theme-card border-theme">
               <CardContent className="p-6 text-center">
-                <div className="w-12 h-12 rounded-full bg-red-500/10 flex items-center justify-center mx-auto mb-3">
-                  <AlertTriangle className="w-6 h-6 text-red-500" />
+                <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-red-500/10">
+                  <AlertTriangle className="h-6 w-6 text-red-500" />
                 </div>
                 <p className="text-theme">Error State</p>
               </CardContent>
@@ -297,33 +298,33 @@ export default function ShowcasePage() {
         {/* Shadows */}
         <Section title="Shadows">
           <div className="flex flex-wrap gap-8">
-            <div className="w-24 h-24 rounded-2xl bg-theme-primary-solid shadow-theme-primary flex items-center justify-center">
-              <span className="text-black text-xs">Light</span>
+            <div className="flex h-24 w-24 items-center justify-center rounded-2xl shadow-theme-primary bg-theme-primary-solid">
+              <span className="text-xs text-black">Light</span>
             </div>
-            <div className="w-24 h-24 rounded-2xl bg-theme-primary-solid shadow-theme-primary-md flex items-center justify-center">
-              <span className="text-black text-xs">Medium</span>
+            <div className="flex h-24 w-24 items-center justify-center rounded-2xl bg-theme-primary-solid shadow-theme-primary-md">
+              <span className="text-xs text-black">Medium</span>
             </div>
-            <div className="w-24 h-24 rounded-2xl bg-theme-primary-solid shadow-theme-primary-featured flex items-center justify-center">
-              <span className="text-black text-xs">Featured</span>
+            <div className="flex h-24 w-24 items-center justify-center rounded-2xl bg-theme-primary-solid shadow-theme-primary-featured">
+              <span className="text-xs text-black">Featured</span>
             </div>
           </div>
         </Section>
 
         {/* Gradients */}
         <Section title="Gradients">
-          <div className="grid md:grid-cols-2 gap-6">
-            <div className="h-32 rounded-2xl bg-gradient-to-t-theme border border-theme flex items-end justify-center pb-4">
-              <span className="text-theme-muted text-sm">bg-gradient-to-t-theme</span>
+          <div className="grid gap-6 md:grid-cols-2">
+            <div className="flex h-32 items-end justify-center rounded-2xl border pb-4 border-theme bg-gradient-to-t-theme">
+              <span className="text-sm text-theme-muted">bg-gradient-to-t-theme</span>
             </div>
-            <div className="h-32 rounded-2xl bg-radial-glow-primary border border-theme flex items-center justify-center">
-              <span className="text-theme text-sm">bg-radial-glow-primary</span>
+            <div className="flex h-32 items-center justify-center rounded-2xl border border-theme bg-radial-glow-primary">
+              <span className="text-sm text-theme">bg-radial-glow-primary</span>
             </div>
           </div>
         </Section>
 
         {/* Footer */}
-        <footer className="text-center py-8 border-t border-theme">
-          <p className="text-theme-muted text-sm">This page is only visible in development mode</p>
+        <footer className="border-t py-8 text-center border-theme">
+          <p className="text-sm text-theme-muted">This page is only visible in development mode</p>
         </footer>
       </div>
     </div>
@@ -334,7 +335,7 @@ function Section({ title, children }: { title: string; children: React.ReactNode
   return (
     <section className="space-y-4">
       <h2 className="text-2xl font-bold text-theme">{title}</h2>
-      <div className="p-6 rounded-2xl border border-theme bg-white/[0.02]">{children}</div>
+      <div className="rounded-2xl border bg-white/[0.02] p-6 border-theme">{children}</div>
     </section>
   );
 }
@@ -352,7 +353,7 @@ function ColorSwatch({
 }) {
   return (
     <div
-      className={`h-20 rounded-xl flex items-center justify-center ${className} ${
+      className={`flex h-20 items-center justify-center rounded-xl ${className} ${
         border ? "border border-theme" : ""
       }`}
     >

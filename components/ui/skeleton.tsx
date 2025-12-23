@@ -12,7 +12,7 @@ function Skeleton({ className, variant = "default", ...props }: SkeletonProps) {
         {
           "rounded-md": variant === "default",
           "rounded-full": variant === "circular",
-          "rounded h-4": variant === "text",
+          "h-4 rounded": variant === "text",
         },
         className
       )}
@@ -28,10 +28,7 @@ function SkeletonText({ className, lines = 1, ...props }: SkeletonProps & { line
         <Skeleton
           key={i}
           variant="text"
-          className={cn(
-            "h-4",
-            i === lines - 1 && lines > 1 ? "w-3/4" : "w-full"
-          )}
+          className={cn("h-4", i === lines - 1 && lines > 1 ? "w-3/4" : "w-full")}
         />
       ))}
     </div>
@@ -41,10 +38,7 @@ function SkeletonText({ className, lines = 1, ...props }: SkeletonProps & { line
 function SkeletonCard({ className, ...props }: SkeletonProps) {
   return (
     <div
-      className={cn(
-        "rounded-lg border border-white/10 bg-white/5 p-4 space-y-3",
-        className
-      )}
+      className={cn("space-y-3 rounded-lg border border-white/10 bg-white/5 p-4", className)}
       {...props}
     >
       <Skeleton className="h-48 w-full" />
@@ -55,15 +49,9 @@ function SkeletonCard({ className, ...props }: SkeletonProps) {
 
 function SkeletonTrackDisplay({ className, ...props }: SkeletonProps) {
   return (
-    <div
-      className={cn(
-        "flex flex-col items-center space-y-4 p-6",
-        className
-      )}
-      {...props}
-    >
+    <div className={cn("flex flex-col items-center space-y-4 p-6", className)} {...props}>
       {/* Artwork skeleton */}
-      <Skeleton className="w-64 h-64 rounded-lg" />
+      <Skeleton className="h-64 w-64 rounded-lg" />
       {/* Track title */}
       <Skeleton className="h-6 w-48" />
       {/* Artist */}
@@ -86,4 +74,4 @@ function SkeletonMetadata({ className, ...props }: SkeletonProps) {
   );
 }
 
-export { Skeleton, SkeletonText, SkeletonCard, SkeletonTrackDisplay, SkeletonMetadata };
+export { Skeleton, SkeletonCard, SkeletonMetadata, SkeletonText, SkeletonTrackDisplay };

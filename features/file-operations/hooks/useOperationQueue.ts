@@ -1,10 +1,8 @@
 import { useMachine } from "@xstate/react";
 import { useCallback } from "react";
-import {
-  operationQueueMachine,
-  createFileOperation,
-} from "../machines/operationQueueMachine";
+
 import { moveFile, moveToTrash, removeArtwork } from "../api/tauri";
+import { createFileOperation, operationQueueMachine } from "../machines/operationQueueMachine";
 import type { FileOperation, OperationType } from "../types";
 
 export function useOperationQueue() {
@@ -20,30 +18,27 @@ export function useOperationQueue() {
   const failedCount = state.context.failed.length;
 
   // Execute a file operation
-  const executeOperation = useCallback(
-    async (operation: FileOperation): Promise<void> => {
-      switch (operation.type) {
-        case "move":
-          if (!operation.destPath) {
-            throw new Error("Move operation requires destination");
-          }
-          await moveFile(operation.sourcePath, operation.destPath);
-          break;
+  const executeOperation = useCallback(async (operation: FileOperation): Promise<void> => {
+    switch (operation.type) {
+      case "move":
+        if (!operation.destPath) {
+          throw new Error("Move operation requires destination");
+        }
+        await moveFile(operation.sourcePath, operation.destPath);
+        break;
 
-        case "trash":
-          await moveToTrash(operation.sourcePath);
-          break;
+      case "trash":
+        await moveToTrash(operation.sourcePath);
+        break;
 
-        case "removeArtwork":
-          await removeArtwork(operation.sourcePath);
-          break;
+      case "removeArtwork":
+        await removeArtwork(operation.sourcePath);
+        break;
 
-        default:
-          throw new Error(`Unknown operation type: ${operation.type}`);
-      }
-    },
-    []
-  );
+      default:
+        throw new Error(`Unknown operation type: ${operation.type}`);
+    }
+  }, []);
 
   // Enqueue a new operation
   const enqueue = useCallback(

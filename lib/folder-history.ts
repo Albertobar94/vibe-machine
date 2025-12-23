@@ -109,4 +109,3 @@ export function removeFromDestinations(path: string): void {
   }
   saveHistory(history);
 }
-

@@ -1,14 +1,14 @@
-import type { Config } from "tailwindcss"
-import plugin from "tailwindcss/plugin"
+import type { Config } from "tailwindcss";
+import plugin from "tailwindcss/plugin";
 
 const config = {
   darkMode: ["class"],
   content: [
-    './pages/**/*.{ts,tsx}',
-    './components/**/*.{ts,tsx}',
-    './app/**/*.{ts,tsx}',
-    './src/**/*.{ts,tsx}',
-    './features/**/*.{ts,tsx}',
+    "./pages/**/*.{ts,tsx}",
+    "./components/**/*.{ts,tsx}",
+    "./app/**/*.{ts,tsx}",
+    "./src/**/*.{ts,tsx}",
+    "./features/**/*.{ts,tsx}",
   ],
   prefix: "",
   theme: {
@@ -126,7 +126,7 @@ const config = {
           "0%, 100%": { boxShadow: "0 0 0 2px rgba(var(--theme-primary-rgb), 0.5)" },
           "50%": { boxShadow: "0 0 0 4px rgba(var(--theme-primary-rgb), 0.3)" },
         },
-        "shimmer": {
+        shimmer: {
           "0%": { transform: "translateX(-100%)" },
           "100%": { transform: "translateX(100%)" },
         },
@@ -138,18 +138,18 @@ const config = {
         "fade-in": "fade-in 0.2s ease-out",
         "scale-in": "scale-in 0.2s ease-out",
         "focus-ring-pulse": "focus-ring-pulse 2s ease-in-out infinite",
-        "shimmer": "shimmer 2s ease-in-out infinite",
+        shimmer: "shimmer 2s ease-in-out infinite",
       },
       // Focus ring transition duration
       transitionDuration: {
-        "focus": "150ms",
+        focus: "150ms",
       },
     },
   },
   plugins: [
     require("tailwindcss-animate"),
     // Custom theme utilities plugin
-    plugin(function({ addUtilities }) {
+    plugin(function ({ addUtilities }) {
       addUtilities({
         // Background utilities with theme CSS variables
         ".bg-theme": {
@@ -191,22 +191,22 @@ const config = {
         },
         // Text utilities
         ".text-theme": {
-          "color": "var(--theme-text)",
+          color: "var(--theme-text)",
         },
         ".text-theme-primary": {
-          "color": "var(--theme-primary)",
+          color: "var(--theme-primary)",
         },
         ".text-theme-secondary": {
-          "color": "var(--theme-text-secondary)",
+          color: "var(--theme-text-secondary)",
         },
         ".text-theme-muted": {
-          "color": "var(--theme-text-muted)",
+          color: "var(--theme-text-muted)",
         },
         ".text-theme-success": {
-          "color": "var(--theme-success)",
+          color: "var(--theme-success)",
         },
         ".text-theme-danger": {
-          "color": "var(--theme-danger)",
+          color: "var(--theme-danger)",
         },
         // Border utilities
         ".border-theme": {
@@ -229,7 +229,8 @@ const config = {
           "box-shadow": "0 8px 20px rgba(var(--theme-primary-rgb), 0.4)",
         },
         ".shadow-theme-primary-featured": {
-          "box-shadow": "0 10px 30px rgba(var(--theme-primary-rgb), 0.5), 0 0 40px rgba(var(--theme-primary-rgb), 0.3)",
+          "box-shadow":
+            "0 10px 30px rgba(var(--theme-primary-rgb), 0.5), 0 0 40px rgba(var(--theme-primary-rgb), 0.3)",
         },
         ".shadow-theme-success": {
           "box-shadow": "0 10px 15px -3px rgba(var(--theme-success-rgb), 0.4)",
@@ -243,10 +244,11 @@ const config = {
         },
         // Gradient utilities
         ".bg-gradient-to-t-theme": {
-          "background": "linear-gradient(to top, var(--theme-bg) 60%, transparent)",
+          background: "linear-gradient(to top, var(--theme-bg) 60%, transparent)",
         },
         ".bg-gradient-theme-primary": {
-          "background": "linear-gradient(to bottom right, var(--theme-primary), color-mix(in srgb, var(--theme-primary) 70%, black))",
+          background:
+            "linear-gradient(to bottom right, var(--theme-primary), color-mix(in srgb, var(--theme-primary) 70%, black))",
         },
         // Success/Danger background with opacity
         ".bg-theme-success-10": {
@@ -282,11 +284,12 @@ const config = {
         },
         // Radial gradient glow effect
         ".bg-radial-glow-primary": {
-          "background": "radial-gradient(circle at center, rgba(var(--theme-primary-rgb), 0.3), transparent)",
+          background:
+            "radial-gradient(circle at center, rgba(var(--theme-primary-rgb), 0.3), transparent)",
         },
-      })
+      });
     }),
   ],
-} satisfies Config
+} satisfies Config;
 
-export default config
+export default config;

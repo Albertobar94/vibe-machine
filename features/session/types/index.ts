@@ -7,12 +7,7 @@ export interface ScanResult {
 }
 
 // Scan progress phases - matches Rust ScanPhase enum
-export type ScanPhase =
-  | "starting"
-  | "scanning"
-  | "filtering"
-  | "shuffling"
-  | "complete";
+export type ScanPhase = "starting" | "scanning" | "filtering" | "shuffling" | "complete";
 
 // Scan progress event payload - matches Rust ScanProgress struct
 export interface ScanProgress {

@@ -69,8 +69,7 @@ export const onboardingMachine = setup({
       context.hasSeenWelcome && !context.hasSeenKeyboardHints,
     shouldShowSmartPlayHint: ({ context }) =>
       context.hasSeenWelcome && !context.hasSeenSmartPlayHint,
-    shouldShowFolderHint: ({ context }) =>
-      context.hasSeenWelcome && !context.hasSeenFolderHint,
+    shouldShowFolderHint: ({ context }) => context.hasSeenWelcome && !context.hasSeenFolderHint,
   },
   actions: {
     loadFromStorage: assign(() => loadState()),

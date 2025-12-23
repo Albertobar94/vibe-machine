@@ -1,8 +1,8 @@
 "use client";
 
-import { memo, useMemo } from "react";
-import { Heart, Trash2, SkipForward, Disc3 } from "lucide-react";
 import { motion } from "framer-motion";
+import { Disc3, Heart, SkipForward, Trash2 } from "lucide-react";
+import { memo, useMemo } from "react";
 
 interface StatsBarProps {
   currentTrack: number;
@@ -15,20 +15,21 @@ interface StatsBarProps {
   };
 }
 
-export const StatsBar = memo(function StatsBar({ currentTrack, totalTracks, stats }: StatsBarProps) {
+export const StatsBar = memo(function StatsBar({
+  currentTrack,
+  totalTracks,
+  stats,
+}: StatsBarProps) {
   const progress = useMemo(
     () => (totalTracks > 0 ? (currentTrack / totalTracks) * 100 : 0),
     [currentTrack, totalTracks]
   );
 
   return (
-    <motion.div
-      initial={{ y: -30, opacity: 0 }}
-      animate={{ y: 0, opacity: 1 }}
-    >
+    <motion.div initial={{ y: -30, opacity: 0 }} animate={{ y: 0, opacity: 1 }}>
       {/* Main Stats Bar */}
       <div
-        className="flex items-center justify-between gap-3 sm:gap-6 p-4 sm:p-5 rounded-2xl backdrop-blur-xl border bg-theme-card border-theme"
+        className="flex items-center justify-between gap-3 rounded-2xl border bg-theme-card p-4 backdrop-blur-xl border-theme sm:gap-6 sm:p-5"
         role="region"
         aria-label="Session statistics"
       >
@@ -36,38 +37,36 @@ export const StatsBar = memo(function StatsBar({ currentTrack, totalTracks, stat
         <div className="flex items-center gap-3 sm:gap-4">
           <div className="relative">
             <div
-              className="w-12 h-12 sm:w-14 sm:h-14 rounded-full flex items-center justify-center"
+              className="flex h-12 w-12 items-center justify-center rounded-full sm:h-14 sm:w-14"
               style={{
                 background: `conic-gradient(var(--theme-primary) ${progress}%, rgba(255,255,255,0.06) ${progress}%)`,
               }}
             >
-              <div className="w-9 h-9 sm:w-11 sm:h-11 rounded-full flex items-center justify-center bg-theme">
-                <Disc3 className="w-4 h-4 sm:w-5 sm:h-5 text-theme-primary opacity-90" />
+              <div className="flex h-9 w-9 items-center justify-center rounded-full bg-theme sm:h-11 sm:w-11">
+                <Disc3 className="h-4 w-4 text-theme-primary opacity-90 sm:h-5 sm:w-5" />
               </div>
             </div>
           </div>
 
           <div>
             <div className="flex items-baseline gap-1.5">
-              <span className="text-3xl sm:text-4xl font-bold tabular-nums text-theme-primary">
+              <span className="text-3xl font-bold tabular-nums text-theme-primary sm:text-4xl">
                 {currentTrack}
               </span>
-              <span className="text-base sm:text-lg font-medium text-white/40">
+              <span className="text-base font-medium text-white/40 sm:text-lg">
                 / {totalTracks}
               </span>
             </div>
-            <p className="text-xs sm:text-sm text-white/40">
-              {totalTracks - currentTrack} left
-            </p>
+            <p className="text-xs text-white/40 sm:text-sm">{totalTracks - currentTrack} left</p>
           </div>
         </div>
 
         {/* Center: Session Progress - Subtle */}
-        <div className="hidden md:flex flex-col items-center gap-2 flex-1 max-w-sm">
+        <div className="hidden max-w-sm flex-1 flex-col items-center gap-2 md:flex">
           <div className="w-full">
-            <div className="h-1 rounded-full overflow-hidden bg-white/5">
+            <div className="h-1 overflow-hidden rounded-full bg-white/5">
               <motion.div
-                className="h-full rounded-full bg-theme-primary-solid opacity-70"
+                className="h-full rounded-full opacity-70 bg-theme-primary-solid"
                 initial={{ width: 0 }}
                 animate={{ width: `${progress}%` }}
                 transition={{ duration: 0.3 }}
@@ -78,18 +77,10 @@ export const StatsBar = memo(function StatsBar({ currentTrack, totalTracks, stat
 
         {/* Right: Stats */}
         <div className="flex items-center gap-1.5 sm:gap-2">
+          <StatPill icon={<Heart className="h-4 w-4" />} value={stats.liked} label="Liked" />
+          <StatPill icon={<Trash2 className="h-4 w-4" />} value={stats.disliked} label="Trashed" />
           <StatPill
-            icon={<Heart className="w-4 h-4" />}
-            value={stats.liked}
-            label="Liked"
-          />
-          <StatPill
-            icon={<Trash2 className="w-4 h-4" />}
-            value={stats.disliked}
-            label="Trashed"
-          />
-          <StatPill
-            icon={<SkipForward className="w-4 h-4" />}
+            icon={<SkipForward className="h-4 w-4" />}
             value={stats.skipped}
             label="Skipped"
             hideOnMobile
@@ -114,7 +105,7 @@ const StatPill = memo(function StatPill({ icon, value, label, hideOnMobile }: St
       initial={{ scale: 1 }}
       animate={{ scale: [1, 1.05, 1] }}
       transition={{ duration: 0.15 }}
-      className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/5 text-white/60 ${
+      className={`flex items-center gap-1.5 rounded-full bg-white/5 px-3 py-1.5 text-white/60 ${
         hideOnMobile ? "hidden sm:flex" : "flex"
       }`}
       role="status"

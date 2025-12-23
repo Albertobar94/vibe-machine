@@ -1,8 +1,10 @@
 import { useMachine } from "@xstate/react";
-import { appMachine } from "../machines/appMachine";
-import { scanFolder } from "../api/tauri";
+
 import { clearAllCaches } from "@/lib/cache";
 import { showToast } from "@/lib/toast";
+
+import { scanFolder } from "../api/tauri";
+import { appMachine } from "../machines/appMachine";
 
 export function useAppMachine() {
   const [state, send] = useMachine(appMachine);

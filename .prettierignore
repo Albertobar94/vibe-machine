@@ -1,0 +1,5 @@
+.next
+node_modules
+out
+src-tauri/target
+pnpm-lock.yaml

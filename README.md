@@ -31,17 +31,20 @@ A modern, gamified DJ tool to clean your music library with style!
 ### Installation
 
 1. **Clone the repository**
+
    ```bash
    git clone <your-repo>
    cd VibeMachine
    ```
 
 2. **Install dependencies**
+
    ```bash
    pnpm install
    ```
 
 3. **Run in development mode**
+
    ```bash
    pnpm tauri:dev
    ```
@@ -114,6 +117,7 @@ VibeMachine/
 ## 🔧 Configuration
 
 History and cache are stored in `~/.vibe_machine/`:
+
 - `liked_history.json` - Tracks you've already liked
 
 ## 🤝 Contributing
@@ -131,4 +135,3 @@ Based on the original Python script `vibe_machine.py` - rebuilt as a modern desk
 ---
 
 Made with ❤️ for DJs and music enthusiasts
-

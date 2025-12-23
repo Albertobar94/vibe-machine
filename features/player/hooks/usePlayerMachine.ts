@@ -1,9 +1,11 @@
 import { useMachine } from "@xstate/react";
-import { useCallback, useRef, useEffect } from "react";
-import { playerMachine } from "../machines/playerMachine";
-import { getTrackMetadata, getArtwork } from "../api/tauri";
-import { perfStart, perfEnd } from "@/lib/performance";
+import { useCallback, useEffect, useRef } from "react";
+
 import { getCachedArtwork, getCachedMetadata } from "@/lib/cache";
+import { perfEnd, perfStart } from "@/lib/performance";
+
+import { getArtwork, getTrackMetadata } from "../api/tauri";
+import { playerMachine } from "../machines/playerMachine";
 import type { Decision } from "../types";
 
 interface UsePlayerMachineOptions {
@@ -59,8 +61,7 @@ export function usePlayerMachine(options: UsePlayerMachineOptions = {}) {
         perfEnd("track-switch");
         send({
           type: "LOAD_ERROR",
-          error:
-            error instanceof Error ? error.message : "Failed to load track",
+          error: error instanceof Error ? error.message : "Failed to load track",
         });
       }
     },
@@ -108,10 +109,7 @@ export function usePlayerMachine(options: UsePlayerMachineOptions = {}) {
     } else {
       send({ type: "SEEK_BACKWARD" });
       if (audioRef.current) {
-        audioRef.current.currentTime = Math.max(
-          audioRef.current.currentTime - 5,
-          0
-        );
+        audioRef.current.currentTime = Math.max(audioRef.current.currentTime - 5, 0);
       }
     }
   }, [send, isSmartPlayActive]);
@@ -201,10 +199,7 @@ export function usePlayerMachine(options: UsePlayerMachineOptions = {}) {
 
       if (isSmartPlayPlaying && audioRef.current.paused) {
         audioRef.current.play();
-      } else if (
-        (isSmartPlayPaused || isSmartPlayComplete) &&
-        !audioRef.current.paused
-      ) {
+      } else if ((isSmartPlayPaused || isSmartPlayComplete) && !audioRef.current.paused) {
         audioRef.current.pause();
       }
     }

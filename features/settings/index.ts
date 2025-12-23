@@ -4,5 +4,5 @@
 export * from "./types";
 
 // Components
-export { SettingsModal } from "./components/settings-modal";
 export { HistoryView } from "./components/history-view";
+export { SettingsModal } from "./components/settings-modal";

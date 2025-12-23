@@ -1,7 +1,7 @@
 "use client";
 
-import { motion, AnimatePresence } from "framer-motion";
-import { Loader2, CheckCircle2, XCircle, FileText, RotateCcw, X } from "lucide-react";
+import { AnimatePresence, motion } from "framer-motion";
+import { CheckCircle2, FileText, Loader2, RotateCcw, X, XCircle } from "lucide-react";
 
 interface Operation {
   id: string;
@@ -18,8 +18,14 @@ interface OperationQueueIndicatorProps {
   onDismiss?: (operationId: string) => void;
 }
 
-export function OperationQueueIndicator({ operations, onRetry, onDismiss }: OperationQueueIndicatorProps) {
-  const activeOps = operations.filter((op) => op.status === "pending" || op.status === "processing");
+export function OperationQueueIndicator({
+  operations,
+  onRetry,
+  onDismiss,
+}: OperationQueueIndicatorProps) {
+  const activeOps = operations.filter(
+    (op) => op.status === "pending" || op.status === "processing"
+  );
   const processingCount = operations.filter((op) => op.status === "processing").length;
   const errorCount = operations.filter((op) => op.status === "error").length;
   const pendingCount = operations.filter((op) => op.status === "pending").length;
@@ -29,13 +35,13 @@ export function OperationQueueIndicator({ operations, onRetry, onDismiss }: Oper
   const getStatusIcon = (status: Operation["status"]) => {
     switch (status) {
       case "processing":
-        return <Loader2 className="w-4 h-4 animate-spin text-theme-primary" />;
+        return <Loader2 className="h-4 w-4 animate-spin text-theme-primary" />;
       case "completed":
-        return <CheckCircle2 className="w-4 h-4 text-green-500" />;
+        return <CheckCircle2 className="h-4 w-4 text-green-500" />;
       case "error":
-        return <XCircle className="w-4 h-4 text-red-500" />;
+        return <XCircle className="h-4 w-4 text-red-500" />;
       default:
-        return <FileText className="w-4 h-4 text-gray-400" />;
+        return <FileText className="h-4 w-4 text-gray-400" />;
     }
   };
 
@@ -70,15 +76,17 @@ export function OperationQueueIndicator({ operations, onRetry, onDismiss }: Oper
       exit={{ y: 100, opacity: 0 }}
       className="fixed bottom-4 right-4 z-50 max-w-md"
     >
-      <div className="backdrop-blur-xl rounded-2xl shadow-2xl border overflow-hidden bg-black/95 border-theme">
+      <div className="overflow-hidden rounded-2xl border bg-black/95 shadow-2xl backdrop-blur-xl border-theme">
         {/* Header */}
-        <div className="px-4 py-3 border-b flex items-center justify-between bg-theme-primary-10 border-theme">
+        <div className="flex items-center justify-between border-b px-4 py-3 bg-theme-primary-10 border-theme">
           <div className="flex items-center gap-2">
-            <Loader2 className="w-5 h-5 animate-spin text-theme-primary" />
+            <Loader2 className="h-5 w-5 animate-spin text-theme-primary" />
             <span className="font-semibold text-theme">Processing Files</span>
           </div>
           <div className="text-xs text-theme-muted">
-            {processingCount > 0 && <span className="font-bold text-theme-primary">{processingCount} active</span>}
+            {processingCount > 0 && (
+              <span className="font-bold text-theme-primary">{processingCount} active</span>
+            )}
             {pendingCount > 0 && <span className="ml-2">{pendingCount} queued</span>}
             {errorCount > 0 && <span className="ml-2 text-red-400">{errorCount} failed</span>}
           </div>
@@ -93,12 +101,12 @@ export function OperationQueueIndicator({ operations, onRetry, onDismiss }: Oper
                 initial={{ opacity: 0, height: 0 }}
                 animate={{ opacity: 1, height: "auto" }}
                 exit={{ opacity: 0, height: 0 }}
-                className="px-4 py-3 border-b last:border-b-0 border-theme-light"
+                className="border-b border-theme-light px-4 py-3 last:border-b-0"
               >
                 <div className="flex items-start gap-3">
                   <div className="mt-0.5">{getStatusIcon(op.status)}</div>
-                  <div className="flex-1 min-w-0">
-                    <p className="text-sm font-medium text-theme truncate">
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-sm font-medium text-theme">
                       {getTrackName(op.track)}
                     </p>
                     <p className="text-xs text-theme-muted">{getOperationLabel(op.type)}</p>
@@ -108,21 +116,21 @@ export function OperationQueueIndicator({ operations, onRetry, onDismiss }: Oper
                       {onRetry && (
                         <button
                           onClick={() => onRetry(op.id)}
-                          className="p-1.5 rounded-md hover:bg-white/10 transition-colors"
+                          className="rounded-md p-1.5 transition-colors hover:bg-white/10"
                           title="Retry operation"
                           aria-label="Retry operation"
                         >
-                          <RotateCcw className="w-3.5 h-3.5 text-theme-muted hover:text-theme" />
+                          <RotateCcw className="h-3.5 w-3.5 text-theme-muted hover:text-theme" />
                         </button>
                       )}
                       {onDismiss && (
                         <button
                           onClick={() => onDismiss(op.id)}
-                          className="p-1.5 rounded-md hover:bg-white/10 transition-colors"
+                          className="rounded-md p-1.5 transition-colors hover:bg-white/10"
                           title="Dismiss error"
                           aria-label="Dismiss error"
                         >
-                          <X className="w-3.5 h-3.5 text-theme-muted hover:text-theme" />
+                          <X className="h-3.5 w-3.5 text-theme-muted hover:text-theme" />
                         </button>
                       )}
                     </div>

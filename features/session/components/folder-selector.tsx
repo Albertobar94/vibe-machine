@@ -1,35 +1,36 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { AnimatePresence, motion } from "framer-motion";
 import {
+  ChevronDown,
+  Clock,
   Folder,
   FolderOpen,
   Music,
-  Sparkles,
-  Shuffle,
-  X,
-  ChevronDown,
-  Clock,
   Settings,
+  Shuffle,
+  Sparkles,
+  X,
 } from "lucide-react";
+import { useEffect, useState } from "react";
+
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
-import { selectFolder } from "@/lib/tauri";
-import { motion, AnimatePresence } from "framer-motion";
-import { useApp } from "@/lib/store";
 import {
-  getRootFolder,
-  setRootFolder,
-  getRecentSources,
-  getRecentDestinations,
-  getLastSource,
-  getLastDestination,
-  addSourceFolder,
   addDestinationFolder,
-  removeFromSources,
+  addSourceFolder,
+  getLastDestination,
+  getLastSource,
+  getRecentDestinations,
+  getRecentSources,
+  getRootFolder,
   removeFromDestinations,
+  removeFromSources,
+  setRootFolder,
 } from "@/lib/folder-history";
+import { useApp } from "@/lib/store";
+import { selectFolder } from "@/lib/tauri";
 
 interface FolderSelectorProps {
   onStart: (source: string, destination: string) => void;
@@ -47,8 +48,7 @@ function truncatePath(path: string, maxLength: number = 40): string {
   }
 
   // Otherwise, show start and end
-  let result = "";
-  let endParts = [];
+  const endParts = [];
   let remaining = maxLength - 3; // for '...'
 
   // Add filename and work backwards
@@ -66,6 +66,8 @@ function truncatePath(path: string, maxLength: number = 40): string {
 
 export function FolderSelector({ onStart }: FolderSelectorProps) {
   const { profile } = useApp();
+
+  // Initialize with empty values for SSR compatibility
   const [sourcePath, setSourcePath] = useState<string>("");
   const [destinationPath, setDestinationPath] = useState<string>("");
   const [shuffleMode, setShuffleMode] = useState(false);
@@ -76,21 +78,16 @@ export function FolderSelector({ onStart }: FolderSelectorProps) {
   const [recentSources, setRecentSources] = useState<string[]>([]);
   const [recentDestinations, setRecentDestinations] = useState<string[]>([]);
 
-  // Load history on mount
+  // Hydrate from localStorage after mount (client-side only)
   useEffect(() => {
-    const root = getRootFolder();
-    const sources = getRecentSources();
-    const destinations = getRecentDestinations();
-    const lastSrc = getLastSource();
-    const lastDest = getLastDestination();
-
-    if (root) setRootFolderState(root);
-    setRecentSources(sources);
-    setRecentDestinations(destinations);
-
-    // Auto-populate last used folders
-    if (lastSrc) setSourcePath(lastSrc);
-    if (lastDest) setDestinationPath(lastDest);
+    const timer = setTimeout(() => {
+      setSourcePath(getLastSource() || "");
+      setDestinationPath(getLastDestination() || "");
+      setRootFolderState(getRootFolder() || "");
+      setRecentSources(getRecentSources());
+      setRecentDestinations(getRecentDestinations());
+    }, 0);
+    return () => clearTimeout(timer);
   }, []);
 
   const handleSelectSource = async () => {
@@ -182,15 +179,15 @@ export function FolderSelector({ onStart }: FolderSelectorProps) {
   };
 
   return (
-    <div className="flex items-center justify-center min-h-[calc(100vh-60px)] p-4 sm:p-8">
+    <div className="flex min-h-[calc(100vh-60px)] items-center justify-center p-4 sm:p-8">
       <motion.div
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.5 }}
         className="w-full max-w-lg"
       >
-        <Card className="backdrop-blur-xl border bg-theme-card border-theme">
-          <CardHeader className="text-center space-y-6 pb-2">
+        <Card className="border bg-theme-card backdrop-blur-xl border-theme">
+          <CardHeader className="space-y-6 pb-2 text-center">
             {/* Logo */}
             <motion.div
               initial={{ scale: 0 }}
@@ -198,40 +195,37 @@ export function FolderSelector({ onStart }: FolderSelectorProps) {
               transition={{ delay: 0.2, type: "spring", stiffness: 200 }}
               className="flex justify-center"
             >
-              <div className="w-20 h-20 rounded-2xl flex items-center justify-center bg-theme-primary-solid">
-                <Music className="w-10 h-10 text-black" />
+              <div className="flex h-20 w-20 items-center justify-center rounded-2xl bg-theme-primary-solid">
+                <Music className="h-10 w-10 text-black" />
               </div>
             </motion.div>
 
             <div>
-              <CardTitle className="text-3xl sm:text-4xl font-bold text-theme-primary">
+              <CardTitle className="text-3xl font-bold text-theme-primary sm:text-4xl">
                 VIBE MACHINE
               </CardTitle>
-              <CardDescription className="text-base mt-2 text-theme-muted">
+              <CardDescription className="mt-2 text-base text-theme-muted">
                 Clean your library like a pro
               </CardDescription>
             </div>
 
             {/* Profile Badge */}
-            <Badge
-              variant="outline"
-              className="mx-auto bg-white/5 border-theme text-theme-muted"
-            >
+            <Badge variant="outline" className="mx-auto bg-white/5 text-theme-muted border-theme">
               Profile: {profile.name}
             </Badge>
           </CardHeader>
 
           <CardContent className="space-y-5 pt-4">
             {/* Root Folder Settings */}
-            <div className="space-y-2 pb-4 border-b border-theme">
+            <div className="space-y-2 border-b pb-4 border-theme">
               <button
                 onClick={() => setShowRootSettings(!showRootSettings)}
-                className="flex items-center gap-2 text-sm font-medium text-theme-muted hover:text-theme transition-colors"
+                className="flex items-center gap-2 text-sm font-medium text-theme-muted transition-colors hover:text-theme"
               >
-                <Settings className="w-4 h-4" />
+                <Settings className="h-4 w-4" />
                 <span>Folder Browser Settings</span>
                 <ChevronDown
-                  className={`w-4 h-4 transition-transform ${showRootSettings ? "rotate-180" : ""}`}
+                  className={`h-4 w-4 transition-transform ${showRootSettings ? "rotate-180" : ""}`}
                 />
               </button>
 
@@ -253,7 +247,7 @@ export function FolderSelector({ onStart }: FolderSelectorProps) {
                         size="sm"
                         className={`flex-1 border-theme ${rootFolder ? "bg-theme-primary-10" : "bg-white/[0.03]"}`}
                       >
-                        <Folder className="w-4 h-4 mr-2" />
+                        <Folder className="mr-2 h-4 w-4" />
                         {rootFolder ? truncatePath(rootFolder, 30) : "Set Root Folder"}
                       </Button>
                       {rootFolder && (
@@ -261,9 +255,9 @@ export function FolderSelector({ onStart }: FolderSelectorProps) {
                           onClick={handleClearRoot}
                           variant="outline"
                           size="sm"
-                          className="border-theme bg-white/[0.03]"
+                          className="bg-white/[0.03] border-theme"
                         >
-                          <X className="w-4 h-4" />
+                          <X className="h-4 w-4" />
                         </Button>
                       )}
                     </div>
@@ -283,7 +277,7 @@ export function FolderSelector({ onStart }: FolderSelectorProps) {
                     id="source-folder"
                     onClick={handleSelectSource}
                     variant="outline"
-                    className="w-full h-14 justify-start text-left font-normal pr-10 overflow-hidden border-theme bg-white/[0.03]"
+                    className="h-14 w-full justify-start overflow-hidden bg-white/[0.03] pr-10 text-left font-normal border-theme"
                     aria-label="Select source folder containing tracks to review"
                   >
                     <Folder
@@ -299,10 +293,10 @@ export function FolderSelector({ onStart }: FolderSelectorProps) {
                   {sourcePath && (
                     <button
                       onClick={handleClearSource}
-                      className="absolute right-2 top-1/2 -translate-y-1/2 p-1.5 rounded-md hover:bg-white/10 transition-colors"
+                      className="absolute right-2 top-1/2 -translate-y-1/2 rounded-md p-1.5 transition-colors hover:bg-white/10"
                       aria-label="Clear source folder"
                     >
-                      <X className="w-4 h-4 text-theme-muted" />
+                      <X className="h-4 w-4 text-theme-muted" />
                     </button>
                   )}
                 </div>
@@ -312,12 +306,12 @@ export function FolderSelector({ onStart }: FolderSelectorProps) {
                   <div className="relative">
                     <button
                       onClick={() => setShowSourceDropdown(!showSourceDropdown)}
-                      className="flex items-center gap-2 text-xs text-theme-muted hover:text-theme transition-colors"
+                      className="flex items-center gap-2 text-xs text-theme-muted transition-colors hover:text-theme"
                     >
-                      <Clock className="w-3 h-3" />
+                      <Clock className="h-3 w-3" />
                       <span>Recent folders ({recentSources.length})</span>
                       <ChevronDown
-                        className={`w-3 h-3 transition-transform ${
+                        className={`h-3 w-3 transition-transform ${
                           showSourceDropdown ? "rotate-180" : ""
                         }`}
                       />
@@ -329,14 +323,14 @@ export function FolderSelector({ onStart }: FolderSelectorProps) {
                           initial={{ height: 0, opacity: 0 }}
                           animate={{ height: "auto", opacity: 1 }}
                           exit={{ height: 0, opacity: 0 }}
-                          className="mt-2 rounded-lg border overflow-hidden border-theme bg-theme-card"
+                          className="mt-2 overflow-hidden rounded-lg border bg-theme-card border-theme"
                         >
                           <div className="max-h-40 overflow-y-auto">
                             {recentSources.map((path, idx) => (
                               <button
                                 key={idx}
                                 onClick={() => handleSelectRecentSource(path)}
-                                className="w-full px-3 py-2 text-left text-sm hover:bg-white/5 transition-colors flex items-center justify-between group"
+                                className="group flex w-full items-center justify-between px-3 py-2 text-left text-sm transition-colors hover:bg-white/5"
                               >
                                 <span
                                   className="truncate text-theme-muted group-hover:text-theme"
@@ -346,9 +340,9 @@ export function FolderSelector({ onStart }: FolderSelectorProps) {
                                 </span>
                                 <button
                                   onClick={(e) => handleRemoveSource(e, path)}
-                                  className="opacity-0 group-hover:opacity-100 p-1 rounded hover:bg-white/10"
+                                  className="rounded p-1 opacity-0 hover:bg-white/10 group-hover:opacity-100"
                                 >
-                                  <X className="w-3 h-3 text-theme-muted" />
+                                  <X className="h-3 w-3 text-theme-muted" />
                                 </button>
                               </button>
                             ))}
@@ -364,8 +358,7 @@ export function FolderSelector({ onStart }: FolderSelectorProps) {
             {/* Destination Folder */}
             <div className="space-y-2">
               <label className="text-sm font-medium text-theme-muted" htmlFor="dest-folder">
-                Destination Folder{" "}
-                <span className="text-white/30">(optional)</span>
+                Destination Folder <span className="text-white/30">(optional)</span>
               </label>
               <div className="space-y-2">
                 <div className="relative">
@@ -373,7 +366,7 @@ export function FolderSelector({ onStart }: FolderSelectorProps) {
                     id="dest-folder"
                     onClick={handleSelectDestination}
                     variant="outline"
-                    className="w-full h-14 justify-start text-left font-normal pr-10 overflow-hidden border-theme bg-white/[0.03]"
+                    className="h-14 w-full justify-start overflow-hidden bg-white/[0.03] pr-10 text-left font-normal border-theme"
                   >
                     <FolderOpen
                       className={`mr-3 h-5 w-5 flex-shrink-0 ${destinationPath ? "text-theme-primary" : "text-theme-muted"}`}
@@ -390,10 +383,10 @@ export function FolderSelector({ onStart }: FolderSelectorProps) {
                   {destinationPath && (
                     <button
                       onClick={handleClearDestination}
-                      className="absolute right-2 top-1/2 -translate-y-1/2 p-1.5 rounded-md hover:bg-white/10 transition-colors"
+                      className="absolute right-2 top-1/2 -translate-y-1/2 rounded-md p-1.5 transition-colors hover:bg-white/10"
                       aria-label="Clear destination folder"
                     >
-                      <X className="w-4 h-4 text-theme-muted" />
+                      <X className="h-4 w-4 text-theme-muted" />
                     </button>
                   )}
                 </div>
@@ -403,12 +396,12 @@ export function FolderSelector({ onStart }: FolderSelectorProps) {
                   <div className="relative">
                     <button
                       onClick={() => setShowDestDropdown(!showDestDropdown)}
-                      className="flex items-center gap-2 text-xs text-theme-muted hover:text-theme transition-colors"
+                      className="flex items-center gap-2 text-xs text-theme-muted transition-colors hover:text-theme"
                     >
-                      <Clock className="w-3 h-3" />
+                      <Clock className="h-3 w-3" />
                       <span>Recent destinations ({recentDestinations.length})</span>
                       <ChevronDown
-                        className={`w-3 h-3 transition-transform ${
+                        className={`h-3 w-3 transition-transform ${
                           showDestDropdown ? "rotate-180" : ""
                         }`}
                       />
@@ -420,14 +413,14 @@ export function FolderSelector({ onStart }: FolderSelectorProps) {
                           initial={{ height: 0, opacity: 0 }}
                           animate={{ height: "auto", opacity: 1 }}
                           exit={{ height: 0, opacity: 0 }}
-                          className="mt-2 rounded-lg border overflow-hidden border-theme bg-theme-card"
+                          className="mt-2 overflow-hidden rounded-lg border bg-theme-card border-theme"
                         >
                           <div className="max-h-40 overflow-y-auto">
                             {recentDestinations.map((path, idx) => (
                               <button
                                 key={idx}
                                 onClick={() => handleSelectRecentDestination(path)}
-                                className="w-full px-3 py-2 text-left text-sm hover:bg-white/5 transition-colors flex items-center justify-between group"
+                                className="group flex w-full items-center justify-between px-3 py-2 text-left text-sm transition-colors hover:bg-white/5"
                               >
                                 <span
                                   className="truncate text-theme-muted group-hover:text-theme"
@@ -437,9 +430,9 @@ export function FolderSelector({ onStart }: FolderSelectorProps) {
                                 </span>
                                 <button
                                   onClick={(e) => handleRemoveDestination(e, path)}
-                                  className="opacity-0 group-hover:opacity-100 p-1 rounded hover:bg-white/10"
+                                  className="rounded p-1 opacity-0 hover:bg-white/10 group-hover:opacity-100"
                                 >
-                                  <X className="w-3 h-3 text-theme-muted" />
+                                  <X className="h-3 w-3 text-theme-muted" />
                                 </button>
                               </button>
                             ))}
@@ -453,10 +446,10 @@ export function FolderSelector({ onStart }: FolderSelectorProps) {
             </div>
 
             {/* Shuffle Toggle */}
-            <div className="flex items-center justify-between p-4 rounded-xl border border-theme bg-white/[0.03]">
+            <div className="flex items-center justify-between rounded-xl border bg-white/[0.03] p-4 border-theme">
               <div className="flex items-center gap-3">
                 <Shuffle
-                  className={`w-5 h-5 ${shuffleMode ? "text-theme-primary" : "text-theme-muted"}`}
+                  className={`h-5 w-5 ${shuffleMode ? "text-theme-primary" : "text-theme-muted"}`}
                 />
                 <div>
                   <p className="text-sm font-medium text-theme">Shuffle Mode</p>
@@ -466,7 +459,7 @@ export function FolderSelector({ onStart }: FolderSelectorProps) {
               <Button
                 onClick={() => setShuffleMode(!shuffleMode)}
                 size="sm"
-                className={`min-w-16 ${shuffleMode ? "bg-theme-primary-solid text-black" : "bg-white/10 text-theme-muted"}`}
+                className={`min-w-16 ${shuffleMode ? "text-black bg-theme-primary-solid" : "bg-white/10 text-theme-muted"}`}
                 aria-pressed={shuffleMode}
               >
                 {shuffleMode ? "ON" : "OFF"}
@@ -477,7 +470,7 @@ export function FolderSelector({ onStart }: FolderSelectorProps) {
             <Button
               onClick={handleStart}
               disabled={!sourcePath}
-              className="w-full h-14 text-lg font-bold transition-all disabled:opacity-40 bg-theme-primary-solid text-black"
+              className="h-14 w-full text-lg font-bold text-black transition-all bg-theme-primary-solid disabled:opacity-40"
             >
               <Sparkles className="mr-2 h-5 w-5" />
               Start Session

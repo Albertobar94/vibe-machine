@@ -77,8 +77,7 @@ export const audioMachine = setup({
     }),
     setVolume: assign({
       volume: ({ event }) => {
-        if (event.type === "SET_VOLUME")
-          return Math.max(0, Math.min(1, event.volume));
+        if (event.type === "SET_VOLUME") return Math.max(0, Math.min(1, event.volume));
         return 1;
       },
     }),

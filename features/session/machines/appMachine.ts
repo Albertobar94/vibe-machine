@@ -1,5 +1,6 @@
 import { assign, setup } from "xstate";
-import type { SessionStats, ScanResult } from "../types";
+
+import type { ScanResult, SessionStats } from "../types";
 import { INITIAL_SESSION_STATS } from "../types";
 
 // Context

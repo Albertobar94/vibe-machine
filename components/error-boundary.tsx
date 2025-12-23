@@ -1,7 +1,8 @@
 "use client";
 
+import { AlertTriangle, Home, RotateCcw } from "lucide-react";
 import { Component, type ReactNode } from "react";
-import { AlertTriangle, RotateCcw, Home } from "lucide-react";
+
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 
@@ -84,33 +85,27 @@ interface ErrorFallbackProps {
   onGoHome: () => void;
 }
 
-function ErrorFallback({
-  error,
-  errorInfo,
-  featureName,
-  onReset,
-  onGoHome,
-}: ErrorFallbackProps) {
+function ErrorFallback({ error, errorInfo, featureName, onReset, onGoHome }: ErrorFallbackProps) {
   const isDev = process.env.NODE_ENV === "development";
 
   return (
-    <div className="min-h-[400px] flex items-center justify-center p-4">
-      <Card className="max-w-md w-full backdrop-blur-xl border bg-theme-card border-theme">
+    <div className="flex min-h-[400px] items-center justify-center p-4">
+      <Card className="w-full max-w-md border bg-theme-card backdrop-blur-xl border-theme">
         <CardContent className="p-6">
           {/* Icon */}
-          <div className="flex justify-center mb-4">
-            <div className="w-16 h-16 rounded-full flex items-center justify-center bg-red-500/10">
-              <AlertTriangle className="w-8 h-8 text-red-500" />
+          <div className="mb-4 flex justify-center">
+            <div className="flex h-16 w-16 items-center justify-center rounded-full bg-red-500/10">
+              <AlertTriangle className="h-8 w-8 text-red-500" />
             </div>
           </div>
 
           {/* Title */}
-          <h2 className="text-xl font-bold text-center text-theme mb-2">
+          <h2 className="mb-2 text-center text-xl font-bold text-theme">
             {featureName ? `${featureName} Error` : "Something went wrong"}
           </h2>
 
           {/* Message */}
-          <p className="text-center text-theme-muted mb-4">
+          <p className="mb-4 text-center text-theme-muted">
             {featureName
               ? `The ${featureName} encountered an unexpected error.`
               : "An unexpected error occurred."}
@@ -118,15 +113,15 @@ function ErrorFallback({
 
           {/* Error details in development */}
           {isDev && error && (
-            <div className="mb-4 p-3 rounded-lg text-xs font-mono overflow-auto max-h-32 bg-black/30 border border-white/10">
-              <p className="text-red-400 font-semibold mb-1">{error.name}:</p>
+            <div className="mb-4 max-h-32 overflow-auto rounded-lg border border-white/10 bg-black/30 p-3 font-mono text-xs">
+              <p className="mb-1 font-semibold text-red-400">{error.name}:</p>
               <p className="text-theme-muted">{error.message}</p>
               {errorInfo?.componentStack && (
                 <details className="mt-2">
                   <summary className="cursor-pointer text-theme-muted hover:text-theme">
                     Component Stack
                   </summary>
-                  <pre className="mt-1 text-[10px] text-theme-muted whitespace-pre-wrap">
+                  <pre className="mt-1 whitespace-pre-wrap text-[10px] text-theme-muted">
                     {errorInfo.componentStack}
                   </pre>
                 </details>
@@ -136,19 +131,16 @@ function ErrorFallback({
 
           {/* Actions */}
           <div className="flex gap-2">
-            <Button
-              onClick={onReset}
-              className="flex-1 bg-theme-primary-solid text-black"
-            >
-              <RotateCcw className="w-4 h-4 mr-2" />
+            <Button onClick={onReset} className="flex-1 text-black bg-theme-primary-solid">
+              <RotateCcw className="mr-2 h-4 w-4" />
               Try Again
             </Button>
             <Button
               onClick={onGoHome}
               variant="outline"
-              className="flex-1 border-theme bg-white/[0.03]"
+              className="flex-1 bg-white/[0.03] border-theme"
             >
-              <Home className="w-4 h-4 mr-2" />
+              <Home className="mr-2 h-4 w-4" />
               Go Home
             </Button>
           </div>
@@ -160,33 +152,17 @@ function ErrorFallback({
 
 // Feature-specific error boundaries
 export function PlayerErrorBoundary({ children }: { children: ReactNode }) {
-  return (
-    <ErrorBoundary featureName="Player">
-      {children}
-    </ErrorBoundary>
-  );
+  return <ErrorBoundary featureName="Player">{children}</ErrorBoundary>;
 }
 
 export function SessionErrorBoundary({ children }: { children: ReactNode }) {
-  return (
-    <ErrorBoundary featureName="Session">
-      {children}
-    </ErrorBoundary>
-  );
+  return <ErrorBoundary featureName="Session">{children}</ErrorBoundary>;
 }
 
 export function FileOperationsErrorBoundary({ children }: { children: ReactNode }) {
-  return (
-    <ErrorBoundary featureName="File Operations">
-      {children}
-    </ErrorBoundary>
-  );
+  return <ErrorBoundary featureName="File Operations">{children}</ErrorBoundary>;
 }
 
 export function SettingsErrorBoundary({ children }: { children: ReactNode }) {
-  return (
-    <ErrorBoundary featureName="Settings">
-      {children}
-    </ErrorBoundary>
-  );
+  return <ErrorBoundary featureName="Settings">{children}</ErrorBoundary>;
 }

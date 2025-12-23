@@ -1,9 +1,6 @@
 import { assign, setup } from "xstate";
-import type {
-  FileOperation,
-  QueueItem,
-  OperationType,
-} from "../types";
+
+import type { FileOperation, OperationType, QueueItem } from "../types";
 import { MAX_RETRY_COUNT } from "../types";
 
 // Context
@@ -53,8 +50,7 @@ export const operationQueueMachine = setup({
   guards: {
     hasQueuedItems: ({ context }) => context.queue.length > 0,
     canRetry: ({ context }) =>
-      context.currentOperation !== null &&
-      context.currentOperation.retryCount < MAX_RETRY_COUNT,
+      context.currentOperation !== null && context.currentOperation.retryCount < MAX_RETRY_COUNT,
   },
   actions: {
     enqueueOperation: assign({
@@ -130,10 +126,7 @@ export const operationQueueMachine = setup({
     skipFailed: assign({
       failed: ({ context }) => {
         if (!context.currentOperation) return context.failed;
-        return [
-          ...context.failed,
-          { ...context.currentOperation, status: "failed" as const },
-        ];
+        return [...context.failed, { ...context.currentOperation, status: "failed" as const }];
       },
       currentOperation: () => null,
       error: () => null,

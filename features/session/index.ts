@@ -4,25 +4,25 @@
 export * from "./types";
 
 // Machines
-export { appMachine } from "./machines/appMachine";
 export type { AppContext, AppEvent, AppMachineState } from "./machines/appMachine";
+export { appMachine } from "./machines/appMachine";
 
 // Hooks
 export { useAppMachine } from "./hooks/useAppMachine";
 
 // API
+export type { HistoryEntry, HistoryStats } from "./api/tauri";
 export {
-  scanFolder,
-  selectFolder,
-  onScanProgress,
-  markLiked,
-  isLiked,
+  clearHistory,
   getHistory,
   getHistoryStats,
-  clearHistory,
+  isLiked,
+  markLiked,
+  onScanProgress,
   removeFromHistory,
+  scanFolder,
+  selectFolder,
 } from "./api/tauri";
-export type { HistoryEntry, HistoryStats } from "./api/tauri";
 
 // Components
 export { FolderSelector } from "./components/folder-selector";

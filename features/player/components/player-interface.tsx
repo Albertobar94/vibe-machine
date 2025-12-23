@@ -1,24 +1,26 @@
 "use client";
 
-import { useState, useRef, useEffect, useCallback } from "react";
-import { motion, AnimatePresence } from "framer-motion";
-import { TrackDisplay } from "./track-display";
-import { KeyboardLegend } from "./keyboard-legend";
-import { AnimatedBackground } from "./animated-background";
-import { OperationQueueIndicator } from "@/features/file-operations/components/operation-queue-indicator";
-import { Loader2, FolderOpen, Trophy, AlertCircle, ArrowLeft } from "lucide-react";
+import { AnimatePresence, motion } from "framer-motion";
+import { AlertCircle, ArrowLeft, FolderOpen, Loader2, Trophy } from "lucide-react";
+import { useCallback, useEffect, useRef, useState } from "react";
+
+import { OperationQueueIndicator } from "@/components/operation-queue-indicator";
 import { Button } from "@/components/ui/button";
-import {
-  scanFolder,
-  getTrackMetadata,
-  moveFile,
-  moveToTrash,
-  markLiked,
-  type TrackMetadata,
-} from "@/lib/tauri";
 import { useKeyboardShortcuts } from "@/lib/keyboard";
 import { useApp } from "@/lib/store";
+import {
+  getTrackMetadata,
+  markLiked,
+  moveFile,
+  moveToTrash,
+  scanFolder,
+  type TrackMetadata,
+} from "@/lib/tauri";
 import { showToast } from "@/lib/toast";
+
+import { AnimatedBackground } from "./animated-background";
+import { KeyboardLegend } from "./keyboard-legend";
+import { TrackDisplay } from "./track-display";
 
 interface PlayerInterfaceProps {
   sourcePath: string;
@@ -131,6 +133,44 @@ export function PlayerInterface({
     }
   }, []);
 
+  // Process file operations in background (must be declared before handleDecision)
+  const processFileOperation = useCallback(
+    async (
+      opId: string,
+      operation: () => Promise<void>,
+      operationType: string,
+      trackPath: string
+    ) => {
+      setOperationQueue((prev) =>
+        prev.map((op) => (op.id === opId ? { ...op, status: "processing" as const } : op))
+      );
+
+      try {
+        await operation();
+        setOperationQueue((prev) =>
+          prev.map((op) => (op.id === opId ? { ...op, status: "completed" as const } : op))
+        );
+
+        // Auto-remove completed operations after 3 seconds
+        setTimeout(() => {
+          setOperationQueue((prev) => prev.filter((op) => op.id !== opId));
+        }, 3000);
+      } catch (error) {
+        const trackName = trackPath.split("/").pop() || "Track";
+        console.error("File operation failed:", error);
+        showToast.operationError(
+          operationType,
+          trackName,
+          error instanceof Error ? error.message : undefined
+        );
+        setOperationQueue((prev) =>
+          prev.map((op) => (op.id === opId ? { ...op, status: "error" as const } : op))
+        );
+      }
+    },
+    []
+  );
+
   const handleDecision = useCallback(
     async (decision: Decision) => {
       if (!currentMetadata) return;
@@ -154,16 +194,26 @@ export function PlayerInterface({
             if (destinationPath) {
               // Move to destination folder
               queueOperation("move");
-              processFileOperation(opId, async () => {
-                await moveFile(currentTrack, destinationPath, false);
-                await markLiked(currentTrack, "like");
-              }, "move", currentTrack);
+              processFileOperation(
+                opId,
+                async () => {
+                  await moveFile(currentTrack, destinationPath, false);
+                  await markLiked(currentTrack, "like");
+                },
+                "move",
+                currentTrack
+              );
             } else {
               // Keep in place
               queueOperation("keep");
-              processFileOperation(opId, async () => {
-                await markLiked(currentTrack, "like");
-              }, "keep", currentTrack);
+              processFileOperation(
+                opId,
+                async () => {
+                  await markLiked(currentTrack, "like");
+                },
+                "keep",
+                currentTrack
+              );
             }
             break;
           case "edit":
@@ -171,26 +221,41 @@ export function PlayerInterface({
             if (profile.editFolder.enabled && profile.editFolder.folderPath) {
               // Move to edit folder
               queueOperation("edit");
-              processFileOperation(opId, async () => {
-                await moveFile(currentTrack, profile.editFolder.folderPath, false);
-                await markLiked(currentTrack, "edit");
-              }, "edit", currentTrack);
+              processFileOperation(
+                opId,
+                async () => {
+                  await moveFile(currentTrack, profile.editFolder.folderPath, false);
+                  await markLiked(currentTrack, "edit");
+                },
+                "edit",
+                currentTrack
+              );
             }
             break;
           case "dislike":
             setStats((prev) => ({ ...prev, disliked: prev.disliked + 1 }));
             queueOperation("trash");
-            processFileOperation(opId, async () => {
-              await moveToTrash(currentTrack, trashPath);
-              await markLiked(currentTrack, "dislike");
-            }, "trash", currentTrack);
+            processFileOperation(
+              opId,
+              async () => {
+                await moveToTrash(currentTrack, trashPath);
+                await markLiked(currentTrack, "dislike");
+              },
+              "trash",
+              currentTrack
+            );
             break;
           case "skip":
             setStats((prev) => ({ ...prev, skipped: prev.skipped + 1 }));
             queueOperation("skip");
-            processFileOperation(opId, async () => {
-              await markLiked(currentTrack, "skip");
-            }, "skip", currentTrack);
+            processFileOperation(
+              opId,
+              async () => {
+                await markLiked(currentTrack, "skip");
+              },
+              "skip",
+              currentTrack
+            );
             break;
           case "quit":
             onSessionEnd(stats);
@@ -219,36 +284,8 @@ export function PlayerInterface({
       stats,
       onSessionEnd,
       profile,
+      processFileOperation,
     ]
-  );
-
-  // Process file operations in background
-  const processFileOperation = useCallback(
-    async (opId: string, operation: () => Promise<void>, operationType: string, trackPath: string) => {
-      setOperationQueue((prev) =>
-        prev.map((op) => (op.id === opId ? { ...op, status: "processing" as const } : op))
-      );
-
-      try {
-        await operation();
-        setOperationQueue((prev) =>
-          prev.map((op) => (op.id === opId ? { ...op, status: "completed" as const } : op))
-        );
-
-        // Auto-remove completed operations after 3 seconds
-        setTimeout(() => {
-          setOperationQueue((prev) => prev.filter((op) => op.id !== opId));
-        }, 3000);
-      } catch (error) {
-        const trackName = trackPath.split("/").pop() || "Track";
-        console.error("File operation failed:", error);
-        showToast.operationError(operationType, trackName, error instanceof Error ? error.message : undefined);
-        setOperationQueue((prev) =>
-          prev.map((op) => (op.id === opId ? { ...op, status: "error" as const } : op))
-        );
-      }
-    },
-    []
   );
 
   // Enable keyboard shortcuts
@@ -265,15 +302,15 @@ export function PlayerInterface({
 
   if (loading) {
     return (
-      <div className="flex flex-col items-center justify-center min-h-screen gap-6">
+      <div className="flex min-h-screen flex-col items-center justify-center gap-6">
         <motion.div
           animate={{ rotate: 360 }}
           transition={{ duration: 2, repeat: Infinity, ease: "linear" }}
         >
-          <Loader2 className="w-16 h-16 text-theme-primary" />
+          <Loader2 className="h-16 w-16 text-theme-primary" />
         </motion.div>
         <div className="text-center">
-          <p className="text-xl font-semibold text-theme mb-2">Scanning folder...</p>
+          <p className="mb-2 text-xl font-semibold text-theme">Scanning folder...</p>
           <p className="text-theme-muted">Finding your tracks</p>
         </div>
       </div>
@@ -282,25 +319,25 @@ export function PlayerInterface({
 
   if (error === "all_processed") {
     return (
-      <div className="flex flex-col items-center justify-center min-h-screen gap-8 p-4">
+      <div className="flex min-h-screen flex-col items-center justify-center gap-8 p-4">
         <motion.div
           initial={{ scale: 0 }}
           animate={{ scale: 1 }}
           transition={{ type: "spring", stiffness: 200 }}
-          className="w-32 h-32 rounded-full flex items-center justify-center bg-theme-success-10"
+          className="flex h-32 w-32 items-center justify-center rounded-full bg-theme-success-10"
         >
-          <Trophy className="w-16 h-16 text-theme-success" />
+          <Trophy className="h-16 w-16 text-theme-success" />
         </motion.div>
-        <div className="text-center max-w-md">
-          <h3 className="text-2xl font-bold text-theme mb-3">All Caught Up!</h3>
-          <p className="text-theme-muted mb-4">
+        <div className="max-w-md text-center">
+          <h3 className="mb-3 text-2xl font-bold text-theme">All Caught Up!</h3>
+          <p className="mb-4 text-theme-muted">
             You've already processed all {alreadyProcessed} tracks in this folder.
           </p>
-          <p className="text-sm text-theme-muted mb-6">
+          <p className="mb-6 text-sm text-theme-muted">
             To start fresh, open History and clear the history for this folder.
           </p>
-          <Button onClick={onBack} variant="outline" className="gap-2 border-theme bg-white/[0.03]">
-            <ArrowLeft className="w-4 h-4" />
+          <Button onClick={onBack} variant="outline" className="gap-2 bg-white/[0.03] border-theme">
+            <ArrowLeft className="h-4 w-4" />
             Back to Folder Selection
           </Button>
         </div>
@@ -310,29 +347,29 @@ export function PlayerInterface({
 
   if (error || tracks.length === 0) {
     return (
-      <div className="flex flex-col items-center justify-center min-h-screen gap-8 p-4">
+      <div className="flex min-h-screen flex-col items-center justify-center gap-8 p-4">
         <motion.div
           initial={{ scale: 0 }}
           animate={{ scale: 1 }}
           transition={{ type: "spring", stiffness: 200 }}
-          className="w-32 h-32 rounded-full flex items-center justify-center bg-theme-primary-10"
+          className="flex h-32 w-32 items-center justify-center rounded-full bg-theme-primary-10"
         >
-          <FolderOpen className="w-16 h-16 text-theme-primary" />
+          <FolderOpen className="h-16 w-16 text-theme-primary" />
         </motion.div>
-        <div className="text-center max-w-md">
-          <h3 className="text-2xl font-bold text-theme mb-3">No Tracks Found</h3>
-          <p className="text-theme-muted mb-4">
+        <div className="max-w-md text-center">
+          <h3 className="mb-3 text-2xl font-bold text-theme">No Tracks Found</h3>
+          <p className="mb-4 text-theme-muted">
             The selected folder doesn't contain any supported audio files (MP3, WAV, FLAC, M4A,
             AIFF).
           </p>
           {alreadyProcessed > 0 && (
-            <p className="text-sm text-theme-muted mb-4 flex items-center justify-center gap-2">
-              <AlertCircle className="w-4 h-4" />
+            <p className="mb-4 flex items-center justify-center gap-2 text-sm text-theme-muted">
+              <AlertCircle className="h-4 w-4" />
               {alreadyProcessed} tracks were already processed
             </p>
           )}
-          <Button onClick={onBack} variant="outline" className="gap-2 border-theme bg-white/[0.03]">
-            <ArrowLeft className="w-4 h-4" />
+          <Button onClick={onBack} variant="outline" className="gap-2 bg-white/[0.03] border-theme">
+            <ArrowLeft className="h-4 w-4" />
             Back to Folder Selection
           </Button>
         </div>
@@ -341,7 +378,7 @@ export function PlayerInterface({
   }
 
   return (
-    <div className="h-full w-full flex flex-col overflow-hidden relative">
+    <div className="relative flex h-full w-full flex-col overflow-hidden">
       <audio ref={audioRef} preload="auto" aria-label="Track audio player" />
 
       {/* Animated Background */}
@@ -350,10 +387,10 @@ export function PlayerInterface({
       {/* Keyboard Legend */}
       <KeyboardLegend />
 
-      <div className="flex-1 flex flex-col overflow-hidden">
+      <div className="flex flex-1 flex-col overflow-hidden">
         {/* Main Content - Centered card */}
         <main
-          className="flex-1 flex items-center justify-center p-4 sm:p-6 lg:p-8 overflow-hidden"
+          className="flex flex-1 items-center justify-center overflow-hidden p-4 sm:p-6 lg:p-8"
           role="main"
           aria-label="Track review interface"
         >

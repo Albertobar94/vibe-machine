@@ -1,4 +1,4 @@
-import { useState, useCallback, useRef, useEffect } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 export type Operation = {
   id: string;
@@ -22,16 +22,14 @@ export function useOperationQueue() {
       id: `${operation.type}-${Date.now()}-${Math.random()}`,
       status: "pending",
     };
-    
+
     setQueue((prev) => [...prev, newOp]);
     return newOp.id;
   }, []);
 
   const updateOperationStatus = useCallback(
     (id: string, status: Operation["status"], error?: string) => {
-      setQueue((prev) =>
-        prev.map((op) => (op.id === id ? { ...op, status, error } : op))
-      );
+      setQueue((prev) => prev.map((op) => (op.id === id ? { ...op, status, error } : op)));
     },
     []
   );
@@ -49,7 +47,7 @@ export function useOperationQueue() {
     const processing = queue.filter((op) => op.status === "processing").length;
     const completed = queue.filter((op) => op.status === "completed").length;
     const failed = queue.filter((op) => op.status === "failed").length;
-    
+
     return { pending, processing, completed, failed, total: queue.length };
   }, [queue]);
 
@@ -59,15 +57,16 @@ export function useOperationQueue() {
 
     const pendingOps = queue.filter((op) => op.status === "pending");
     if (pendingOps.length === 0) {
-      setIsProcessing(false);
-      return;
+      // Use setTimeout to avoid synchronous setState in effect
+      const timer = setTimeout(() => setIsProcessing(false), 0);
+      return () => clearTimeout(timer);
     }
 
-    setIsProcessing(true);
-    processingRef.current = true;
-
-    // Process operations asynchronously
+    // Process operations asynchronously (avoids synchronous setState)
     const processQueue = async () => {
+      setIsProcessing(true);
+      processingRef.current = true;
+
       for (const op of pendingOps) {
         updateOperationStatus(op.id, "processing");
 
@@ -75,7 +74,7 @@ export function useOperationQueue() {
           // Operations will be handled by the caller via onProcess callback
           // This is just the queue manager
           await new Promise((resolve) => setTimeout(resolve, 10)); // Minimal delay
-          
+
           // Mark as completed (actual processing happens externally)
           updateOperationStatus(op.id, "completed");
         } catch (error) {
@@ -104,4 +103,3 @@ export function useOperationQueue() {
     getStats,
   };
 }
-

@@ -1,26 +1,27 @@
 "use client";
 
-import { useState, useEffect, useRef } from "react";
-import { motion, AnimatePresence } from "framer-motion";
-import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
+import { AnimatePresence, motion } from "framer-motion";
 import {
-  Heart,
-  Trash2,
-  SkipForward,
-  FileQuestion,
-  Folder,
-  Clock,
   AlertTriangle,
-  RefreshCw,
-  X,
   Check,
+  Clock,
+  FileQuestion,
   Filter,
+  Folder,
+  Heart,
+  RefreshCw,
+  SkipForward,
+  Trash2,
+  X,
 } from "lucide-react";
+import { useCallback, useEffect, useRef, useState } from "react";
+
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import {
+  clearHistory,
   getHistory,
   getHistoryStats,
-  clearHistory,
   type HistoryEntry,
   type HistoryStats,
 } from "@/lib/tauri";
@@ -40,7 +41,7 @@ export function HistoryView({ isOpen, onClose, folder }: HistoryViewProps) {
   const [confirmClear, setConfirmClear] = useState(false);
   const closeButtonRef = useRef<HTMLButtonElement>(null);
 
-  const loadHistory = async () => {
+  const loadHistory = useCallback(async () => {
     setLoading(true);
     try {
       const [historyEntries, historyStats] = await Promise.all([
@@ -53,13 +54,15 @@ export function HistoryView({ isOpen, onClose, folder }: HistoryViewProps) {
       console.error("Failed to load history:", error);
     }
     setLoading(false);
-  };
+  }, [folder]);
 
   useEffect(() => {
     if (isOpen) {
-      loadHistory();
+      // Use setTimeout to avoid synchronous setState in effect
+      const timer = setTimeout(() => loadHistory(), 0);
+      return () => clearTimeout(timer);
     }
-  }, [isOpen, folder]);
+  }, [isOpen, loadHistory]);
 
   // Close on Escape key
   useEffect(() => {
@@ -121,12 +124,12 @@ export function HistoryView({ isOpen, onClose, folder }: HistoryViewProps) {
 
   const getActionIcon = (action: string) => {
     if (action.startsWith("like") || action.startsWith("keep")) {
-      return <Heart className="w-4 h-4" />;
+      return <Heart className="h-4 w-4" />;
     }
     if (action === "dislike") {
-      return <Trash2 className="w-4 h-4" />;
+      return <Trash2 className="h-4 w-4" />;
     }
-    return <SkipForward className="w-4 h-4" />;
+    return <SkipForward className="h-4 w-4" />;
   };
 
   const getActionColorClasses = (action: string) => {
@@ -170,7 +173,7 @@ export function HistoryView({ isOpen, onClose, folder }: HistoryViewProps) {
 
           {/* Modal Container */}
           <div
-            className="fixed inset-0 z-50 flex items-center justify-center p-4 pointer-events-none"
+            className="pointer-events-none fixed inset-0 z-50 flex items-center justify-center p-4"
             role="dialog"
             aria-modal="true"
             aria-labelledby="history-title"
@@ -181,21 +184,21 @@ export function HistoryView({ isOpen, onClose, folder }: HistoryViewProps) {
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.95, y: 20 }}
               transition={{ type: "spring", duration: 0.4, bounce: 0.2 }}
-              className="relative w-full max-w-2xl max-h-[85vh] rounded-2xl overflow-hidden flex flex-col pointer-events-auto bg-theme border border-theme"
+              className="pointer-events-auto relative flex max-h-[85vh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl border bg-theme border-theme"
             >
               {/* Header */}
-              <header className="flex items-center justify-between p-5 border-b border-theme flex-shrink-0">
+              <header className="flex flex-shrink-0 items-center justify-between border-b p-5 border-theme">
                 <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-xl flex items-center justify-center bg-theme-primary-15">
-                    <Clock className="w-5 h-5 text-theme-primary" />
+                  <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-theme-primary-15">
+                    <Clock className="h-5 w-5 text-theme-primary" />
                   </div>
                   <div>
                     <h2 id="history-title" className="text-xl font-bold text-theme">
                       Track History
                     </h2>
                     {folder && (
-                      <p className="text-xs text-theme-muted truncate max-w-[300px]">
-                        <Folder className="w-3 h-3 inline mr-1" />
+                      <p className="max-w-[300px] truncate text-xs text-theme-muted">
+                        <Folder className="mr-1 inline h-3 w-3" />
                         {folder}
                       </p>
                     )}
@@ -204,38 +207,38 @@ export function HistoryView({ isOpen, onClose, folder }: HistoryViewProps) {
                 <button
                   ref={closeButtonRef}
                   onClick={onClose}
-                  className="p-2 rounded-lg hover:bg-white/10 transition-colors focus:outline-none focus:ring-2 ring-theme-primary"
+                  className="rounded-lg p-2 ring-theme-primary transition-colors hover:bg-white/10 focus:outline-none focus:ring-2"
                   aria-label="Close history"
                 >
-                  <X className="w-5 h-5 text-theme-muted" />
+                  <X className="h-5 w-5 text-theme-muted" />
                 </button>
               </header>
 
               {/* Stats Bar */}
               {stats && (
-                <div className="flex items-center justify-between p-4 border-b border-theme flex-shrink-0">
+                <div className="flex flex-shrink-0 items-center justify-between border-b p-4 border-theme">
                   <div className="flex items-center gap-3">
                     <StatBadge
-                      icon={<Heart className="w-3 h-3" />}
+                      icon={<Heart className="h-3 w-3" />}
                       value={stats.liked}
                       label="Liked"
                       variant="success"
                     />
                     <StatBadge
-                      icon={<Trash2 className="w-3 h-3" />}
+                      icon={<Trash2 className="h-3 w-3" />}
                       value={stats.disliked}
                       label="Trashed"
                       variant="danger"
                     />
                     <StatBadge
-                      icon={<SkipForward className="w-3 h-3" />}
+                      icon={<SkipForward className="h-3 w-3" />}
                       value={stats.skipped}
                       label="Skipped"
                       variant="muted"
                     />
                     {stats.filesMissing > 0 && (
                       <StatBadge
-                        icon={<FileQuestion className="w-3 h-3" />}
+                        icon={<FileQuestion className="h-3 w-3" />}
                         value={stats.filesMissing}
                         label="Missing"
                         variant="warning"
@@ -250,7 +253,7 @@ export function HistoryView({ isOpen, onClose, folder }: HistoryViewProps) {
                       className="text-theme-muted"
                       aria-label="Refresh history"
                     >
-                      <RefreshCw className="w-4 h-4" />
+                      <RefreshCw className="h-4 w-4" />
                     </Button>
                   </div>
                 </div>
@@ -258,19 +261,19 @@ export function HistoryView({ isOpen, onClose, folder }: HistoryViewProps) {
 
               {/* Filters */}
               <div
-                className="flex items-center gap-2 p-4 border-b border-theme flex-shrink-0"
+                className="flex flex-shrink-0 items-center gap-2 border-b p-4 border-theme"
                 role="group"
                 aria-label="Filter options"
               >
-                <Filter className="w-4 h-4 text-theme-muted" />
+                <Filter className="h-4 w-4 text-theme-muted" />
                 {(["all", "liked", "disliked", "missing"] as const).map((f) => (
                   <button
                     key={f}
                     onClick={() => setFilter(f)}
                     className={cn(
-                      "px-3 py-1.5 rounded-full text-xs font-medium transition-colors focus:outline-none focus:ring-2 ring-theme-primary",
+                      "rounded-full px-3 py-1.5 text-xs font-medium ring-theme-primary transition-colors focus:outline-none focus:ring-2",
                       filter === f
-                        ? "bg-theme-primary-solid text-black"
+                        ? "text-black bg-theme-primary-solid"
                         : "bg-white/5 text-theme-muted"
                     )}
                     aria-pressed={filter === f}
@@ -284,13 +287,13 @@ export function HistoryView({ isOpen, onClose, folder }: HistoryViewProps) {
               <div className="flex-1 overflow-y-auto p-4">
                 {loading ? (
                   <div className="flex items-center justify-center py-12">
-                    <RefreshCw className="w-6 h-6 animate-spin text-theme-muted" />
+                    <RefreshCw className="h-6 w-6 animate-spin text-theme-muted" />
                   </div>
                 ) : filteredEntries.length === 0 ? (
                   <div className="flex flex-col items-center justify-center py-12 text-center">
-                    <Clock className="w-12 h-12 text-theme-muted mb-4 opacity-30" />
+                    <Clock className="mb-4 h-12 w-12 text-theme-muted opacity-30" />
                     <p className="text-theme-muted">No tracks in history</p>
-                    <p className="text-xs text-theme-muted mt-1">
+                    <p className="mt-1 text-xs text-theme-muted">
                       Tracks you process will appear here
                     </p>
                   </div>
@@ -304,23 +307,23 @@ export function HistoryView({ isOpen, onClose, folder }: HistoryViewProps) {
                           animate={{ opacity: 1, x: 0 }}
                           transition={{ delay: index * 0.02 }}
                           className={cn(
-                            "flex items-center gap-3 p-3 rounded-xl border border-theme bg-white/[0.02]",
+                            "flex items-center gap-3 rounded-xl border bg-white/[0.02] p-3 border-theme",
                             !entry.fileExists && "opacity-60"
                           )}
                         >
                           <div
                             className={cn(
-                              "w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0",
+                              "flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-lg",
                               getActionColorClasses(entry.action)
                             )}
                           >
                             {getActionIcon(entry.action)}
                           </div>
-                          <div className="flex-1 min-w-0">
-                            <p className="font-medium text-theme truncate">{entry.filename}</p>
-                            <p className="text-xs text-theme-muted truncate">{entry.folder}</p>
+                          <div className="min-w-0 flex-1">
+                            <p className="truncate font-medium text-theme">{entry.filename}</p>
+                            <p className="truncate text-xs text-theme-muted">{entry.folder}</p>
                           </div>
-                          <div className="flex items-center gap-2 flex-shrink-0">
+                          <div className="flex flex-shrink-0 items-center gap-2">
                             {!entry.fileExists &&
                               entry.action !== "dislike" &&
                               (() => {
@@ -340,9 +343,9 @@ export function HistoryView({ isOpen, onClose, folder }: HistoryViewProps) {
                                   return (
                                     <Badge
                                       variant="outline"
-                                      className="text-[10px] px-2 py-0.5 bg-theme-primary-10 text-theme-primary border-theme-primary/30"
+                                      className="border-theme-primary/30 px-2 py-0.5 text-[10px] text-theme-primary bg-theme-primary-10"
                                     >
-                                      <Check className="w-3 h-3 mr-1" />
+                                      <Check className="mr-1 h-3 w-3" />
                                       Moved
                                     </Badge>
                                   );
@@ -351,9 +354,9 @@ export function HistoryView({ isOpen, onClose, folder }: HistoryViewProps) {
                                   return (
                                     <Badge
                                       variant="outline"
-                                      className="text-[10px] px-2 py-0.5 bg-orange-400/10 text-orange-400 border-orange-400/30"
+                                      className="border-orange-400/30 bg-orange-400/10 px-2 py-0.5 text-[10px] text-orange-400"
                                     >
-                                      <AlertTriangle className="w-3 h-3 mr-1" />
+                                      <AlertTriangle className="mr-1 h-3 w-3" />
                                       Missing
                                     </Badge>
                                   );
@@ -372,7 +375,7 @@ export function HistoryView({ isOpen, onClose, folder }: HistoryViewProps) {
               </div>
 
               {/* Footer */}
-              <footer className="p-4 border-t border-theme flex items-center justify-between flex-shrink-0">
+              <footer className="flex flex-shrink-0 items-center justify-between border-t p-4 border-theme">
                 <p className="text-xs text-theme-muted">
                   {filteredEntries.length} of {entries.length} tracks
                 </p>
@@ -382,9 +385,9 @@ export function HistoryView({ isOpen, onClose, folder }: HistoryViewProps) {
                     <Button
                       size="sm"
                       onClick={handleClearHistory}
-                      className="bg-red-500 hover:bg-red-600 text-white"
+                      className="bg-red-500 text-white hover:bg-red-600"
                     >
-                      <Check className="w-4 h-4 mr-1" />
+                      <Check className="mr-1 h-4 w-4" />
                       Confirm
                     </Button>
                     <Button size="sm" variant="ghost" onClick={() => setConfirmClear(false)}>
@@ -396,10 +399,10 @@ export function HistoryView({ isOpen, onClose, folder }: HistoryViewProps) {
                     size="sm"
                     variant="outline"
                     onClick={() => setConfirmClear(true)}
-                    className="text-red-400 border-red-400/30 hover:bg-red-500/10"
+                    className="border-red-400/30 text-red-400 hover:bg-red-500/10"
                     disabled={entries.length === 0}
                   >
-                    <Trash2 className="w-4 h-4 mr-1" />
+                    <Trash2 className="mr-1 h-4 w-4" />
                     Clear History
                   </Button>
                 )}
@@ -439,7 +442,7 @@ function StatBadge({
   return (
     <div
       className={cn(
-        "flex items-center gap-1.5 px-2 py-1 rounded-full text-xs font-medium",
+        "flex items-center gap-1.5 rounded-full px-2 py-1 text-xs font-medium",
         getVariantClasses()
       )}
       title={label}

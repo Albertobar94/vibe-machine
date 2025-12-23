@@ -5,12 +5,14 @@ Thank you for your interest in contributing to Vibe Machine! This document provi
 ## Development Setup
 
 1. **Fork and clone the repository**
+
    ```bash
    git clone https://github.com/yourusername/VibeMachine.git
    cd VibeMachine
    ```
 
 2. **Install dependencies**
+
    ```bash
    pnpm install
    ```
@@ -47,6 +49,7 @@ VibeMachine/
 ## Code Style
 
 ### TypeScript/React
+
 - Use functional components with hooks
 - Follow ESLint rules (run `pnpm lint`)
 - Use TypeScript strictly (no `any` types)
@@ -54,12 +57,14 @@ VibeMachine/
 - Keep components focused and single-purpose
 
 ### Rust
+
 - Follow `cargo fmt` formatting
 - Use `cargo clippy` for linting
 - Write descriptive error messages
 - Handle errors properly (no unwrap in production code)
 
 ### CSS/Tailwind
+
 - Use Tailwind utility classes
 - Follow shadcn/ui patterns for components
 - Keep responsive design in mind
@@ -70,16 +75,18 @@ VibeMachine/
 ### Frontend Feature
 
 1. **Create component**
+
    ```tsx
    // components/my-feature.tsx
    "use client";
-   
+
    export function MyFeature() {
      // Component code
    }
    ```
 
 2. **Add types if needed**
+
    ```typescript
    // lib/types.ts
    export interface MyFeatureData {
@@ -96,6 +103,7 @@ VibeMachine/
 ### Backend Feature
 
 1. **Add Rust function**
+
    ```rust
    // src-tauri/src/my_module.rs
    #[tauri::command]
@@ -105,11 +113,12 @@ VibeMachine/
    ```
 
 2. **Register command**
+
    ```rust
    // src-tauri/src/main.rs
    mod my_module;
    use my_module::my_command;
-   
+
    fn main() {
        tauri::Builder::default()
            .invoke_handler(tauri::generate_handler![
@@ -131,12 +140,14 @@ VibeMachine/
 ## Testing
 
 ### Manual Testing
+
 1. Run the app in development mode
 2. Test all user flows
 3. Check different file formats
 4. Verify error handling
 
 ### Automated Testing (future)
+
 - Unit tests for utility functions
 - Integration tests for Tauri commands
 - E2E tests for critical user flows
@@ -144,6 +155,7 @@ VibeMachine/
 ## Commit Guidelines
 
 Use conventional commits:
+
 - `feat:` - New feature
 - `fix:` - Bug fix
 - `docs:` - Documentation changes
@@ -153,6 +165,7 @@ Use conventional commits:
 - `chore:` - Maintenance tasks
 
 Examples:
+
 ```
 feat: add BPM filter to track scanning
 fix: resolve artwork loading issue on Windows
@@ -162,6 +175,7 @@ docs: update installation instructions
 ## Pull Request Process
 
 1. **Create a feature branch**
+
    ```bash
    git checkout -b feature/my-feature
    ```
@@ -172,12 +186,14 @@ docs: update installation instructions
    - Test thoroughly
 
 3. **Commit your changes**
+
    ```bash
    git add .
    git commit -m "feat: add my feature"
    ```
 
 4. **Push to your fork**
+
    ```bash
    git push origin feature/my-feature
    ```
@@ -190,6 +206,7 @@ docs: update installation instructions
 ## Bug Reports
 
 When reporting bugs, include:
+
 - **Description**: Clear description of the issue
 - **Steps to Reproduce**: How to reproduce the bug
 - **Expected Behavior**: What should happen
@@ -201,6 +218,7 @@ When reporting bugs, include:
 ## Feature Requests
 
 When requesting features:
+
 - **Use Case**: Why is this feature needed?
 - **Proposed Solution**: How should it work?
 - **Alternatives**: Other approaches considered?
@@ -209,6 +227,7 @@ When requesting features:
 ## Code Review
 
 All contributions go through code review:
+
 - Be respectful and constructive
 - Address review comments promptly
 - Be open to suggestions
@@ -219,11 +238,13 @@ All contributions go through code review:
 ### Component Responsibilities
 
 **Keep components focused:**
+
 - One responsibility per component
 - Extract reusable logic into hooks
 - Separate UI from business logic
 
 **Example - Good:**
+
 ```tsx
 // components/track-display.tsx - Displays track info
 // components/audio-player.tsx - Handles playback
@@ -231,6 +252,7 @@ All contributions go through code review:
 ```
 
 **Example - Bad:**
+
 ```tsx
 // components/track-display.tsx - Does everything
 ```
@@ -245,6 +267,7 @@ All contributions go through code review:
 ### Error Handling
 
 **Frontend:**
+
 ```typescript
 try {
   const result = await tauriCommand();
@@ -256,6 +279,7 @@ try {
 ```
 
 **Backend:**
+
 ```rust
 #[tauri::command]
 pub fn my_command() -> Result<String, String> {
@@ -283,6 +307,7 @@ pub fn my_command() -> Result<String, String> {
 ## Documentation
 
 When adding features:
+
 - Update README.md if needed
 - Add JSDoc comments for complex functions
 - Update ARCHITECTURE.md for significant changes
@@ -291,6 +316,7 @@ When adding features:
 ## Questions?
 
 If you have questions:
+
 - Check existing documentation
 - Look at similar code in the project
 - Open a discussion on GitHub
@@ -303,4 +329,3 @@ By contributing, you agree that your contributions will be licensed under the sa
 ---
 
 Thank you for contributing to Vibe Machine! 🎵
-

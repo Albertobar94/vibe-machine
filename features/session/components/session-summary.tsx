@@ -1,17 +1,18 @@
 "use client";
 
+import { motion } from "framer-motion";
+import {
+  CheckCircle2,
+  Heart,
+  RotateCcw,
+  SkipForward,
+  Sparkles,
+  Trash2,
+  Trophy,
+} from "lucide-react";
+
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import {
-  Heart,
-  Trash2,
-  SkipForward,
-  Trophy,
-  Sparkles,
-  RotateCcw,
-  CheckCircle2,
-} from "lucide-react";
-import { motion } from "framer-motion";
 
 interface SessionSummaryProps {
   stats: {
@@ -28,24 +29,24 @@ export function SessionSummary({ stats, onRestart }: SessionSummaryProps) {
   const cleanedCount = stats.liked + stats.disliked;
 
   return (
-    <div className="min-h-screen flex items-center justify-center p-4 sm:p-6">
+    <div className="flex min-h-screen items-center justify-center p-4 sm:p-6">
       <motion.div
         initial={{ opacity: 0, scale: 0.95 }}
         animate={{ opacity: 1, scale: 1 }}
         transition={{ duration: 0.5 }}
         className="w-full max-w-md"
       >
-        <Card className="overflow-hidden backdrop-blur-2xl border bg-theme-card border-theme">
+        <Card className="overflow-hidden border bg-theme-card backdrop-blur-2xl border-theme">
           <CardContent className="p-0">
             {/* Header */}
-            <div className="relative px-8 pt-12 pb-8 text-center overflow-hidden">
+            <div className="relative overflow-hidden px-8 pb-8 pt-12 text-center">
               <motion.div
                 initial={{ scale: 0, rotate: -180 }}
                 animate={{ scale: 1, rotate: 0 }}
                 transition={{ type: "spring", stiffness: 200, delay: 0.2 }}
               >
-                <div className="w-24 h-24 mx-auto rounded-full flex items-center justify-center bg-theme-primary-solid">
-                  <Trophy className="w-12 h-12 text-black" />
+                <div className="mx-auto flex h-24 w-24 items-center justify-center rounded-full bg-theme-primary-solid">
+                  <Trophy className="h-12 w-12 text-black" />
                 </div>
               </motion.div>
 
@@ -55,7 +56,7 @@ export function SessionSummary({ stats, onRestart }: SessionSummaryProps) {
                 transition={{ delay: 0.4 }}
                 className="mt-6"
               >
-                <h1 className="text-3xl font-bold text-theme mb-2">Session Complete!</h1>
+                <h1 className="mb-2 text-3xl font-bold text-theme">Session Complete!</h1>
                 <p className="text-theme-muted">You've processed {stats.total} tracks</p>
               </motion.div>
             </div>
@@ -69,19 +70,19 @@ export function SessionSummary({ stats, onRestart }: SessionSummaryProps) {
                 className="grid grid-cols-3 gap-3"
               >
                 <StatCard
-                  icon={<Heart className="w-5 h-5" />}
+                  icon={<Heart className="h-5 w-5" />}
                   label="Liked"
                   value={stats.liked}
                   variant="success"
                 />
                 <StatCard
-                  icon={<Trash2 className="w-5 h-5" />}
+                  icon={<Trash2 className="h-5 w-5" />}
                   label="Trashed"
                   value={stats.disliked}
                   variant="danger"
                 />
                 <StatCard
-                  icon={<SkipForward className="w-5 h-5" />}
+                  icon={<SkipForward className="h-5 w-5" />}
                   label="Skipped"
                   value={stats.skipped}
                   variant="muted"
@@ -96,7 +97,7 @@ export function SessionSummary({ stats, onRestart }: SessionSummaryProps) {
               transition={{ delay: 0.6 }}
               className="px-8 pb-6"
             >
-              <div className="relative p-6 rounded-2xl border overflow-hidden border-theme bg-white/[0.03]">
+              <div className="relative overflow-hidden rounded-2xl border bg-white/[0.03] p-6 border-theme">
                 <motion.div
                   className="absolute inset-0 opacity-10 bg-theme-primary-solid"
                   animate={{ x: ["-100%", "100%"] }}
@@ -104,18 +105,16 @@ export function SessionSummary({ stats, onRestart }: SessionSummaryProps) {
                 />
 
                 <div className="relative text-center">
-                  <p className="text-sm text-theme-muted mb-2">Like Rate</p>
+                  <p className="mb-2 text-sm text-theme-muted">Like Rate</p>
                   <div className="flex items-center justify-center gap-2">
-                    <span className="text-5xl font-bold text-theme-primary">
-                      {likePercentage}%
-                    </span>
+                    <span className="text-5xl font-bold text-theme-primary">{likePercentage}%</span>
                     {likePercentage >= 50 && (
                       <motion.div
                         initial={{ scale: 0 }}
                         animate={{ scale: 1 }}
                         transition={{ type: "spring", delay: 0.8 }}
                       >
-                        <Sparkles className="w-6 h-6 text-theme-primary" />
+                        <Sparkles className="h-6 w-6 text-theme-primary" />
                       </motion.div>
                     )}
                   </div>
@@ -131,7 +130,7 @@ export function SessionSummary({ stats, onRestart }: SessionSummaryProps) {
               className="px-8 pb-6"
             >
               <div className="flex items-center justify-center gap-2 text-sm text-theme-muted">
-                <CheckCircle2 className="w-4 h-4 text-theme-success" />
+                <CheckCircle2 className="h-4 w-4 text-theme-success" />
                 <span>Cleaned {cleanedCount} tracks from your library</span>
               </div>
             </motion.div>
@@ -145,9 +144,9 @@ export function SessionSummary({ stats, onRestart }: SessionSummaryProps) {
             >
               <Button
                 onClick={onRestart}
-                className="w-full h-14 text-base font-bold transition-all bg-theme-primary-solid text-black"
+                className="h-14 w-full text-base font-bold text-black transition-all bg-theme-primary-solid"
               >
-                <RotateCcw className="w-5 h-5 mr-2" />
+                <RotateCcw className="mr-2 h-5 w-5" />
                 Start New Session
               </Button>
             </motion.div>
@@ -158,7 +157,7 @@ export function SessionSummary({ stats, onRestart }: SessionSummaryProps) {
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           transition={{ delay: 1 }}
-          className="text-center text-sm mt-6 text-theme-muted"
+          className="mt-6 text-center text-sm text-theme-muted"
         >
           Your library is looking cleaner! ✨
         </motion.p>
@@ -174,20 +173,16 @@ interface StatCardProps {
   variant: "success" | "danger" | "muted";
 }
 
-function StatCard({ icon, label, value, variant }: StatCardProps) {
+function StatCard({ icon, label, value, variant: _variant }: StatCardProps) {
   return (
     <div
-      className="p-4 rounded-xl text-center bg-white/[0.03] border border-white/[0.08]"
+      className="rounded-xl border border-white/[0.08] bg-white/[0.03] p-4 text-center"
       role="status"
       aria-label={`${label}: ${value}`}
     >
-      <div className="flex justify-center mb-2 text-white/50">
-        {icon}
-      </div>
-      <p className="text-xs mb-1 text-white/50">{label}</p>
-      <p className="text-2xl font-bold tabular-nums text-white/90">
-        {value}
-      </p>
+      <div className="mb-2 flex justify-center text-white/50">{icon}</div>
+      <p className="mb-1 text-xs text-white/50">{label}</p>
+      <p className="text-2xl font-bold tabular-nums text-white/90">{value}</p>
     </div>
   );
 }

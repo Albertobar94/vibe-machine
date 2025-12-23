@@ -47,4 +47,3 @@ export async function batchTrashFiles(
 ): Promise<Array<{ success: boolean; path: string; error?: string }>> {
   return invoke("batch_trash_files", { paths });
 }
-

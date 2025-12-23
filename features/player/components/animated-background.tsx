@@ -1,6 +1,6 @@
 "use client";
 
-import { motion, AnimatePresence } from "framer-motion";
+import { AnimatePresence, motion } from "framer-motion";
 import { useEffect, useState } from "react";
 
 interface AnimatedBackgroundProps {
@@ -9,12 +9,18 @@ interface AnimatedBackgroundProps {
 
 export function AnimatedBackground({ artworkUrl }: AnimatedBackgroundProps) {
   const [gradientPosition, setGradientPosition] = useState(0);
-  const [prefersReducedMotion, setPrefersReducedMotion] = useState(false);
 
-  // Check for reduced motion preference (accessibility)
+  // Initialize with lazy initializer to avoid setState in effect
+  const [prefersReducedMotion, setPrefersReducedMotion] = useState(() => {
+    if (typeof window === "undefined") return false;
+    return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  });
+
+  // Listen for changes to reduced motion preference
   useEffect(() => {
+    if (typeof window === "undefined") return;
+
     const mediaQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
-    setPrefersReducedMotion(mediaQuery.matches);
 
     const handleChange = (e: MediaQueryListEvent) => {
       setPrefersReducedMotion(e.matches);
@@ -118,7 +124,7 @@ export function AnimatedBackground({ artworkUrl }: AnimatedBackgroundProps) {
                 repeat: Infinity,
                 ease: "easeInOut",
               }}
-              className="absolute top-1/4 left-1/4 w-96 h-96 rounded-full"
+              className="absolute left-1/4 top-1/4 h-96 w-96 rounded-full"
               style={{
                 background:
                   "radial-gradient(circle, rgba(var(--theme-primary-rgb), 0.25) 0%, transparent 70%)",
@@ -172,7 +178,7 @@ export function AnimatedBackground({ artworkUrl }: AnimatedBackgroundProps) {
                 repeat: Infinity,
                 ease: "easeInOut",
               }}
-              className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[400px] h-[400px] rounded-full"
+              className="absolute left-1/2 top-1/2 h-[400px] w-[400px] -translate-x-1/2 -translate-y-1/2 rounded-full"
               style={{
                 background:
                   "radial-gradient(circle, rgba(var(--theme-primary-rgb), 0.2) 0%, transparent 70%)",
@@ -214,7 +220,7 @@ export function AnimatedBackground({ artworkUrl }: AnimatedBackgroundProps) {
 
       {/* Dark overlay to ensure content readability */}
       <div
-        className="absolute inset-0 pointer-events-none"
+        className="pointer-events-none absolute inset-0"
         style={{
           background: "radial-gradient(ellipse at center, transparent 0%, rgba(0,0,0,0.4) 100%)",
         }}

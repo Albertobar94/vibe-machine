@@ -2,6 +2,7 @@
 
 import { motion } from "framer-motion";
 import { FolderSearch, Music } from "lucide-react";
+
 import { Skeleton } from "@/components/ui/skeleton";
 
 interface ScanningProgressProps {
@@ -13,20 +14,20 @@ export function ScanningProgress({ folderPath }: ScanningProgressProps) {
   const folderName = folderPath?.split("/").pop() || "folder";
 
   return (
-    <div className="flex items-center justify-center min-h-[calc(100vh-60px)] p-4">
+    <div className="flex min-h-[calc(100vh-60px)] items-center justify-center p-4">
       <motion.div
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
-        className="text-center space-y-6 max-w-md w-full"
+        className="w-full max-w-md space-y-6 text-center"
       >
         {/* Animated folder icon */}
-        <div className="relative w-20 h-20 mx-auto">
+        <div className="relative mx-auto h-20 w-20">
           <motion.div
             animate={{ scale: [1, 1.1, 1] }}
             transition={{ duration: 2, repeat: Infinity, ease: "easeInOut" }}
-            className="w-20 h-20 rounded-2xl bg-theme-primary-20 flex items-center justify-center"
+            className="flex h-20 w-20 items-center justify-center rounded-2xl bg-theme-primary-20"
           >
-            <FolderSearch className="w-10 h-10 text-theme-primary" />
+            <FolderSearch className="h-10 w-10 text-theme-primary" />
           </motion.div>
           {/* Floating music notes */}
           {[0, 1, 2].map((i) => (
@@ -43,24 +44,24 @@ export function ScanningProgress({ folderPath }: ScanningProgressProps) {
                 repeat: Infinity,
                 delay: i * 0.3,
               }}
-              className="absolute top-0 left-1/2 -translate-x-1/2"
+              className="absolute left-1/2 top-0 -translate-x-1/2"
             >
-              <Music className="w-4 h-4 text-theme-primary" />
+              <Music className="h-4 w-4 text-theme-primary" />
             </motion.div>
           ))}
         </div>
 
         {/* Progress text */}
         <div>
-          <h3 className="text-xl font-semibold text-theme mb-2">Scanning for Tracks</h3>
-          <p className="text-theme-muted text-sm">
+          <h3 className="mb-2 text-xl font-semibold text-theme">Scanning for Tracks</h3>
+          <p className="text-sm text-theme-muted">
             Looking for audio files in <span className="font-medium text-theme">{folderName}</span>
           </p>
         </div>
 
         {/* Animated progress bar */}
-        <div className="w-full max-w-xs mx-auto">
-          <div className="h-1.5 rounded-full overflow-hidden bg-white/10">
+        <div className="mx-auto w-full max-w-xs">
+          <div className="h-1.5 overflow-hidden rounded-full bg-white/10">
             <motion.div
               className="h-full bg-theme-primary-solid"
               initial={{ x: "-100%" }}
@@ -76,9 +77,11 @@ export function ScanningProgress({ folderPath }: ScanningProgressProps) {
         </div>
 
         {/* Skeleton preview of what's loading */}
-        <div className="pt-4 space-y-3">
-          <p className="text-xs text-theme-muted uppercase tracking-wider">Preparing your session</p>
-          <div className="flex gap-4 justify-center">
+        <div className="space-y-3 pt-4">
+          <p className="text-xs uppercase tracking-wider text-theme-muted">
+            Preparing your session
+          </p>
+          <div className="flex justify-center gap-4">
             <div className="space-y-2">
               <Skeleton className="h-16 w-16 rounded-lg" />
               <Skeleton className="h-2 w-16" />

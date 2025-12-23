@@ -3,6 +3,7 @@
 ## The Problem
 
 You're seeing this error:
+
 ```
 Error: listen EPERM: operation not permitted 127.0.0.1:3001
 ```
@@ -14,6 +15,7 @@ This means macOS is blocking Node.js from binding to network ports. This is a **
 ### Solution 1: Check macOS Firewall (Most Likely)
 
 1. **Open System Settings**
+
    ```
    System Settings → Network → Firewall
    ```
@@ -36,6 +38,7 @@ This means macOS is blocking Node.js from binding to network ports. This is a **
 ### Solution 2: Check for Security Software
 
 Do you have any of these installed?
+
 - Little Snitch
 - Lulu
 - Radio Silence
@@ -139,5 +142,3 @@ If this also gives EPERM, it's definitely a system-wide block on port binding.
 ---
 
 **Most likely solution**: Check System Settings → Network → Firewall and allow Node.js! 🔥
-
-

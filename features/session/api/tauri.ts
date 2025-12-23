@@ -1,14 +1,12 @@
-import { invoke } from "@tauri-apps/api/tauri";
 import { listen, UnlistenFn } from "@tauri-apps/api/event";
-import type { ScanResult, ScanProgress } from "../types";
+import { invoke } from "@tauri-apps/api/tauri";
+
+import type { ScanProgress, ScanResult } from "../types";
 
 /**
  * Scan a folder for audio files with progress events
  */
-export async function scanFolder(
-  path: string,
-  shuffle: boolean = false
-): Promise<ScanResult> {
+export async function scanFolder(path: string, shuffle: boolean = false): Promise<ScanResult> {
   const result = await invoke<{
     tracks: string[];
     ignored: number;
@@ -36,10 +34,7 @@ export async function onScanProgress(
 /**
  * Select a folder using the native dialog
  */
-export async function selectFolder(
-  title?: string,
-  defaultPath?: string
-): Promise<string | null> {
+export async function selectFolder(title?: string, defaultPath?: string): Promise<string | null> {
   // Use Tauri dialog API directly
   const { open } = await import("@tauri-apps/api/dialog");
   const selected = await open({

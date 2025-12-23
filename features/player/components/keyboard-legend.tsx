@@ -1,8 +1,8 @@
 "use client";
 
-import { useState, memo, useCallback } from "react";
-import { motion, AnimatePresence } from "framer-motion";
+import { AnimatePresence, motion } from "framer-motion";
 import { Keyboard, X } from "lucide-react";
+import { memo, useCallback, useState } from "react";
 
 const SHORTCUTS = [
   { key: "A", action: "Move/Keep track", isPrimary: true },
@@ -37,12 +37,12 @@ export const KeyboardLegend = memo(function KeyboardLegend() {
         animate={{ opacity: 1, scale: 1 }}
         transition={{ delay: 1 }}
         onClick={openModal}
-        className="fixed bottom-6 right-6 z-40 flex items-center gap-2 px-4 py-2.5 rounded-full transition-all hover:scale-105 bg-white/10 text-white/80 border border-white/10"
+        className="fixed bottom-6 right-6 z-40 flex items-center gap-2 rounded-full border border-white/10 bg-white/10 px-4 py-2.5 text-white/80 transition-all hover:scale-105"
         title="Keyboard shortcuts (press ? to toggle)"
         aria-label="Show keyboard shortcuts"
       >
-        <Keyboard className="w-4 h-4" />
-        <span className="text-xs font-medium hidden sm:inline">Shortcuts</span>
+        <Keyboard className="h-4 w-4" />
+        <span className="hidden text-xs font-medium sm:inline">Shortcuts</span>
       </motion.button>
 
       {/* Modal */}
@@ -62,7 +62,7 @@ export const KeyboardLegend = memo(function KeyboardLegend() {
 
             {/* Modal Container */}
             <div
-              className="fixed inset-0 z-50 flex items-center justify-center p-4 pointer-events-none"
+              className="pointer-events-none fixed inset-0 z-50 flex items-center justify-center p-4"
               role="dialog"
               aria-modal="true"
               aria-labelledby="shortcuts-title"
@@ -73,13 +73,13 @@ export const KeyboardLegend = memo(function KeyboardLegend() {
                 animate={{ opacity: 1, scale: 1, y: 0 }}
                 exit={{ opacity: 0, scale: 0.95, y: 20 }}
                 transition={{ type: "spring", duration: 0.4, bounce: 0.2 }}
-                className="relative w-full max-w-md h-[600px] max-h-[85vh] rounded-2xl overflow-hidden flex flex-col pointer-events-auto bg-theme border border-theme"
+                className="pointer-events-auto relative flex h-[600px] max-h-[85vh] w-full max-w-md flex-col overflow-hidden rounded-2xl border bg-theme border-theme"
               >
                 {/* Header */}
-                <header className="flex items-center justify-between p-5 border-b border-theme flex-shrink-0">
+                <header className="flex flex-shrink-0 items-center justify-between border-b p-5 border-theme">
                   <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-xl flex items-center justify-center bg-theme-primary-15">
-                      <Keyboard className="w-5 h-5 text-theme-primary" />
+                    <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-theme-primary-15">
+                      <Keyboard className="h-5 w-5 text-theme-primary" />
                     </div>
                     <div>
                       <h2 id="shortcuts-title" className="text-xl font-bold text-theme">
@@ -90,10 +90,10 @@ export const KeyboardLegend = memo(function KeyboardLegend() {
                   </div>
                   <button
                     onClick={closeModal}
-                    className="p-2 rounded-lg hover:bg-white/10 transition-colors focus:outline-none focus:ring-2 ring-theme-primary"
+                    className="rounded-lg p-2 ring-theme-primary transition-colors hover:bg-white/10 focus:outline-none focus:ring-2"
                     aria-label="Close shortcuts"
                   >
-                    <X className="w-5 h-5 text-theme-muted" />
+                    <X className="h-5 w-5 text-theme-muted" />
                   </button>
                 </header>
 
@@ -105,15 +105,13 @@ export const KeyboardLegend = memo(function KeyboardLegend() {
                         key={shortcut.key}
                         initial={{ opacity: 0, x: -10 }}
                         animate={{ opacity: 1, x: 0 }}
-                        className="flex items-center justify-between px-4 py-3 rounded-lg bg-white/5"
+                        className="flex items-center justify-between rounded-lg bg-white/5 px-4 py-3"
                       >
-                        <span className="text-sm text-white/80">
-                          {shortcut.action}
-                        </span>
+                        <span className="text-sm text-white/80">{shortcut.action}</span>
                         <kbd
-                          className={`px-3 py-1.5 rounded-md text-sm font-mono font-semibold ${
+                          className={`rounded-md px-3 py-1.5 font-mono text-sm font-semibold ${
                             shortcut.isPrimary
-                              ? "bg-theme-primary-solid text-black"
+                              ? "text-black bg-theme-primary-solid"
                               : "bg-white/10 text-white/70"
                           }`}
                         >
@@ -125,8 +123,8 @@ export const KeyboardLegend = memo(function KeyboardLegend() {
                 </div>
 
                 {/* Footer */}
-                <footer className="p-5 border-t border-theme flex-shrink-0">
-                  <p className="text-xs text-theme-muted text-center">
+                <footer className="flex-shrink-0 border-t p-5 border-theme">
+                  <p className="text-center text-xs text-theme-muted">
                     Pro tip: Keep your hands on the keyboard for maximum speed
                   </p>
                 </footer>

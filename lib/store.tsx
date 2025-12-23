@@ -1,7 +1,8 @@
 "use client";
 
-import React, { createContext, useContext, useState, useEffect, useCallback } from "react";
-import { Theme, themes, getTheme, getThemeCssVariables } from "./themes";
+import React, { createContext, useCallback, useContext, useEffect, useState } from "react";
+
+import { getTheme, getThemeCssVariables, Theme, themes } from "./themes";
 
 // Profile types
 export interface SmartPlaySettings {
@@ -126,10 +127,26 @@ interface AppContextType {
 const AppContext = createContext<AppContextType | undefined>(undefined);
 
 export function AppProvider({ children }: { children: React.ReactNode }) {
-  const [currentTheme, setCurrentTheme] = useState<Theme>(themes[0]);
-  const [currentProfile, setCurrentProfile] = useState<Profile>(defaultProfile);
-  const [allProfiles, setAllProfiles] = useState<Profile[]>([defaultProfile]);
-  const [isInitialized, setIsInitialized] = useState(false);
+  // Initialize state with lazy initializers to avoid setState in effect
+  const [currentProfile, setCurrentProfile] = useState<Profile>(() => {
+    if (typeof window === "undefined") return defaultProfile;
+    const settings = getProfileSettings();
+    return settings.profiles.find((p) => p.id === settings.activeProfileId) || defaultProfile;
+  });
+
+  const [allProfiles, setAllProfiles] = useState<Profile[]>(() => {
+    if (typeof window === "undefined") return [defaultProfile];
+    const settings = getProfileSettings();
+    return settings.profiles;
+  });
+
+  const [currentTheme, setCurrentTheme] = useState<Theme>(() => {
+    if (typeof window === "undefined") return themes[0];
+    const settings = getProfileSettings();
+    const activeProfile =
+      settings.profiles.find((p) => p.id === settings.activeProfileId) || defaultProfile;
+    return getTheme(activeProfile.activeThemeId);
+  });
 
   const applyTheme = useCallback((theme: Theme) => {
     const cssVariables = getThemeCssVariables(theme);
@@ -141,19 +158,10 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     document.body.style.color = theme.colors.text;
   }, []);
 
+  // Apply theme on mount (DOM manipulation only, no state updates)
   useEffect(() => {
-    // Load settings from localStorage on mount
-    const settings = getProfileSettings();
-    const activeProfile =
-      settings.profiles.find((p) => p.id === settings.activeProfileId) || defaultProfile;
-    const activeTheme = getTheme(activeProfile.activeThemeId);
-
-    setCurrentProfile(activeProfile);
-    setAllProfiles(settings.profiles);
-    setCurrentTheme(activeTheme);
-    applyTheme(activeTheme);
-    setIsInitialized(true);
-  }, [applyTheme]);
+    applyTheme(currentTheme);
+  }, [applyTheme, currentTheme]);
 
   const setTheme = useCallback(
     (themeId: string) => {
@@ -311,11 +319,6 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     },
     [setProfile]
   );
-
-  // Don't render children until initialized to avoid flash
-  if (!isInitialized) {
-    return null;
-  }
 
   return (
     <AppContext.Provider

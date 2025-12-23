@@ -51,6 +51,7 @@ rm -rf icon.iconset
 ## Icon Design Tips
 
 For best results, your source icon should:
+
 - Be at least 1024x1024 pixels
 - Use a transparent background (PNG)
 - Have a simple, recognizable design
@@ -60,6 +61,7 @@ For best results, your source icon should:
 ## Suggested Icon
 
 For Vibe Machine, consider an icon featuring:
+
 - Music waveform
 - Vinyl record
 - Headphones
@@ -67,6 +69,7 @@ For Vibe Machine, consider an icon featuring:
 - Abstract audio visualization
 
 With colors matching the app theme:
+
 - Purple (#A855F7)
 - Pink (#EC4899)
 - Dark background
@@ -74,5 +77,3 @@ With colors matching the app theme:
 ## Temporary Icons
 
 Until you create custom icons, Tauri will use default icons. The app will still work fine, but custom icons make it look more professional.
-
-

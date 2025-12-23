@@ -1,7 +1,8 @@
 "use client";
 
-import { useRef, useState, useCallback, useEffect } from "react";
 import { motion } from "framer-motion";
+import { useCallback, useEffect, useRef, useState } from "react";
+
 import type { FrequencyBand } from "@/lib/audio-analyzer";
 import { cn } from "@/lib/utils";
 
@@ -34,10 +35,12 @@ export function SeekableProgress({
 
   // Use real waveform data or generate placeholder
   const barCount = waveformPeaks ? waveformPeaks.length : 100;
-  const bars = waveformPeaks || Array.from({ length: barCount }).map((_, i) => {
-    const seed = Math.sin(i * 0.5) * 0.5 + Math.sin(i * 0.3) * 0.3 + Math.sin(i * 0.7) * 0.2;
-    return Math.max(0.1, Math.min(1, 0.3 + seed * 0.5 + Math.sin(i * 0.2) * 0.2));
-  });
+  const bars =
+    waveformPeaks ||
+    Array.from({ length: barCount }).map((_, i) => {
+      const seed = Math.sin(i * 0.5) * 0.5 + Math.sin(i * 0.3) * 0.3 + Math.sin(i * 0.7) * 0.2;
+      return Math.max(0.1, Math.min(1, 0.3 + seed * 0.5 + Math.sin(i * 0.2) * 0.2));
+    });
 
   // Get color based on dominant frequency (Rekordbox-style)
   const getFrequencyColor = (freqBand: FrequencyBand | undefined, isActive: boolean): string => {
@@ -154,7 +157,7 @@ export function SeekableProgress({
       <div
         ref={containerRef}
         className={cn(
-          "relative h-16 lg:h-20 rounded-xl overflow-hidden transition-opacity bg-white/[0.02]",
+          "relative h-16 overflow-hidden rounded-xl bg-white/[0.02] transition-opacity lg:h-20",
           isLoaded ? "cursor-pointer" : "cursor-not-allowed opacity-50"
         )}
         onMouseEnter={() => setIsHovering(true)}
@@ -186,15 +189,17 @@ export function SeekableProgress({
           {bars.map((height, i) => {
             const barProgress = ((i + 0.5) / bars.length) * 100;
             const isActive = barProgress <= progress;
-            const isHovered = (isHovering || isDragging) && barProgress <= hoverPosition && !isActive;
+            const isHovered =
+              (isHovering || isDragging) && barProgress <= hoverPosition && !isActive;
 
             // Height ranges from 15% to 75% (reduced from 95% for better dynamics visibility)
             const barHeight = 15 + height * 60;
 
             // Get frequency data for this bar if available
-            const freqIndex = frequencyData && frequencyData.length > 0
-              ? Math.floor((i / bars.length) * frequencyData.length)
-              : undefined;
+            const freqIndex =
+              frequencyData && frequencyData.length > 0
+                ? Math.floor((i / bars.length) * frequencyData.length)
+                : undefined;
             const freqBand = freqIndex !== undefined ? frequencyData?.[freqIndex] : undefined;
 
             return (
@@ -216,7 +221,7 @@ export function SeekableProgress({
         {/* Playhead */}
         {duration > 0 && (
           <motion.div
-            className="absolute top-0 bottom-0 w-1 rounded-full z-20"
+            className="absolute bottom-0 top-0 z-20 w-1 rounded-full"
             style={{
               left: `calc(${progress}% - 2px)`,
               backgroundColor: "#fff",
@@ -232,7 +237,7 @@ export function SeekableProgress({
           <motion.div
             initial={{ opacity: 0, y: 5 }}
             animate={{ opacity: 1, y: 0 }}
-            className="absolute -top-10 px-3 py-1.5 rounded-lg text-sm font-mono font-bold pointer-events-none z-30"
+            className="pointer-events-none absolute -top-10 z-30 rounded-lg px-3 py-1.5 font-mono text-sm font-bold"
             style={{
               left: `${hoverPosition}%`,
               transform: "translateX(-50%)",
@@ -248,7 +253,7 @@ export function SeekableProgress({
         {/* Hover Line */}
         {(isHovering || isDragging) && duration > 0 && (
           <div
-            className="absolute top-0 bottom-0 w-px pointer-events-none z-10"
+            className="pointer-events-none absolute bottom-0 top-0 z-10 w-px"
             style={{
               left: `${hoverPosition}%`,
               backgroundColor: "rgba(255,255,255,0.4)",
@@ -265,14 +270,14 @@ export function SeekableProgress({
       </div>
 
       {/* Time Display */}
-      <div className="flex justify-between items-center text-base font-mono px-1">
+      <div className="flex items-center justify-between px-1 font-mono text-base">
         <span
           key={`current-time-${Math.floor(currentTime)}`}
-          className="tabular-nums font-bold text-lg text-theme-primary"
+          className="text-lg font-bold tabular-nums text-theme-primary"
         >
           {formatTime(currentTime)}
         </span>
-        <span className="text-theme-muted tabular-nums">{formatTime(duration)}</span>
+        <span className="tabular-nums text-theme-muted">{formatTime(duration)}</span>
       </div>
     </div>
   );

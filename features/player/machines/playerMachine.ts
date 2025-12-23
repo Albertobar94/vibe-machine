@@ -1,10 +1,6 @@
 import { assign, setup } from "xstate";
-import type {
-  TrackMetadata,
-  Decision,
-  SmartPlayPreset,
-  SmartPlaySettings,
-} from "../types";
+
+import type { Decision, SmartPlayPreset, SmartPlaySettings, TrackMetadata } from "../types";
 import { BUILT_IN_PRESETS, DEFAULT_SMART_PLAY_SETTINGS } from "../types";
 
 // Context
@@ -77,10 +73,7 @@ export type PlayerEvent =
   | { type: "PRESET_DELETE"; presetId: string }
   | { type: "PRESET_DUPLICATE"; presetId: string };
 
-const getPresetById = (
-  presets: SmartPlayPreset[],
-  id: string
-): SmartPlayPreset => {
+const getPresetById = (presets: SmartPlayPreset[], id: string): SmartPlayPreset => {
   return presets.find((p) => p.id === id) || BUILT_IN_PRESETS[0];
 };
 
@@ -165,8 +158,7 @@ export const playerMachine = setup({
       },
     }),
     seekForward5s: assign({
-      currentTime: ({ context }) =>
-        Math.min(context.currentTime + 5, context.duration),
+      currentTime: ({ context }) => Math.min(context.currentTime + 5, context.duration),
     }),
     seekBackward5s: assign({
       currentTime: ({ context }) => Math.max(context.currentTime - 5, 0),
@@ -184,8 +176,7 @@ export const playerMachine = setup({
         return {
           ...context.smartPlay,
           currentSectionIndex: newIndex,
-          sectionStartTime:
-            context.smartPlay.activePreset.timestamps[newIndex] || 0,
+          sectionStartTime: context.smartPlay.activePreset.timestamps[newIndex] || 0,
         };
       },
     }),
@@ -195,8 +186,7 @@ export const playerMachine = setup({
         return {
           ...context.smartPlay,
           currentSectionIndex: newIndex,
-          sectionStartTime:
-            context.smartPlay.activePreset.timestamps[newIndex] || 0,
+          sectionStartTime: context.smartPlay.activePreset.timestamps[newIndex] || 0,
         };
       },
     }),
@@ -213,10 +203,7 @@ export const playerMachine = setup({
     selectPreset: assign({
       smartPlay: ({ context, event }) => {
         if (event.type !== "PRESET_SELECT") return context.smartPlay;
-        const preset = getPresetById(
-          context.smartPlay.settings.presets,
-          event.presetId
-        );
+        const preset = getPresetById(context.smartPlay.settings.presets, event.presetId);
         return {
           ...context.smartPlay,
           settings: {
@@ -250,9 +237,7 @@ export const playerMachine = setup({
       smartPlay: ({ context, event }) => {
         if (event.type !== "PRESET_UPDATE") return context.smartPlay;
         const updatedPresets = context.smartPlay.settings.presets.map((p) =>
-          p.id === event.presetId && !p.isBuiltIn
-            ? { ...p, ...event.changes }
-            : p
+          p.id === event.presetId && !p.isBuiltIn ? { ...p, ...event.changes } : p
         );
         return {
           ...context.smartPlay,
@@ -288,9 +273,7 @@ export const playerMachine = setup({
     duplicatePreset: assign({
       smartPlay: ({ context, event }) => {
         if (event.type !== "PRESET_DUPLICATE") return context.smartPlay;
-        const original = context.smartPlay.settings.presets.find(
-          (p) => p.id === event.presetId
-        );
+        const original = context.smartPlay.settings.presets.find((p) => p.id === event.presetId);
         if (!original) return context.smartPlay;
         const duplicate: SmartPlayPreset = {
           ...original,
