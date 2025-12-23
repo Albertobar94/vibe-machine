@@ -2,6 +2,7 @@
 
 import { AnimatePresence, motion } from "framer-motion";
 import { CheckCircle2, FileText, Loader2, RotateCcw, X, XCircle } from "lucide-react";
+import React from "react";
 
 interface Operation {
   id: string;

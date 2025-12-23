@@ -1,7 +1,7 @@
 "use client";
 
 import { motion } from "framer-motion";
-import { useCallback, useEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 
 import type { FrequencyBand } from "@/lib/audio-analyzer";
 import { cn } from "@/lib/utils";
@@ -172,6 +172,7 @@ export function SeekableProgress({
         aria-valuetext={`${formatTime(currentTime)} of ${formatTime(duration)}`}
         aria-disabled={!isLoaded}
         tabIndex={isLoaded ? 0 : -1}
+        data-testid="progress-bar"
         onKeyDown={(e) => {
           if (!isLoaded || duration <= 0) return;
           const step = duration * 0.05;
@@ -274,10 +275,13 @@ export function SeekableProgress({
         <span
           key={`current-time-${Math.floor(currentTime)}`}
           className="text-lg font-bold tabular-nums text-theme-primary"
+          data-testid="current-time"
         >
           {formatTime(currentTime)}
         </span>
-        <span className="tabular-nums text-theme-muted">{formatTime(duration)}</span>
+        <span className="tabular-nums text-theme-muted" data-testid="total-duration">
+          {formatTime(duration)}
+        </span>
       </div>
     </div>
   );

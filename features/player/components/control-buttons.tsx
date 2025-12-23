@@ -2,7 +2,7 @@
 
 import { motion } from "framer-motion";
 import { FolderInput, Heart, LogOut, RotateCcw, SkipForward, Trash2 } from "lucide-react";
-import { memo, useCallback } from "react";
+import React, { memo, useCallback } from "react";
 
 import { ActionButton } from "@/components/ui/action-button";
 
@@ -50,6 +50,7 @@ export const ControlButtons = memo(function ControlButtons({
               variant="primary"
               size="xl"
               featured
+              data-testid="like-button"
             />
 
             {/* Divider */}
@@ -65,6 +66,7 @@ export const ControlButtons = memo(function ControlButtons({
               onClick={handleDislike}
               variant="danger"
               size="lg"
+              data-testid="dislike-button"
             />
 
             <ActionButton
@@ -74,6 +76,7 @@ export const ControlButtons = memo(function ControlButtons({
               onClick={handleSkip}
               variant="ghost"
               size="md"
+              data-testid="skip-button"
             />
           </div>
 
@@ -90,6 +93,7 @@ export const ControlButtons = memo(function ControlButtons({
               label="End Session"
               shortcut="Q"
               onClick={handleQuit}
+              data-testid="quit-button"
             />
           </div>
 
@@ -107,6 +111,7 @@ interface SecondaryButtonProps {
   label: string;
   shortcut: string;
   onClick: () => void;
+  "data-testid"?: string;
 }
 
 const SecondaryButton = memo(function SecondaryButton({
@@ -114,12 +119,14 @@ const SecondaryButton = memo(function SecondaryButton({
   label,
   shortcut,
   onClick,
+  "data-testid": dataTestId,
 }: SecondaryButtonProps) {
   return (
     <button
       onClick={onClick}
       className="flex items-center gap-2 rounded-xl bg-white/5 px-4 py-2.5 text-sm text-theme-muted ring-theme-primary transition-all hover:bg-white/10 focus:outline-none focus:ring-2"
       aria-label={`${label} (${shortcut})`}
+      data-testid={dataTestId}
     >
       {icon}
       <span className="font-medium">{label}</span>

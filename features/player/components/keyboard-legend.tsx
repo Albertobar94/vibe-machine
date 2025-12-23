@@ -2,7 +2,7 @@
 
 import { AnimatePresence, motion } from "framer-motion";
 import { Keyboard, X } from "lucide-react";
-import { memo, useCallback, useState } from "react";
+import React, { memo, useCallback, useState } from "react";
 
 const SHORTCUTS = [
   { key: "A", action: "Move/Keep track", isPrimary: true },
@@ -40,6 +40,7 @@ export const KeyboardLegend = memo(function KeyboardLegend() {
         className="fixed bottom-6 right-6 z-40 flex items-center gap-2 rounded-full border border-white/10 bg-white/10 px-4 py-2.5 text-white/80 transition-all hover:scale-105"
         title="Keyboard shortcuts (press ? to toggle)"
         aria-label="Show keyboard shortcuts"
+        data-testid="keyboard-legend-container"
       >
         <Keyboard className="h-4 w-4" />
         <span className="hidden text-xs font-medium sm:inline">Shortcuts</span>

@@ -20,7 +20,7 @@ import {
   Volume2,
   Zap,
 } from "lucide-react";
-import { useCallback, useEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
@@ -582,6 +582,7 @@ export function TrackDisplay({
                   src={artworkUrl}
                   alt={`Album artwork for ${metadata.title}`}
                   className="h-full w-full object-cover"
+                  data-testid="album-artwork"
                 />
               ) : (
                 <div className="flex h-full w-full flex-col items-center justify-center gap-3">
@@ -602,9 +603,9 @@ export function TrackDisplay({
                   className="flex h-24 w-24 items-center justify-center rounded-full bg-theme-primary-solid"
                 >
                   {isPlaying ? (
-                    <Pause className="h-10 w-10 text-black" />
+                    <Pause className="h-10 w-10 text-black" data-testid="pause-button" />
                   ) : (
-                    <Play className="ml-1 h-10 w-10 text-black" />
+                    <Play className="ml-1 h-10 w-10 text-black" data-testid="play-button" />
                   )}
                 </motion.div>
               </div>
@@ -638,6 +639,7 @@ export function TrackDisplay({
                 initial={{ opacity: 0, y: 10 }}
                 animate={{ opacity: 1, y: 0 }}
                 className="line-clamp-2 text-2xl font-black leading-tight text-theme lg:text-3xl"
+                data-testid="track-title"
               >
                 {metadata.title || "Unknown Title"}
               </motion.h1>
@@ -646,6 +648,7 @@ export function TrackDisplay({
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: 0.05 }}
                 className="line-clamp-1 text-lg font-semibold text-theme-secondary lg:text-xl"
+                data-testid="track-artist"
               >
                 {metadata.artist || "Unknown Artist"}
               </motion.p>
@@ -655,6 +658,7 @@ export function TrackDisplay({
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ delay: 0.1 }}
                   className="line-clamp-1 text-base text-theme-muted"
+                  data-testid="track-album"
                 >
                   {metadata.album}
                 </motion.p>
@@ -927,6 +931,7 @@ function TrackControls({
             variant="muted"
             shortcut="E"
             title="Move track to edit folder for improvements (E)"
+            data-testid="edit-button"
           />
         )}
         <CompactButton
@@ -959,6 +964,7 @@ interface CompactButtonProps {
   title?: string;
   ariaLabel?: string;
   disabled?: boolean;
+  "data-testid"?: string;
 }
 
 function CompactButton({
@@ -970,6 +976,7 @@ function CompactButton({
   title,
   ariaLabel,
   disabled = false,
+  "data-testid": dataTestId,
 }: CompactButtonProps) {
   const isPrimary = variant === "primary";
 
@@ -994,6 +1001,7 @@ function CompactButton({
       title={title}
       aria-label={ariaLabel || (shortcut ? `${label} (${shortcut})` : label)}
       aria-disabled={disabled}
+      data-testid={dataTestId}
     >
       {icon}
       <span>{label}</span>

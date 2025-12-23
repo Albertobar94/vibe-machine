@@ -17,7 +17,10 @@ export interface WaveformData {
 export async function analyzeAudio(audioElement: HTMLAudioElement): Promise<WaveformData | null> {
   return new Promise((resolve) => {
     try {
-      const audioContext = new (window.AudioContext || (window as any).webkitAudioContext)();
+      const audioContext = new (
+        window.AudioContext ||
+        (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext
+      )();
       const src = audioElement.src;
 
       fetch(src)

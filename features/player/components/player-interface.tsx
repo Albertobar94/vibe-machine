@@ -2,7 +2,7 @@
 
 import { AnimatePresence, motion } from "framer-motion";
 import { AlertCircle, ArrowLeft, FolderOpen, Loader2, Trophy } from "lucide-react";
-import { useCallback, useEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 
 import { OperationQueueIndicator } from "@/components/operation-queue-indicator";
 import { Button } from "@/components/ui/button";
@@ -378,7 +378,10 @@ export function PlayerInterface({
   }
 
   return (
-    <div className="relative flex h-full w-full flex-col overflow-hidden">
+    <div
+      className="relative flex h-full w-full flex-col overflow-hidden"
+      data-testid="player-container"
+    >
       <audio ref={audioRef} preload="auto" aria-label="Track audio player" />
 
       {/* Animated Background */}

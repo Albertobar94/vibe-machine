@@ -32,6 +32,7 @@ export const StatsBar = memo(function StatsBar({
         className="flex items-center justify-between gap-3 rounded-2xl border bg-theme-card p-4 backdrop-blur-xl border-theme sm:gap-6 sm:p-5"
         role="region"
         aria-label="Session statistics"
+        data-testid="stats-bar-container"
       >
         {/* Left: Track Counter - Simplified */}
         <div className="flex items-center gap-3 sm:gap-4">
@@ -50,7 +51,10 @@ export const StatsBar = memo(function StatsBar({
 
           <div>
             <div className="flex items-baseline gap-1.5">
-              <span className="text-3xl font-bold tabular-nums text-theme-primary sm:text-4xl">
+              <span
+                className="text-3xl font-bold tabular-nums text-theme-primary sm:text-4xl"
+                data-testid="tracks-processed-count"
+              >
                 {currentTrack}
               </span>
               <span className="text-base font-medium text-white/40 sm:text-lg">
@@ -64,7 +68,10 @@ export const StatsBar = memo(function StatsBar({
         {/* Center: Session Progress - Subtle */}
         <div className="hidden max-w-sm flex-1 flex-col items-center gap-2 md:flex">
           <div className="w-full">
-            <div className="h-1 overflow-hidden rounded-full bg-white/5">
+            <div
+              className="h-1 overflow-hidden rounded-full bg-white/5"
+              data-testid="session-progress-bar"
+            >
               <motion.div
                 className="h-full rounded-full opacity-70 bg-theme-primary-solid"
                 initial={{ width: 0 }}
@@ -77,13 +84,24 @@ export const StatsBar = memo(function StatsBar({
 
         {/* Right: Stats */}
         <div className="flex items-center gap-1.5 sm:gap-2">
-          <StatPill icon={<Heart className="h-4 w-4" />} value={stats.liked} label="Liked" />
-          <StatPill icon={<Trash2 className="h-4 w-4" />} value={stats.disliked} label="Trashed" />
+          <StatPill
+            icon={<Heart className="h-4 w-4" />}
+            value={stats.liked}
+            label="Liked"
+            testId="liked-count"
+          />
+          <StatPill
+            icon={<Trash2 className="h-4 w-4" />}
+            value={stats.disliked}
+            label="Trashed"
+            testId="disliked-count"
+          />
           <StatPill
             icon={<SkipForward className="h-4 w-4" />}
             value={stats.skipped}
             label="Skipped"
             hideOnMobile
+            testId="skipped-count"
           />
         </div>
       </div>
@@ -96,9 +114,16 @@ interface StatPillProps {
   value: number;
   label: string;
   hideOnMobile?: boolean;
+  testId?: string;
 }
 
-const StatPill = memo(function StatPill({ icon, value, label, hideOnMobile }: StatPillProps) {
+const StatPill = memo(function StatPill({
+  icon,
+  value,
+  label,
+  hideOnMobile,
+  testId,
+}: StatPillProps) {
   return (
     <motion.div
       key={value}
@@ -110,6 +135,7 @@ const StatPill = memo(function StatPill({ icon, value, label, hideOnMobile }: St
       }`}
       role="status"
       aria-label={`${label}: ${value}`}
+      data-testid={testId}
     >
       <span className="opacity-50">{icon}</span>
       <span className="text-sm font-bold tabular-nums">{value}</span>

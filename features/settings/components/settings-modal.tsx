@@ -13,6 +13,7 @@ import {
   User,
   X,
 } from "lucide-react";
+import React from "react";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { Badge } from "@/components/ui/badge";
@@ -122,6 +123,7 @@ export function SettingsModal({ isOpen, onClose }: SettingsModalProps) {
               exit={{ opacity: 0, scale: 0.95, y: 20 }}
               transition={{ type: "spring", duration: 0.4, bounce: 0.2 }}
               className="pointer-events-auto relative flex h-[650px] max-h-[90vh] w-full max-w-3xl flex-col overflow-hidden rounded-2xl border bg-theme border-theme"
+              data-testid="settings-dialog"
             >
               {/* Header */}
               <header className="flex flex-shrink-0 items-center justify-between border-b p-5 border-theme">
@@ -249,6 +251,7 @@ export function SettingsModal({ isOpen, onClose }: SettingsModalProps) {
                           className="flex-1 rounded-xl border bg-white/5 px-4 py-3 ring-theme-primary text-theme border-theme placeholder:text-theme-muted focus:outline-none focus:ring-2"
                           autoFocus
                           aria-label="New profile name"
+                          data-testid="profile-name-input"
                         />
                         <Button
                           onClick={handleCreateProfile}
@@ -274,6 +277,7 @@ export function SettingsModal({ isOpen, onClose }: SettingsModalProps) {
                         onClick={() => setShowNewProfileInput(true)}
                         variant="outline"
                         className="w-full border-dashed py-6 text-theme-muted border-theme hover:bg-white/5 hover:text-theme"
+                        data-testid="create-profile-button"
                       >
                         <Plus className="mr-2 h-4 w-4" />
                         Create New Profile
@@ -342,13 +346,15 @@ function TabButton({
   icon: React.ReactNode;
   label: string;
 }) {
+  const testId = `${label.toLowerCase().replace(/\s+/g, "")}-tab`;
   return (
     <button
       onClick={onClick}
       role="tab"
       aria-selected={active}
       aria-controls={`${label.toLowerCase().replace(/\s+/g, "")}-panel`}
-      id={`${label.toLowerCase().replace(/\s+/g, "")}-tab`}
+      id={testId}
+      data-testid={testId}
       className={cn(
         "flex flex-1 items-center justify-center gap-2 border-b-[3px] px-4 py-4 text-sm font-semibold ring-theme-primary transition-all hover:bg-white/5 focus:outline-none focus:ring-2 focus:ring-inset",
         active
@@ -385,6 +391,7 @@ function ThemeCard({
         } as React.CSSProperties
       }
       aria-pressed={isActive}
+      data-testid={`theme-card-${themeOption.id}`}
     >
       <div className="mb-3 flex items-center justify-between">
         <div>
@@ -478,6 +485,7 @@ function ProfileCard({
               className="rounded-lg p-2 text-theme-muted ring-red-500/50 transition-colors hover:bg-red-500/20 hover:text-red-400 focus:outline-none focus:ring-2"
               title="Delete profile"
               aria-label={`Delete ${profileData.name}`}
+              data-testid={`delete-profile-button-${profileData.id}`}
             >
               <Trash2 className="h-4 w-4" />
             </button>
@@ -659,6 +667,7 @@ function SmartPlaySettingsPanel({ settings, onUpdate }: SmartPlaySettingsPanelPr
           enabled ? "bg-theme-primary-10" : "bg-white/[0.02]"
         )}
         onClick={() => handleEnabledChange(!enabled)}
+        data-testid="smart-play-toggle"
       >
         <div>
           <p className="font-semibold text-theme">Smart Play</p>
@@ -745,6 +754,7 @@ function SmartPlaySettingsPanel({ settings, onUpdate }: SmartPlaySettingsPanelPr
               ((duration - 3) / 12) * 100
             }%, rgba(255,255,255,0.1) ${((duration - 3) / 12) * 100}%, rgba(255,255,255,0.1) 100%)`,
           }}
+          data-testid="smart-play-duration-slider"
         />
         <div className="mt-1 flex justify-between text-xs text-theme-muted">
           <span>3s</span>
@@ -880,6 +890,7 @@ function EditFolderSettingsPanel({ settings, onUpdate }: EditFolderSettingsPanel
             role="switch"
             aria-checked={settings.enabled}
             aria-label="Toggle edit folder feature"
+            data-testid="edit-folder-toggle"
           >
             <span
               className={cn(
@@ -924,6 +935,7 @@ function EditFolderSettingsPanel({ settings, onUpdate }: EditFolderSettingsPanel
             <Button
               onClick={handleSelectFolder}
               className="w-full py-6 text-black bg-theme-primary-solid"
+              data-testid="edit-folder-select-button"
             >
               <FolderEdit className="mr-2 h-4 w-4" />
               Select Edit Folder
@@ -1012,6 +1024,7 @@ function AnimationSettingsPanel({ settings, onUpdate }: AnimationSettingsPanelPr
             role="switch"
             aria-checked={settings.enabled}
             aria-label="Toggle animations"
+            data-testid="animations-toggle"
           >
             <span
               className={cn(

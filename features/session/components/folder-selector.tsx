@@ -12,6 +12,7 @@ import {
   Sparkles,
   X,
 } from "lucide-react";
+import React from "react";
 import { useEffect, useState } from "react";
 
 import { Badge } from "@/components/ui/badge";
@@ -221,6 +222,7 @@ export function FolderSelector({ onStart }: FolderSelectorProps) {
               <button
                 onClick={() => setShowRootSettings(!showRootSettings)}
                 className="flex items-center gap-2 text-sm font-medium text-theme-muted transition-colors hover:text-theme"
+                data-testid="root-folder-settings-toggle"
               >
                 <Settings className="h-4 w-4" />
                 <span>Folder Browser Settings</span>
@@ -246,6 +248,7 @@ export function FolderSelector({ onStart }: FolderSelectorProps) {
                         variant="outline"
                         size="sm"
                         className={`flex-1 border-theme ${rootFolder ? "bg-theme-primary-10" : "bg-white/[0.03]"}`}
+                        data-testid="set-root-folder-button"
                       >
                         <Folder className="mr-2 h-4 w-4" />
                         {rootFolder ? truncatePath(rootFolder, 30) : "Set Root Folder"}
@@ -256,6 +259,7 @@ export function FolderSelector({ onStart }: FolderSelectorProps) {
                           variant="outline"
                           size="sm"
                           className="bg-white/[0.03] border-theme"
+                          data-testid="clear-root-folder-button"
                         >
                           <X className="h-4 w-4" />
                         </Button>
@@ -279,6 +283,7 @@ export function FolderSelector({ onStart }: FolderSelectorProps) {
                     variant="outline"
                     className="h-14 w-full justify-start overflow-hidden bg-white/[0.03] pr-10 text-left font-normal border-theme"
                     aria-label="Select source folder containing tracks to review"
+                    data-testid="source-folder-button"
                   >
                     <Folder
                       className={`mr-3 h-5 w-5 flex-shrink-0 ${sourcePath ? "text-theme-primary" : "text-theme-muted"}`}
@@ -295,6 +300,7 @@ export function FolderSelector({ onStart }: FolderSelectorProps) {
                       onClick={handleClearSource}
                       className="absolute right-2 top-1/2 -translate-y-1/2 rounded-md p-1.5 transition-colors hover:bg-white/10"
                       aria-label="Clear source folder"
+                      data-testid="clear-source-button"
                     >
                       <X className="h-4 w-4 text-theme-muted" />
                     </button>
@@ -307,6 +313,7 @@ export function FolderSelector({ onStart }: FolderSelectorProps) {
                     <button
                       onClick={() => setShowSourceDropdown(!showSourceDropdown)}
                       className="flex items-center gap-2 text-xs text-theme-muted transition-colors hover:text-theme"
+                      data-testid="recent-sources-toggle"
                     >
                       <Clock className="h-3 w-3" />
                       <span>Recent folders ({recentSources.length})</span>
@@ -324,6 +331,7 @@ export function FolderSelector({ onStart }: FolderSelectorProps) {
                           animate={{ height: "auto", opacity: 1 }}
                           exit={{ height: 0, opacity: 0 }}
                           className="mt-2 overflow-hidden rounded-lg border bg-theme-card border-theme"
+                          data-testid="recent-sources-dropdown"
                         >
                           <div className="max-h-40 overflow-y-auto">
                             {recentSources.map((path, idx) => (
@@ -367,6 +375,7 @@ export function FolderSelector({ onStart }: FolderSelectorProps) {
                     onClick={handleSelectDestination}
                     variant="outline"
                     className="h-14 w-full justify-start overflow-hidden bg-white/[0.03] pr-10 text-left font-normal border-theme"
+                    data-testid="destination-folder-button"
                   >
                     <FolderOpen
                       className={`mr-3 h-5 w-5 flex-shrink-0 ${destinationPath ? "text-theme-primary" : "text-theme-muted"}`}
@@ -385,6 +394,7 @@ export function FolderSelector({ onStart }: FolderSelectorProps) {
                       onClick={handleClearDestination}
                       className="absolute right-2 top-1/2 -translate-y-1/2 rounded-md p-1.5 transition-colors hover:bg-white/10"
                       aria-label="Clear destination folder"
+                      data-testid="clear-destination-button"
                     >
                       <X className="h-4 w-4 text-theme-muted" />
                     </button>
@@ -397,6 +407,7 @@ export function FolderSelector({ onStart }: FolderSelectorProps) {
                     <button
                       onClick={() => setShowDestDropdown(!showDestDropdown)}
                       className="flex items-center gap-2 text-xs text-theme-muted transition-colors hover:text-theme"
+                      data-testid="recent-destinations-toggle"
                     >
                       <Clock className="h-3 w-3" />
                       <span>Recent destinations ({recentDestinations.length})</span>
@@ -414,6 +425,7 @@ export function FolderSelector({ onStart }: FolderSelectorProps) {
                           animate={{ height: "auto", opacity: 1 }}
                           exit={{ height: 0, opacity: 0 }}
                           className="mt-2 overflow-hidden rounded-lg border bg-theme-card border-theme"
+                          data-testid="recent-destinations-dropdown"
                         >
                           <div className="max-h-40 overflow-y-auto">
                             {recentDestinations.map((path, idx) => (
@@ -461,6 +473,7 @@ export function FolderSelector({ onStart }: FolderSelectorProps) {
                 size="sm"
                 className={`min-w-16 ${shuffleMode ? "text-black bg-theme-primary-solid" : "bg-white/10 text-theme-muted"}`}
                 aria-pressed={shuffleMode}
+                data-testid="shuffle-toggle"
               >
                 {shuffleMode ? "ON" : "OFF"}
               </Button>
@@ -471,6 +484,7 @@ export function FolderSelector({ onStart }: FolderSelectorProps) {
               onClick={handleStart}
               disabled={!sourcePath}
               className="h-14 w-full text-lg font-bold text-black transition-all bg-theme-primary-solid disabled:opacity-40"
+              data-testid="start-session-button"
             >
               <Sparkles className="mr-2 h-5 w-5" />
               Start Session
