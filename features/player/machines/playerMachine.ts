@@ -11,6 +11,13 @@ export interface PlayerContext {
   currentMetadata: TrackMetadata | null;
   artwork: string | null;
 
+  // Prefetch system (READY BEFORE keydown)
+  prefetchedMetadata: TrackMetadata | null;
+  prefetchedArtwork: string | null; // Blob URL
+  preloadedAudioReady: boolean;
+  prefetchedFirstTimestamp: number | null; // Smart Play pre-calculated start position
+  activeAudioElement: "A" | "B"; // Dual audio element tracking
+
   // Playback state
   isPlaying: boolean;
   currentTime: number;
@@ -27,6 +34,15 @@ export interface PlayerContext {
     sectionStartTime: number;
   };
 
+  // Session statistics (moved from appMachine)
+  sessionStats: {
+    total: number;
+    liked: number;
+    disliked: number;
+    skipped: number;
+    edited: number;
+  };
+
   // Error
   error: string | null;
 }
@@ -37,6 +53,7 @@ export type PlayerEvent =
   | { type: "LOAD_TRACK"; trackPath: string }
   | { type: "TRACK_LOADED"; metadata: TrackMetadata; artwork: string | null }
   | { type: "LOAD_ERROR"; error: string }
+  | { type: "RETRY" } // Retry loading after error
   // Playback control
   | { type: "PLAY" }
   | { type: "PAUSE" }
@@ -51,6 +68,17 @@ export type PlayerEvent =
   | { type: "SKIP" }
   | { type: "EDIT" }
   | { type: "QUIT" }
+  // Prefetch system (background loading of next track)
+  | { type: "PREFETCH_START" }
+  | {
+      type: "PREFETCH_COMPLETE";
+      metadata: TrackMetadata;
+      artworkUrl: string | null; // Blob URL
+      firstTimestamp: number | null; // Smart Play pre-calculated start position
+    }
+  | { type: "AUDIO_PRELOAD_READY" } // Hidden audio element buffered and ready
+  | { type: "USE_PREFETCHED" } // Instant swap (prefetched → current)
+  | { type: "CLEAR_PREFETCH" } // Clear prefetch state
   // Smart Play events
   | { type: "SMART_PLAY_START" }
   | { type: "SMART_PLAY_STOP" }
@@ -82,6 +110,14 @@ const initialContext: PlayerContext = {
   currentIndex: 0,
   currentMetadata: null,
   artwork: null,
+
+  // Prefetch system (initially empty)
+  prefetchedMetadata: null,
+  prefetchedArtwork: null,
+  preloadedAudioReady: false,
+  prefetchedFirstTimestamp: null,
+  activeAudioElement: "A",
+
   isPlaying: false,
   currentTime: 0,
   duration: 0,
@@ -92,6 +128,16 @@ const initialContext: PlayerContext = {
     currentSectionIndex: 0,
     sectionStartTime: 0,
   },
+
+  // Session stats (initially zero)
+  sessionStats: {
+    total: 0,
+    liked: 0,
+    disliked: 0,
+    skipped: 0,
+    edited: 0,
+  },
+
   error: null,
 };
 
@@ -99,6 +145,7 @@ export const playerMachine = setup({
   types: {
     context: {} as PlayerContext,
     events: {} as PlayerEvent,
+    input: {} as { tracks?: string[] },
   },
   guards: {
     hasNextSection: ({ context }) => {
@@ -113,6 +160,17 @@ export const playerMachine = setup({
       // This will be checked at runtime via parent machine context
       // For now, always return true - actual logic handled in processing
       return true;
+    },
+
+    // NEW: Decision flow guards (CRITICAL - order matters!)
+    isLastTrack: ({ context }) => {
+      return context.currentIndex >= context.tracks.length - 1;
+    },
+    canUseFastPath: ({ context }) => {
+      return context.prefetchedMetadata !== null && context.preloadedAudioReady;
+    },
+    hasMoreTracks: ({ context }) => {
+      return context.currentIndex < context.tracks.length - 1;
     },
   },
   actions: {
@@ -325,11 +383,110 @@ export const playerMachine = setup({
         sectionStartTime: context.smartPlay.activePreset.timestamps[0] || 0,
       }),
     }),
+
+    // NEW: Prefetch actions
+    setPrefetchedData: assign({
+      prefetchedMetadata: ({ event }) => {
+        if (event.type === "PREFETCH_COMPLETE") return event.metadata;
+        return null;
+      },
+      prefetchedArtwork: ({ event }) => {
+        if (event.type === "PREFETCH_COMPLETE") return event.artworkUrl;
+        return null;
+      },
+      prefetchedFirstTimestamp: ({ event }) => {
+        if (event.type === "PREFETCH_COMPLETE") return event.firstTimestamp;
+        return null;
+      },
+    }),
+
+    setPreloadReady: assign({
+      preloadedAudioReady: () => true,
+    }),
+
+    // INSTANT SWAP: Move prefetched → current (NO IPC!)
+    swapPrefetchedToCurrent: assign(({ context }) => ({
+      // Swap current ← prefetched
+      currentMetadata: context.prefetchedMetadata,
+      artwork: context.prefetchedArtwork,
+      currentIndex: context.currentIndex + 1,
+      duration: context.prefetchedMetadata?.duration || 0,
+
+      // Clear prefetch state
+      prefetchedMetadata: null,
+      prefetchedArtwork: null,
+      preloadedAudioReady: false,
+      prefetchedFirstTimestamp: null,
+
+      // Toggle audio element (A → B or B → A)
+      activeAudioElement: context.activeAudioElement === "A" ? "B" : "A",
+
+      // Reset Smart Play for new track
+      smartPlay: {
+        ...context.smartPlay,
+        currentSectionIndex: 0,
+        sectionStartTime:
+          context.prefetchedFirstTimestamp ?? context.smartPlay.activePreset.timestamps[0] ?? 0,
+      },
+    })),
+
+    clearPrefetch: assign({
+      prefetchedMetadata: () => null,
+      prefetchedArtwork: () => null,
+      preloadedAudioReady: () => false,
+      prefetchedFirstTimestamp: () => null,
+    }),
+
+    advanceToNextTrack: assign({
+      currentIndex: ({ context }) => context.currentIndex + 1,
+    }),
+
+    // NEW: Session stats actions
+    incrementLiked: assign({
+      sessionStats: ({ context }) => ({
+        ...context.sessionStats,
+        liked: context.sessionStats.liked + 1,
+      }),
+    }),
+
+    incrementDisliked: assign({
+      sessionStats: ({ context }) => ({
+        ...context.sessionStats,
+        disliked: context.sessionStats.disliked + 1,
+      }),
+    }),
+
+    incrementSkipped: assign({
+      sessionStats: ({ context }) => ({
+        ...context.sessionStats,
+        skipped: context.sessionStats.skipped + 1,
+      }),
+    }),
+
+    incrementEdited: assign({
+      sessionStats: ({ context }) => ({
+        ...context.sessionStats,
+        edited: context.sessionStats.edited + 1,
+      }),
+    }),
+
+    initializeSessionStats: assign({
+      sessionStats: ({ context }) => ({
+        total: context.tracks.length,
+        liked: 0,
+        disliked: 0,
+        skipped: 0,
+        edited: 0,
+      }),
+    }),
   },
 }).createMachine({
   id: "player",
   initial: "idle",
-  context: initialContext,
+  context: ({ input }) => ({
+    ...initialContext,
+    tracks: input?.tracks || [],
+  }),
   states: {
     idle: {
       on: {
@@ -352,10 +509,24 @@ export const playerMachine = setup({
 
     errorLoading: {
       on: {
-        SKIP: {
-          target: "decided",
-          actions: "setDecision",
-        },
+        // Track decisions (guarded transitions - order is CRITICAL!)
+        SKIP: [
+          {
+            guard: "isLastTrack",
+            target: "done",
+            actions: "incrementSkipped",
+          },
+          {
+            guard: "canUseFastPath",
+            target: "reviewing",
+            actions: ["incrementSkipped", "swapPrefetchedToCurrent"],
+          },
+          {
+            guard: "hasMoreTracks",
+            target: "loadingTrack",
+            actions: ["incrementSkipped", "advanceToNextTrack"],
+          },
+        ],
         QUIT: {
           target: "done",
           actions: "setDecision",
@@ -431,23 +602,75 @@ export const playerMachine = setup({
                 TIME_UPDATE: {
                   actions: "updateTime",
                 },
-                // Track decisions
-                LIKE: {
-                  target: "#player.decided",
-                  actions: "setDecision",
-                },
-                DISLIKE: {
-                  target: "#player.decided",
-                  actions: "setDecision",
-                },
-                SKIP: {
-                  target: "#player.decided",
-                  actions: "setDecision",
-                },
-                EDIT: {
-                  target: "#player.decided",
-                  actions: "setDecision",
-                },
+                // Track decisions (guarded transitions - order is CRITICAL!)
+                LIKE: [
+                  {
+                    guard: "isLastTrack",
+                    target: "#player.done",
+                    actions: "incrementLiked",
+                  },
+                  {
+                    guard: "canUseFastPath",
+                    target: "#player.reviewing",
+                    actions: ["incrementLiked", "swapPrefetchedToCurrent"],
+                  },
+                  {
+                    guard: "hasMoreTracks",
+                    target: "#player.loadingTrack",
+                    actions: ["incrementLiked", "advanceToNextTrack"],
+                  },
+                ],
+                DISLIKE: [
+                  {
+                    guard: "isLastTrack",
+                    target: "#player.done",
+                    actions: "incrementDisliked",
+                  },
+                  {
+                    guard: "canUseFastPath",
+                    target: "#player.reviewing",
+                    actions: ["incrementDisliked", "swapPrefetchedToCurrent"],
+                  },
+                  {
+                    guard: "hasMoreTracks",
+                    target: "#player.loadingTrack",
+                    actions: ["incrementDisliked", "advanceToNextTrack"],
+                  },
+                ],
+                SKIP: [
+                  {
+                    guard: "isLastTrack",
+                    target: "#player.done",
+                    actions: "incrementSkipped",
+                  },
+                  {
+                    guard: "canUseFastPath",
+                    target: "#player.reviewing",
+                    actions: ["incrementSkipped", "swapPrefetchedToCurrent"],
+                  },
+                  {
+                    guard: "hasMoreTracks",
+                    target: "#player.loadingTrack",
+                    actions: ["incrementSkipped", "advanceToNextTrack"],
+                  },
+                ],
+                EDIT: [
+                  {
+                    guard: "isLastTrack",
+                    target: "#player.done",
+                    actions: "incrementEdited",
+                  },
+                  {
+                    guard: "canUseFastPath",
+                    target: "#player.reviewing",
+                    actions: ["incrementEdited", "swapPrefetchedToCurrent"],
+                  },
+                  {
+                    guard: "hasMoreTracks",
+                    target: "#player.loadingTrack",
+                    actions: ["incrementEdited", "advanceToNextTrack"],
+                  },
+                ],
                 QUIT: {
                   target: "#player.done",
                   actions: "setDecision",
@@ -478,23 +701,75 @@ export const playerMachine = setup({
                   actions: "resetToFirstSection",
                 },
                 SMART_PLAY_STOP: "#player.reviewing.normalMode",
-                // Track decisions
-                LIKE: {
-                  target: "#player.decided",
-                  actions: "setDecision",
-                },
-                DISLIKE: {
-                  target: "#player.decided",
-                  actions: "setDecision",
-                },
-                SKIP: {
-                  target: "#player.decided",
-                  actions: "setDecision",
-                },
-                EDIT: {
-                  target: "#player.decided",
-                  actions: "setDecision",
-                },
+                // Track decisions (guarded transitions - order is CRITICAL!)
+                LIKE: [
+                  {
+                    guard: "isLastTrack",
+                    target: "#player.done",
+                    actions: "incrementLiked",
+                  },
+                  {
+                    guard: "canUseFastPath",
+                    target: "#player.reviewing",
+                    actions: ["incrementLiked", "swapPrefetchedToCurrent"],
+                  },
+                  {
+                    guard: "hasMoreTracks",
+                    target: "#player.loadingTrack",
+                    actions: ["incrementLiked", "advanceToNextTrack"],
+                  },
+                ],
+                DISLIKE: [
+                  {
+                    guard: "isLastTrack",
+                    target: "#player.done",
+                    actions: "incrementDisliked",
+                  },
+                  {
+                    guard: "canUseFastPath",
+                    target: "#player.reviewing",
+                    actions: ["incrementDisliked", "swapPrefetchedToCurrent"],
+                  },
+                  {
+                    guard: "hasMoreTracks",
+                    target: "#player.loadingTrack",
+                    actions: ["incrementDisliked", "advanceToNextTrack"],
+                  },
+                ],
+                SKIP: [
+                  {
+                    guard: "isLastTrack",
+                    target: "#player.done",
+                    actions: "incrementSkipped",
+                  },
+                  {
+                    guard: "canUseFastPath",
+                    target: "#player.reviewing",
+                    actions: ["incrementSkipped", "swapPrefetchedToCurrent"],
+                  },
+                  {
+                    guard: "hasMoreTracks",
+                    target: "#player.loadingTrack",
+                    actions: ["incrementSkipped", "advanceToNextTrack"],
+                  },
+                ],
+                EDIT: [
+                  {
+                    guard: "isLastTrack",
+                    target: "#player.done",
+                    actions: "incrementEdited",
+                  },
+                  {
+                    guard: "canUseFastPath",
+                    target: "#player.reviewing",
+                    actions: ["incrementEdited", "swapPrefetchedToCurrent"],
+                  },
+                  {
+                    guard: "hasMoreTracks",
+                    target: "#player.loadingTrack",
+                    actions: ["incrementEdited", "advanceToNextTrack"],
+                  },
+                ],
                 QUIT: {
                   target: "#player.done",
                   actions: "setDecision",
@@ -512,22 +787,75 @@ export const playerMachine = setup({
                   actions: "resetToFirstSection",
                 },
                 SMART_PLAY_STOP: "#player.reviewing.normalMode",
-                LIKE: {
-                  target: "#player.decided",
-                  actions: "setDecision",
-                },
-                DISLIKE: {
-                  target: "#player.decided",
-                  actions: "setDecision",
-                },
-                SKIP: {
-                  target: "#player.decided",
-                  actions: "setDecision",
-                },
-                EDIT: {
-                  target: "#player.decided",
-                  actions: "setDecision",
-                },
+                // Track decisions (guarded transitions - order is CRITICAL!)
+                LIKE: [
+                  {
+                    guard: "isLastTrack",
+                    target: "#player.done",
+                    actions: "incrementLiked",
+                  },
+                  {
+                    guard: "canUseFastPath",
+                    target: "#player.reviewing",
+                    actions: ["incrementLiked", "swapPrefetchedToCurrent"],
+                  },
+                  {
+                    guard: "hasMoreTracks",
+                    target: "#player.loadingTrack",
+                    actions: ["incrementLiked", "advanceToNextTrack"],
+                  },
+                ],
+                DISLIKE: [
+                  {
+                    guard: "isLastTrack",
+                    target: "#player.done",
+                    actions: "incrementDisliked",
+                  },
+                  {
+                    guard: "canUseFastPath",
+                    target: "#player.reviewing",
+                    actions: ["incrementDisliked", "swapPrefetchedToCurrent"],
+                  },
+                  {
+                    guard: "hasMoreTracks",
+                    target: "#player.loadingTrack",
+                    actions: ["incrementDisliked", "advanceToNextTrack"],
+                  },
+                ],
+                SKIP: [
+                  {
+                    guard: "isLastTrack",
+                    target: "#player.done",
+                    actions: "incrementSkipped",
+                  },
+                  {
+                    guard: "canUseFastPath",
+                    target: "#player.reviewing",
+                    actions: ["incrementSkipped", "swapPrefetchedToCurrent"],
+                  },
+                  {
+                    guard: "hasMoreTracks",
+                    target: "#player.loadingTrack",
+                    actions: ["incrementSkipped", "advanceToNextTrack"],
+                  },
+                ],
+                EDIT: [
+                  {
+                    guard: "isLastTrack",
+                    target: "#player.done",
+                    actions: "incrementEdited",
+                  },
+                  {
+                    guard: "canUseFastPath",
+                    target: "#player.reviewing",
+                    actions: ["incrementEdited", "swapPrefetchedToCurrent"],
+                  },
+                  {
+                    guard: "hasMoreTracks",
+                    target: "#player.loadingTrack",
+                    actions: ["incrementEdited", "advanceToNextTrack"],
+                  },
+                ],
                 QUIT: {
                   target: "#player.done",
                   actions: "setDecision",
@@ -556,22 +884,75 @@ export const playerMachine = setup({
                 SEEK: {
                   actions: "seekTo",
                 },
-                LIKE: {
-                  target: "#player.decided",
-                  actions: "setDecision",
-                },
-                DISLIKE: {
-                  target: "#player.decided",
-                  actions: "setDecision",
-                },
-                SKIP: {
-                  target: "#player.decided",
-                  actions: "setDecision",
-                },
-                EDIT: {
-                  target: "#player.decided",
-                  actions: "setDecision",
-                },
+                // Track decisions (guarded transitions - order is CRITICAL!)
+                LIKE: [
+                  {
+                    guard: "isLastTrack",
+                    target: "#player.done",
+                    actions: "incrementLiked",
+                  },
+                  {
+                    guard: "canUseFastPath",
+                    target: "#player.reviewing",
+                    actions: ["incrementLiked", "swapPrefetchedToCurrent"],
+                  },
+                  {
+                    guard: "hasMoreTracks",
+                    target: "#player.loadingTrack",
+                    actions: ["incrementLiked", "advanceToNextTrack"],
+                  },
+                ],
+                DISLIKE: [
+                  {
+                    guard: "isLastTrack",
+                    target: "#player.done",
+                    actions: "incrementDisliked",
+                  },
+                  {
+                    guard: "canUseFastPath",
+                    target: "#player.reviewing",
+                    actions: ["incrementDisliked", "swapPrefetchedToCurrent"],
+                  },
+                  {
+                    guard: "hasMoreTracks",
+                    target: "#player.loadingTrack",
+                    actions: ["incrementDisliked", "advanceToNextTrack"],
+                  },
+                ],
+                SKIP: [
+                  {
+                    guard: "isLastTrack",
+                    target: "#player.done",
+                    actions: "incrementSkipped",
+                  },
+                  {
+                    guard: "canUseFastPath",
+                    target: "#player.reviewing",
+                    actions: ["incrementSkipped", "swapPrefetchedToCurrent"],
+                  },
+                  {
+                    guard: "hasMoreTracks",
+                    target: "#player.loadingTrack",
+                    actions: ["incrementSkipped", "advanceToNextTrack"],
+                  },
+                ],
+                EDIT: [
+                  {
+                    guard: "isLastTrack",
+                    target: "#player.done",
+                    actions: "incrementEdited",
+                  },
+                  {
+                    guard: "canUseFastPath",
+                    target: "#player.reviewing",
+                    actions: ["incrementEdited", "swapPrefetchedToCurrent"],
+                  },
+                  {
+                    guard: "hasMoreTracks",
+                    target: "#player.loadingTrack",
+                    actions: ["incrementEdited", "advanceToNextTrack"],
+                  },
+                ],
                 QUIT: {
                   target: "#player.done",
                   actions: "setDecision",
@@ -599,22 +980,75 @@ export const playerMachine = setup({
                 },
                 TRACK_ENDED: "idle",
                 SMART_PLAY_START: "#player.reviewing.smartPlayActive",
-                LIKE: {
-                  target: "#player.decided",
-                  actions: "setDecision",
-                },
-                DISLIKE: {
-                  target: "#player.decided",
-                  actions: "setDecision",
-                },
-                SKIP: {
-                  target: "#player.decided",
-                  actions: "setDecision",
-                },
-                EDIT: {
-                  target: "#player.decided",
-                  actions: "setDecision",
-                },
+                // Track decisions (guarded transitions - order is CRITICAL!)
+                LIKE: [
+                  {
+                    guard: "isLastTrack",
+                    target: "#player.done",
+                    actions: "incrementLiked",
+                  },
+                  {
+                    guard: "canUseFastPath",
+                    target: "#player.reviewing",
+                    actions: ["incrementLiked", "swapPrefetchedToCurrent"],
+                  },
+                  {
+                    guard: "hasMoreTracks",
+                    target: "#player.loadingTrack",
+                    actions: ["incrementLiked", "advanceToNextTrack"],
+                  },
+                ],
+                DISLIKE: [
+                  {
+                    guard: "isLastTrack",
+                    target: "#player.done",
+                    actions: "incrementDisliked",
+                  },
+                  {
+                    guard: "canUseFastPath",
+                    target: "#player.reviewing",
+                    actions: ["incrementDisliked", "swapPrefetchedToCurrent"],
+                  },
+                  {
+                    guard: "hasMoreTracks",
+                    target: "#player.loadingTrack",
+                    actions: ["incrementDisliked", "advanceToNextTrack"],
+                  },
+                ],
+                SKIP: [
+                  {
+                    guard: "isLastTrack",
+                    target: "#player.done",
+                    actions: "incrementSkipped",
+                  },
+                  {
+                    guard: "canUseFastPath",
+                    target: "#player.reviewing",
+                    actions: ["incrementSkipped", "swapPrefetchedToCurrent"],
+                  },
+                  {
+                    guard: "hasMoreTracks",
+                    target: "#player.loadingTrack",
+                    actions: ["incrementSkipped", "advanceToNextTrack"],
+                  },
+                ],
+                EDIT: [
+                  {
+                    guard: "isLastTrack",
+                    target: "#player.done",
+                    actions: "incrementEdited",
+                  },
+                  {
+                    guard: "canUseFastPath",
+                    target: "#player.reviewing",
+                    actions: ["incrementEdited", "swapPrefetchedToCurrent"],
+                  },
+                  {
+                    guard: "hasMoreTracks",
+                    target: "#player.loadingTrack",
+                    actions: ["incrementEdited", "advanceToNextTrack"],
+                  },
+                ],
                 QUIT: {
                   target: "#player.done",
                   actions: "setDecision",
@@ -624,12 +1058,18 @@ export const playerMachine = setup({
           },
         },
       },
-    },
-
-    decided: {
-      // Track decision made, waiting for next track or completion
-      entry: "pausePlayback",
-      type: "final",
+      // Prefetch event handlers (background loading of next track)
+      on: {
+        PREFETCH_COMPLETE: {
+          actions: "setPrefetchedData",
+        },
+        AUDIO_PRELOAD_READY: {
+          actions: "setPreloadReady",
+        },
+        CLEAR_PREFETCH: {
+          actions: "clearPrefetch",
+        },
+      },
     },
 
     done: {

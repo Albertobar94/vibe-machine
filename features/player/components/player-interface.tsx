@@ -75,6 +75,7 @@ export function PlayerInterface({
   const smartPlayNextRef = useRef<(() => void) | null>(null);
   const smartPlayPrevRef = useRef<(() => void) | null>(null);
   const audioRef = useRef<HTMLAudioElement>(null);
+  const audioRefB = useRef<HTMLAudioElement>(null); // Second audio element for A/B crossfade
   const operationIdCounter = useRef(0);
 
   // Get trash path from source
@@ -262,9 +263,7 @@ export function PlayerInterface({
             return;
         }
 
-        // Move to next track immediately (non-blocking)
-        await new Promise((resolve) => setTimeout(resolve, 200));
-
+        // Move to next track immediately (no delay for instant response)
         if (currentIndex < tracks.length - 1) {
           setCurrentIndex((prev) => prev + 1);
         } else {
@@ -382,7 +381,21 @@ export function PlayerInterface({
       className="relative flex h-full w-full flex-col overflow-hidden"
       data-testid="player-container"
     >
-      <audio ref={audioRef} preload="auto" aria-label="Track audio player" />
+      {/* Dual audio elements for instant crossfade (A/B pattern) */}
+      <audio
+        ref={audioRef}
+        preload="auto"
+        aria-label="Track audio player A"
+        data-audio-element="A"
+        className="hidden"
+      />
+      <audio
+        ref={audioRefB}
+        preload="auto"
+        aria-label="Track audio player B"
+        data-audio-element="B"
+        className="hidden"
+      />
 
       {/* Animated Background */}
       <AnimatedBackground artworkUrl={currentArtwork} />

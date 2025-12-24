@@ -42,14 +42,14 @@ export default function Home() {
   const [historyOpen, setHistoryOpen] = useState(false);
 
   // Handler for FolderSelector - bridges to XState
-  const handleStart = async (source: string, destination: string) => {
+  const handleStart = async (source: string, destination: string, shuffle: boolean) => {
     selectSource(source);
     if (destination) {
       selectDest(destination);
     }
     // startSession triggers scanning and transitions to playing state
-    // Pass source directly to avoid stale state issue
-    await startSession(source);
+    // Pass source and shuffle directly to avoid stale state issue
+    await startSession(source, shuffle);
   };
 
   // Handler for PlayerInterface session end

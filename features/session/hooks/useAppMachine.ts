@@ -38,7 +38,7 @@ export function useAppMachine() {
     send({ type: "CLEAR_EDIT" });
   };
 
-  const startSession = async (sourceFolderPath?: string | null) => {
+  const startSession = async (sourceFolderPath?: string | null, shuffle: boolean = false) => {
     // Prevent multiple concurrent scans
     if (isScanning) {
       return;
@@ -61,8 +61,8 @@ export function useAppMachine() {
     let timeoutId: ReturnType<typeof setTimeout> | null = null;
 
     try {
-      const scanPromise = scanFolder(folderToScan);
-      const timeoutMs = 90000; // 90 seconds
+      const scanPromise = scanFolder(folderToScan, shuffle);
+      const timeoutMs = 45000; // 45 seconds
 
       const timeoutPromise = new Promise<never>((_, reject) => {
         timeoutId = setTimeout(() => {

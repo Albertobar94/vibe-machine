@@ -7,7 +7,9 @@ describe("Player Machine - Core States & Playback", () => {
   let actor: ReturnType<typeof createActor<typeof playerMachine>>;
 
   beforeEach(() => {
-    actor = createActor(playerMachine);
+    actor = createActor(playerMachine, {
+      input: { tracks: ["/test/track1.mp3", "/test/track2.mp3", "/test/track3.mp3"] },
+    });
     actor.start();
   });
 
@@ -177,36 +179,44 @@ describe("Player Machine - Core States & Playback", () => {
       actor.send({ type: "SEEK_COMPLETE" });
     });
 
-    it("should transition to decided on LIKE", () => {
+    it("should transition to loadingTrack on LIKE (slow path - no prefetch)", () => {
       actor.send({ type: "LIKE" });
 
       const snapshot = actor.getSnapshot();
-      expect(snapshot.matches("decided")).toBe(true);
-      expect(snapshot.context.decision).toBe("like");
+      // Slow path: no prefetch ready, goes to loadingTrack
+      expect(snapshot.matches("loadingTrack")).toBe(true);
+      expect(snapshot.context.currentIndex).toBe(1);
+      expect(snapshot.context.sessionStats.liked).toBe(1);
     });
 
-    it("should transition to decided on DISLIKE", () => {
+    it("should transition to loadingTrack on DISLIKE (slow path - no prefetch)", () => {
       actor.send({ type: "DISLIKE" });
 
       const snapshot = actor.getSnapshot();
-      expect(snapshot.matches("decided")).toBe(true);
-      expect(snapshot.context.decision).toBe("dislike");
+      // Slow path: no prefetch ready, goes to loadingTrack
+      expect(snapshot.matches("loadingTrack")).toBe(true);
+      expect(snapshot.context.currentIndex).toBe(1);
+      expect(snapshot.context.sessionStats.disliked).toBe(1);
     });
 
-    it("should transition to decided on SKIP", () => {
+    it("should transition to loadingTrack on SKIP (slow path - no prefetch)", () => {
       actor.send({ type: "SKIP" });
 
       const snapshot = actor.getSnapshot();
-      expect(snapshot.matches("decided")).toBe(true);
-      expect(snapshot.context.decision).toBe("skip");
+      // Slow path: no prefetch ready, goes to loadingTrack
+      expect(snapshot.matches("loadingTrack")).toBe(true);
+      expect(snapshot.context.currentIndex).toBe(1);
+      expect(snapshot.context.sessionStats.skipped).toBe(1);
     });
 
-    it("should transition to decided on EDIT", () => {
+    it("should transition to loadingTrack on EDIT (slow path - no prefetch)", () => {
       actor.send({ type: "EDIT" });
 
       const snapshot = actor.getSnapshot();
-      expect(snapshot.matches("decided")).toBe(true);
-      expect(snapshot.context.decision).toBe("edit");
+      // Slow path: no prefetch ready, goes to loadingTrack
+      expect(snapshot.matches("loadingTrack")).toBe(true);
+      expect(snapshot.context.currentIndex).toBe(1);
+      expect(snapshot.context.sessionStats.edited).toBe(1);
     });
 
     it("should transition to done on QUIT", () => {
@@ -234,17 +244,19 @@ describe("Player Machine - Core States & Playback", () => {
       actor.send({ type: "LOAD_TRACK", trackPath: "/test/track.mp3" });
       actor.send({ type: "TRACK_LOADED", metadata, artwork: "data:image/png;base64,..." });
 
-      // Make a decision to move to decided state
+      // Make a decision (slow path - no prefetch ready)
       actor.send({ type: "SEEK_COMPLETE" });
       actor.send({ type: "LIKE" });
 
       const snapshot = actor.getSnapshot();
-      expect(snapshot.matches("decided")).toBe(true);
+      // Slow path: no prefetch, goes to loadingTrack
+      expect(snapshot.matches("loadingTrack")).toBe(true);
+      expect(snapshot.context.sessionStats.liked).toBe(1);
     });
 
     it.skip("should transition back to idle after RESET_FOR_NEXT_TRACK", () => {
       // RESET_FOR_NEXT_TRACK event is not currently wired up in the machine
-      // The machine uses final states (decided) and parent machine handles track transitions
+      // The machine now uses guarded transitions instead of final states
       const metadata = {
         filepath: "/test/track.mp3",
         duration: 180,
@@ -259,7 +271,8 @@ describe("Player Machine - Core States & Playback", () => {
       actor.send({ type: "LIKE" });
 
       const snapshot = actor.getSnapshot();
-      expect(snapshot.matches("decided")).toBe(true);
+      // Slow path: no prefetch, goes to loadingTrack
+      expect(snapshot.matches("loadingTrack")).toBe(true);
     });
   });
 });

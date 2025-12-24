@@ -7,7 +7,9 @@ describe("Player Machine Performance", () => {
   let actor: ReturnType<typeof createActor<typeof playerMachine>>;
 
   beforeEach(() => {
-    actor = createActor(playerMachine);
+    actor = createActor(playerMachine, {
+      input: { tracks: ["/test.mp3", "/test2.mp3", "/test3.mp3"] },
+    });
     actor.start();
 
     // Load a track to get into Smart Play mode

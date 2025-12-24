@@ -15,7 +15,7 @@ interface RawTrackMetadata {
   sample_rate: number | null;
   has_artwork: boolean;
   file_path: string;
-  file_name: string;
+  file_name: string | null;
   file_size: number;
 }
 
@@ -36,7 +36,7 @@ export async function getTrackMetadata(path: string): Promise<TrackMetadata> {
     hasArtwork: raw.has_artwork,
     filepath: raw.file_path,
     fileSize: raw.file_size,
-    fileType: raw.file_name.split(".").pop() || "unknown",
+    fileType: raw.file_name?.split(".").pop() || "unknown",
   };
 }
 

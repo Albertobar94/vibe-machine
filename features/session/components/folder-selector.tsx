@@ -34,7 +34,7 @@ import { useApp } from "@/lib/store";
 import { selectFolder } from "@/lib/tauri";
 
 interface FolderSelectorProps {
-  onStart: (source: string, destination: string) => void;
+  onStart: (source: string, destination: string, shuffle: boolean) => void;
 }
 
 function truncatePath(path: string, maxLength: number = 40): string {
@@ -175,7 +175,7 @@ export function FolderSelector({ onStart }: FolderSelectorProps) {
 
   const handleStart = () => {
     if (sourcePath) {
-      onStart(sourcePath, destinationPath);
+      onStart(sourcePath, destinationPath, shuffleMode);
     }
   };
 

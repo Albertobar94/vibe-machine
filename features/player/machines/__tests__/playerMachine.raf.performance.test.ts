@@ -7,7 +7,9 @@ describe("Player Machine - RAF Performance Tests", () => {
   let actor: ReturnType<typeof createActor<typeof playerMachine>>;
 
   beforeEach(() => {
-    actor = createActor(playerMachine);
+    actor = createActor(playerMachine, {
+      input: { tracks: ["/test/track.mp3", "/test/track2.mp3", "/test/track3.mp3"] },
+    });
     actor.start();
 
     // Mock requestAnimationFrame for testing
@@ -94,7 +96,7 @@ describe("Player Machine - RAF Performance Tests", () => {
 
     // Simulate rapid TIME_UPDATE events (every frame)
     for (let i = 0; i < 100; i++) {
-      actor.send({ type: "TIME_UPDATE", currentTime: i * 0.016 });
+      actor.send({ type: "TIME_UPDATE", time: i * 0.016 });
     }
 
     const endTime = performance.now();
