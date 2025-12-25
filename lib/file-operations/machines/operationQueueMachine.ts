@@ -1,4 +1,6 @@
-import { assign, setup } from "xstate";
+import { assign, fromPromise, setup } from "xstate";
+
+import { moveFile, moveToTrash, removeArtwork } from "@/lib/tauri";
 
 import type { FileOperation, OperationType, QueueItem } from "../types";
 import { MAX_RETRY_COUNT } from "../types";
@@ -46,6 +48,50 @@ export const operationQueueMachine = setup({
   types: {
     context: {} as OperationQueueContext,
     events: {} as OperationQueueEvent,
+  },
+  actors: {
+    executeOperation: fromPromise(
+      async ({ input }: { input: { operation: FileOperation | undefined } }) => {
+        const { operation } = input;
+        if (!operation) {
+          throw new Error("No operation to execute");
+        }
+
+        console.log(`[FileOps] Executing ${operation.type} operation:`, operation);
+
+        switch (operation.type) {
+          case "move": {
+            if (!operation.destPath) {
+              throw new Error("Move operation requires destination");
+            }
+            const moveResult = await moveFile(
+              operation.sourcePath,
+              operation.destPath,
+              false // removeArtwork is always false for now
+            );
+            console.log(`[FileOps] Move result:`, moveResult);
+            break;
+          }
+
+          case "trash": {
+            // Generate default trash path from source path
+            const trashPath = `${operation.sourcePath.substring(0, operation.sourcePath.lastIndexOf("/"))}/.vibe_machine_trash`;
+            const trashResult = await moveToTrash(operation.sourcePath, trashPath);
+            console.log(`[FileOps] Trash result:`, trashResult);
+            break;
+          }
+
+          case "removeArtwork": {
+            const artworkResult = await removeArtwork(operation.sourcePath);
+            console.log(`[FileOps] Remove artwork result:`, artworkResult);
+            break;
+          }
+
+          default:
+            throw new Error(`Unknown operation type: ${operation.type}`);
+        }
+      }
+    ),
   },
   guards: {
     hasQueuedItems: ({ context }) => context.queue.length > 0,
@@ -189,15 +235,32 @@ export const operationQueueMachine = setup({
         },
 
         executing: {
-          on: {
-            OPERATION_SUCCESS: {
+          invoke: {
+            src: "executeOperation",
+            input: ({ context }) => ({
+              operation: context.currentOperation?.operation,
+            }),
+            onDone: {
               target: "success",
               actions: "markSuccess",
             },
-            OPERATION_FAILURE: {
+            onError: {
               target: "failed",
-              actions: "markFailure",
+              actions: assign({
+                currentOperation: ({ context, event }) => {
+                  if (!context.currentOperation) return null;
+                  return {
+                    ...context.currentOperation,
+                    status: "failed" as const,
+                    error: event.error instanceof Error ? event.error.message : String(event.error),
+                  };
+                },
+                error: ({ event }) =>
+                  event.error instanceof Error ? event.error.message : String(event.error),
+              }),
             },
+          },
+          on: {
             // Allow enqueuing more operations while processing
             ENQUEUE: {
               actions: "enqueueOperation",

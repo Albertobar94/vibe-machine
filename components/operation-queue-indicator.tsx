@@ -30,6 +30,8 @@ export function OperationQueueIndicator({
   const processingCount = operations.filter((op) => op.status === "processing").length;
   const errorCount = operations.filter((op) => op.status === "error").length;
   const pendingCount = operations.filter((op) => op.status === "pending").length;
+  const completedCount = operations.filter((op) => op.status === "completed").length;
+  const hasActiveOps = activeOps.length > 0;
 
   if (operations.length === 0) return null;
 
@@ -81,14 +83,23 @@ export function OperationQueueIndicator({
         {/* Header */}
         <div className="flex items-center justify-between border-b px-4 py-3 bg-theme-primary-10 border-theme">
           <div className="flex items-center gap-2">
-            <Loader2 className="h-5 w-5 animate-spin text-theme-primary" />
-            <span className="font-semibold text-theme">Processing Files</span>
+            {hasActiveOps ? (
+              <Loader2 className="h-5 w-5 animate-spin text-theme-primary" />
+            ) : (
+              <CheckCircle2 className="h-5 w-5 text-green-500" />
+            )}
+            <span className="font-semibold text-theme">
+              {hasActiveOps ? "Processing Files" : "Files Processed"}
+            </span>
           </div>
           <div className="text-xs text-theme-muted">
             {processingCount > 0 && (
               <span className="font-bold text-theme-primary">{processingCount} active</span>
             )}
             {pendingCount > 0 && <span className="ml-2">{pendingCount} queued</span>}
+            {completedCount > 0 && !hasActiveOps && (
+              <span className="ml-2 text-green-400">{completedCount} completed</span>
+            )}
             {errorCount > 0 && <span className="ml-2 text-red-400">{errorCount} failed</span>}
           </div>
         </div>

@@ -36,6 +36,14 @@ HTMLMediaElement.prototype.pause = vi.fn();
 describe("Player - Integration Tests", () => {
   const mockOnSessionEnd = vi.fn();
   const mockOnBack = vi.fn();
+  const mockOnTrackDecided = vi.fn();
+  const mockSessionStats = {
+    total: 0,
+    liked: 0,
+    disliked: 0,
+    skipped: 0,
+    edited: 0,
+  };
 
   beforeEach(() => {
     mockScanFolder(["/test/track1.mp3", "/test/track2.mp3"]);
@@ -67,6 +75,8 @@ describe("Player - Integration Tests", () => {
         destinationPath="/test/dest"
         onSessionEnd={mockOnSessionEnd}
         onBack={mockOnBack}
+        onTrackDecided={mockOnTrackDecided}
+        sessionStats={mockSessionStats}
       />
     );
 
@@ -85,6 +95,8 @@ describe("Player - Integration Tests", () => {
         destinationPath="/test/dest"
         onSessionEnd={mockOnSessionEnd}
         onBack={mockOnBack}
+        onTrackDecided={mockOnTrackDecided}
+        sessionStats={mockSessionStats}
       />
     );
 
@@ -106,6 +118,8 @@ describe("Player - Integration Tests", () => {
         destinationPath="/test/dest"
         onSessionEnd={mockOnSessionEnd}
         onBack={mockOnBack}
+        onTrackDecided={mockOnTrackDecided}
+        sessionStats={mockSessionStats}
       />
     );
 
@@ -124,6 +138,8 @@ describe("Player - Integration Tests", () => {
         destinationPath="/test/dest"
         onSessionEnd={mockOnSessionEnd}
         onBack={mockOnBack}
+        onTrackDecided={mockOnTrackDecided}
+        sessionStats={mockSessionStats}
       />
     );
 
@@ -141,6 +157,8 @@ describe("Player - Integration Tests", () => {
         destinationPath="/test/dest"
         onSessionEnd={mockOnSessionEnd}
         onBack={mockOnBack}
+        onTrackDecided={mockOnTrackDecided}
+        sessionStats={mockSessionStats}
       />
     );
 
@@ -159,6 +177,8 @@ describe("Player - Integration Tests", () => {
         destinationPath="/test/dest"
         onSessionEnd={mockOnSessionEnd}
         onBack={mockOnBack}
+        onTrackDecided={mockOnTrackDecided}
+        sessionStats={mockSessionStats}
       />
     );
 
@@ -182,6 +202,8 @@ describe("Player - Integration Tests", () => {
         destinationPath="/test/dest"
         onSessionEnd={mockOnSessionEnd}
         onBack={mockOnBack}
+        onTrackDecided={mockOnTrackDecided}
+        sessionStats={mockSessionStats}
       />
     );
 
@@ -201,6 +223,8 @@ describe("Player - Integration Tests", () => {
         destinationPath="/test/dest"
         onSessionEnd={mockOnSessionEnd}
         onBack={mockOnBack}
+        onTrackDecided={mockOnTrackDecided}
+        sessionStats={mockSessionStats}
       />
     );
 
@@ -217,6 +241,8 @@ describe("Player - Integration Tests", () => {
         destinationPath="/test/dest"
         onSessionEnd={mockOnSessionEnd}
         onBack={mockOnBack}
+        onTrackDecided={mockOnTrackDecided}
+        sessionStats={mockSessionStats}
       />
     );
 
@@ -253,6 +279,8 @@ describe("Player - Integration Tests", () => {
         destinationPath="/test/dest"
         onSessionEnd={mockOnSessionEnd}
         onBack={mockOnBack}
+        onTrackDecided={mockOnTrackDecided}
+        sessionStats={mockSessionStats}
       />
     );
 
@@ -268,6 +296,14 @@ describe("Player - Integration Tests", () => {
 describe("Player - Audio Element Sync", () => {
   const mockOnSessionEnd = vi.fn();
   const mockOnBack = vi.fn();
+  const mockOnTrackDecided = vi.fn();
+  const mockSessionStats = {
+    total: 0,
+    liked: 0,
+    disliked: 0,
+    skipped: 0,
+    edited: 0,
+  };
 
   beforeEach(() => {
     mockScanFolder(["/test/track1.mp3"]);
@@ -286,6 +322,8 @@ describe("Player - Audio Element Sync", () => {
         destinationPath="/test/dest"
         onSessionEnd={mockOnSessionEnd}
         onBack={mockOnBack}
+        onTrackDecided={mockOnTrackDecided}
+        sessionStats={mockSessionStats}
       />
     );
 
@@ -303,6 +341,8 @@ describe("Player - Audio Element Sync", () => {
         destinationPath="/test/dest"
         onSessionEnd={mockOnSessionEnd}
         onBack={mockOnBack}
+        onTrackDecided={mockOnTrackDecided}
+        sessionStats={mockSessionStats}
       />
     );
 

@@ -48,6 +48,15 @@ class MockAudio {
 }
 
 describe("PlayerInterface - Phase 5 Regression Tests", () => {
+  const mockOnTrackDecided = vi.fn();
+  const mockSessionStats = {
+    total: 0,
+    liked: 0,
+    disliked: 0,
+    skipped: 0,
+    edited: 0,
+  };
+
   beforeEach(() => {
     // Mock HTML5 Audio
     global.HTMLAudioElement = MockAudio as any;
@@ -103,6 +112,8 @@ describe("PlayerInterface - Phase 5 Regression Tests", () => {
           destinationPath="/test/dest"
           onSessionEnd={onSessionEnd}
           onBack={onBack}
+          onTrackDecided={mockOnTrackDecided}
+          sessionStats={mockSessionStats}
         />
       );
 
@@ -125,6 +136,8 @@ describe("PlayerInterface - Phase 5 Regression Tests", () => {
           destinationPath="/test/dest"
           onSessionEnd={onSessionEnd}
           onBack={onBack}
+          onTrackDecided={mockOnTrackDecided}
+          sessionStats={mockSessionStats}
         />
       );
 
@@ -151,6 +164,8 @@ describe("PlayerInterface - Phase 5 Regression Tests", () => {
           destinationPath="/test/dest"
           onSessionEnd={onSessionEnd}
           onBack={onBack}
+          onTrackDecided={mockOnTrackDecided}
+          sessionStats={mockSessionStats}
         />
       );
 
@@ -175,6 +190,8 @@ describe("PlayerInterface - Phase 5 Regression Tests", () => {
           destinationPath="/test/dest"
           onSessionEnd={vi.fn()}
           onBack={vi.fn()}
+          onTrackDecided={mockOnTrackDecided}
+          sessionStats={mockSessionStats}
         />
       );
 
@@ -194,6 +211,8 @@ describe("PlayerInterface - Phase 5 Regression Tests", () => {
           destinationPath="/test/dest"
           onSessionEnd={vi.fn()}
           onBack={vi.fn()}
+          onTrackDecided={mockOnTrackDecided}
+          sessionStats={mockSessionStats}
         />
       );
 
@@ -203,9 +222,9 @@ describe("PlayerInterface - Phase 5 Regression Tests", () => {
 
       // At least one audio element should have a src set
       const audioElements = document.querySelectorAll("audio");
-      const hasAudioSrc = Array.from(audioElements).some(
-        (audio) => (audio as HTMLAudioElement).src !== ""
-      );
+      // const hasAudioSrc = Array.from(audioElements).some(
+      //   (audio) => (audio as HTMLAudioElement).src !== ""
+      // );
 
       // Note: In test environment, TrackDisplay sets the src
       // This test ensures the audio element exists and can have src set
@@ -219,6 +238,8 @@ describe("PlayerInterface - Phase 5 Regression Tests", () => {
           destinationPath="/test/dest"
           onSessionEnd={vi.fn()}
           onBack={vi.fn()}
+          onTrackDecided={mockOnTrackDecided}
+          sessionStats={mockSessionStats}
         />
       );
 
@@ -243,6 +264,8 @@ describe("PlayerInterface - Phase 5 Regression Tests", () => {
           destinationPath="/test/dest"
           onSessionEnd={vi.fn()}
           onBack={vi.fn()}
+          onTrackDecided={mockOnTrackDecided}
+          sessionStats={mockSessionStats}
         />
       );
 
@@ -267,12 +290,14 @@ describe("PlayerInterface - Phase 5 Regression Tests", () => {
     });
 
     it("should pass single audio ref to TrackDisplay", async () => {
-      const { container } = render(
+      render(
         <PlayerInterface
           sourcePath="/test/source"
           destinationPath="/test/dest"
           onSessionEnd={vi.fn()}
           onBack={vi.fn()}
+          onTrackDecided={mockOnTrackDecided}
+          sessionStats={mockSessionStats}
         />
       );
 
@@ -298,6 +323,8 @@ describe("PlayerInterface - Phase 5 Regression Tests", () => {
           destinationPath="/test/dest"
           onSessionEnd={vi.fn()}
           onBack={vi.fn()}
+          onTrackDecided={mockOnTrackDecided}
+          sessionStats={mockSessionStats}
         />
       );
 
@@ -329,6 +356,8 @@ describe("PlayerInterface - Phase 5 Regression Tests", () => {
           destinationPath="/test/dest"
           onSessionEnd={vi.fn()}
           onBack={vi.fn()}
+          onTrackDecided={mockOnTrackDecided}
+          sessionStats={mockSessionStats}
         />
       );
 
@@ -353,6 +382,8 @@ describe("PlayerInterface - Phase 5 Regression Tests", () => {
           destinationPath="/test/dest"
           onSessionEnd={vi.fn()}
           onBack={vi.fn()}
+          onTrackDecided={mockOnTrackDecided}
+          sessionStats={mockSessionStats}
         />
       );
 
@@ -372,6 +403,8 @@ describe("PlayerInterface - Phase 5 Regression Tests", () => {
           destinationPath="/test/dest"
           onSessionEnd={vi.fn()}
           onBack={vi.fn()}
+          onTrackDecided={mockOnTrackDecided}
+          sessionStats={mockSessionStats}
         />
       );
 
@@ -401,6 +434,8 @@ describe("PlayerInterface - Phase 5 Regression Tests", () => {
           destinationPath="/test/dest"
           onSessionEnd={vi.fn()}
           onBack={vi.fn()}
+          onTrackDecided={mockOnTrackDecided}
+          sessionStats={mockSessionStats}
         />
       );
 
@@ -433,6 +468,8 @@ describe("PlayerInterface - Phase 5 Regression Tests", () => {
           destinationPath="/test/dest"
           onSessionEnd={vi.fn()}
           onBack={vi.fn()}
+          onTrackDecided={mockOnTrackDecided}
+          sessionStats={mockSessionStats}
         />
       );
 
@@ -462,6 +499,8 @@ describe("PlayerInterface - Phase 5 Regression Tests", () => {
           destinationPath="/test/dest"
           onSessionEnd={vi.fn()}
           onBack={vi.fn()}
+          onTrackDecided={mockOnTrackDecided}
+          sessionStats={mockSessionStats}
         />
       );
 
@@ -500,6 +539,8 @@ describe("PlayerInterface - Phase 5 Regression Tests", () => {
           destinationPath="/test/dest"
           onSessionEnd={vi.fn()}
           onBack={vi.fn()}
+          onTrackDecided={mockOnTrackDecided}
+          sessionStats={mockSessionStats}
         />
       );
 
@@ -514,6 +555,8 @@ describe("PlayerInterface - Phase 5 Regression Tests", () => {
           destinationPath="/test/dest"
           onSessionEnd={vi.fn()}
           onBack={vi.fn()}
+          onTrackDecided={mockOnTrackDecided}
+          sessionStats={mockSessionStats}
         />
       );
 
@@ -530,6 +573,8 @@ describe("PlayerInterface - Phase 5 Regression Tests", () => {
           destinationPath="/test/dest"
           onSessionEnd={vi.fn()}
           onBack={vi.fn()}
+          onTrackDecided={mockOnTrackDecided}
+          sessionStats={mockSessionStats}
         />
       );
 
@@ -558,6 +603,8 @@ describe("PlayerInterface - Phase 5 Regression Tests", () => {
           destinationPath="/test/dest"
           onSessionEnd={vi.fn()}
           onBack={vi.fn()}
+          onTrackDecided={mockOnTrackDecided}
+          sessionStats={mockSessionStats}
         />
       );
 
@@ -593,6 +640,8 @@ describe("PlayerInterface - Phase 5 Regression Tests", () => {
           destinationPath="/test/dest"
           onSessionEnd={vi.fn()}
           onBack={vi.fn()}
+          onTrackDecided={mockOnTrackDecided}
+          sessionStats={mockSessionStats}
         />
       );
 
@@ -630,6 +679,8 @@ describe("PlayerInterface - Phase 5 Regression Tests", () => {
           destinationPath="/test/dest"
           onSessionEnd={vi.fn()}
           onBack={vi.fn()}
+          onTrackDecided={mockOnTrackDecided}
+          sessionStats={mockSessionStats}
         />
       );
 

@@ -6,17 +6,10 @@ import React, { useCallback, useEffect, useRef, useState } from "react";
 
 import { OperationQueueIndicator } from "@/components/operation-queue-indicator";
 import { Button } from "@/components/ui/button";
+import { useOperationQueue } from "@/lib/file-operations";
 import { useKeyboardShortcuts } from "@/lib/keyboard";
 import { useApp } from "@/lib/store";
-import {
-  getTrackMetadata,
-  markLiked,
-  moveFile,
-  moveToTrash,
-  scanFolder,
-  type TrackMetadata,
-} from "@/lib/tauri";
-import { showToast } from "@/lib/toast";
+import { getTrackMetadata, markLiked, scanFolder, type TrackMetadata } from "@/lib/tauri";
 
 import { AnimatedBackground } from "./animated-background";
 import { KeyboardLegend } from "./keyboard-legend";
@@ -32,6 +25,18 @@ interface PlayerInterfaceProps {
     skipped: number;
   }) => void;
   onBack: () => void;
+  onTrackDecided: (
+    decision: "like" | "dislike" | "skip" | "edit",
+    hasArtwork?: boolean,
+    inPlace?: boolean
+  ) => void;
+  sessionStats: {
+    total: number;
+    liked: number;
+    disliked: number;
+    skipped: number;
+    edited: number;
+  };
 }
 
 export type Decision =
@@ -46,6 +51,8 @@ export function PlayerInterface({
   destinationPath,
   onSessionEnd,
   onBack,
+  onTrackDecided,
+  sessionStats,
 }: PlayerInterfaceProps) {
   const { profile } = useApp();
   const [tracks, setTracks] = useState<string[]>([]);
@@ -54,32 +61,17 @@ export function PlayerInterface({
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [alreadyProcessed, setAlreadyProcessed] = useState(0);
-  const [stats, setStats] = useState({
-    total: 0,
-    liked: 0,
-    edited: 0,
-    disliked: 0,
-    skipped: 0,
-  });
   const [smartPlayActive, setSmartPlayActive] = useState(false);
   const [currentArtwork, setCurrentArtwork] = useState<string | null>(null);
-  const [operationQueue, setOperationQueue] = useState<
-    Array<{
-      id: string;
-      type: string;
-      track: string;
-      status: "pending" | "processing" | "completed" | "error";
-    }>
-  >([]);
   const smartPlayStopRef = useRef<(() => void) | null>(null);
   const smartPlayNextRef = useRef<(() => void) | null>(null);
   const smartPlayPrevRef = useRef<(() => void) | null>(null);
   const audioRef = useRef<HTMLAudioElement>(null);
   const audioRefB = useRef<HTMLAudioElement>(null); // Second audio element for A/B crossfade
-  const operationIdCounter = useRef(0);
 
-  // Get trash path from source
-  const trashPath = `${sourcePath}/.vibe_machine_trash`;
+  // XState file operation queue
+  const { enqueueMoveFile, enqueueTrashFile, queue, completed, failed, currentOperation } =
+    useOperationQueue();
 
   // Scan folder on mount
   useEffect(() => {
@@ -95,14 +87,6 @@ export function PlayerInterface({
           setError("all_processed");
         }
         setTracks(result.tracks);
-        // Initialize stats with total track count
-        setStats({
-          total: result.tracks.length,
-          liked: 0,
-          edited: 0,
-          disliked: 0,
-          skipped: 0,
-        });
       } catch (err) {
         setError("Failed to scan folder");
         console.error(err);
@@ -134,141 +118,61 @@ export function PlayerInterface({
     }
   }, []);
 
-  // Process file operations in background (must be declared before handleDecision)
-  const processFileOperation = useCallback(
-    async (
-      opId: string,
-      operation: () => Promise<void>,
-      operationType: string,
-      trackPath: string
-    ) => {
-      setOperationQueue((prev) =>
-        prev.map((op) => (op.id === opId ? { ...op, status: "processing" as const } : op))
-      );
-
-      try {
-        await operation();
-        setOperationQueue((prev) =>
-          prev.map((op) => (op.id === opId ? { ...op, status: "completed" as const } : op))
-        );
-
-        // Auto-remove completed operations after 3 seconds
-        setTimeout(() => {
-          setOperationQueue((prev) => prev.filter((op) => op.id !== opId));
-        }, 3000);
-      } catch (error) {
-        const trackName = trackPath.split("/").pop() || "Track";
-        console.error("File operation failed:", error);
-        showToast.operationError(
-          operationType,
-          trackName,
-          error instanceof Error ? error.message : undefined
-        );
-        setOperationQueue((prev) =>
-          prev.map((op) => (op.id === opId ? { ...op, status: "error" as const } : op))
-        );
-      }
-    },
-    []
-  );
-
   const handleDecision = useCallback(
     async (decision: Decision) => {
       if (!currentMetadata) return;
 
       const currentTrack = tracks[currentIndex];
-      const opId = `op-${++operationIdCounter.current}`;
-
-      // Queue the operation for background processing
-      const queueOperation = (type: string) => {
-        setOperationQueue((prev) => [
-          ...prev,
-          { id: opId, type, track: currentTrack, status: "pending" },
-        ]);
-      };
 
       try {
-        // Update stats immediately for instant UI feedback
+        // Handle quit separately (doesn't update track stats)
+        if (decision === "quit") {
+          onSessionEnd(sessionStats);
+          return;
+        }
+
+        // Notify parent to update stats in appMachine for all other decisions
+        onTrackDecided(decision, currentMetadata.hasArtwork, !destinationPath);
+
+        // Process the decision using XState queue
         switch (decision) {
           case "like":
-            setStats((prev) => ({ ...prev, liked: prev.liked + 1 }));
             if (destinationPath) {
-              // Move to destination folder
-              queueOperation("move");
-              processFileOperation(
-                opId,
-                async () => {
-                  await moveFile(currentTrack, destinationPath, false);
-                  await markLiked(currentTrack, "like");
-                },
-                "move",
-                currentTrack
-              );
-            } else {
-              // Keep in place
-              queueOperation("keep");
-              processFileOperation(
-                opId,
-                async () => {
-                  await markLiked(currentTrack, "like");
-                },
-                "keep",
-                currentTrack
-              );
+              // Move to destination folder using XState queue
+              enqueueMoveFile(currentTrack, destinationPath);
             }
+            // Mark as liked in history (always, whether moved or kept in place)
+            await markLiked(currentTrack, "like");
             break;
+
           case "edit":
-            setStats((prev) => ({ ...prev, edited: prev.edited + 1 }));
             if (profile.editFolder.enabled && profile.editFolder.folderPath) {
-              // Move to edit folder
-              queueOperation("edit");
-              processFileOperation(
-                opId,
-                async () => {
-                  await moveFile(currentTrack, profile.editFolder.folderPath, false);
-                  await markLiked(currentTrack, "edit");
-                },
-                "edit",
-                currentTrack
-              );
+              // Move to edit folder using XState queue
+              enqueueMoveFile(currentTrack, profile.editFolder.folderPath);
             }
+            // Mark as edited in history
+            await markLiked(currentTrack, "edit");
             break;
+
           case "dislike":
-            setStats((prev) => ({ ...prev, disliked: prev.disliked + 1 }));
-            queueOperation("trash");
-            processFileOperation(
-              opId,
-              async () => {
-                await moveToTrash(currentTrack, trashPath);
-                await markLiked(currentTrack, "dislike");
-              },
-              "trash",
-              currentTrack
-            );
+            // Move to trash using XState queue
+            enqueueTrashFile(currentTrack);
+            // Mark as disliked in history
+            await markLiked(currentTrack, "dislike");
             break;
+
           case "skip":
-            setStats((prev) => ({ ...prev, skipped: prev.skipped + 1 }));
-            queueOperation("skip");
-            processFileOperation(
-              opId,
-              async () => {
-                await markLiked(currentTrack, "skip");
-              },
-              "skip",
-              currentTrack
-            );
+            // Skip only marks history, no file operation
+            await markLiked(currentTrack, "skip");
             break;
-          case "quit":
-            onSessionEnd(stats);
-            return;
         }
 
         // Move to next track immediately (no delay for instant response)
         if (currentIndex < tracks.length - 1) {
           setCurrentIndex((prev) => prev + 1);
         } else {
-          // Use current stats (total is already set from scan, don't increment)
-          onSessionEnd(stats);
+          // Session ended - stats already in appMachine
+          onSessionEnd(sessionStats);
         }
       } catch (err) {
         console.error("Action failed:", err);
@@ -279,11 +183,12 @@ export function PlayerInterface({
       currentIndex,
       tracks,
       destinationPath,
-      trashPath,
-      stats,
+      sessionStats,
       onSessionEnd,
+      onTrackDecided,
       profile,
-      processFileOperation,
+      enqueueMoveFile,
+      enqueueTrashFile,
     ]
   );
 
@@ -437,7 +342,7 @@ export function PlayerInterface({
                   onArtworkChange={setCurrentArtwork}
                   currentTrack={currentIndex + 1}
                   totalTracks={tracks.length}
-                  stats={stats}
+                  stats={sessionStats}
                 />
               </motion.div>
             )}
@@ -446,7 +351,42 @@ export function PlayerInterface({
       </div>
 
       {/* Operation Queue Indicator */}
-      <OperationQueueIndicator operations={operationQueue} />
+      <OperationQueueIndicator
+        operations={[
+          ...queue.map((item) => ({
+            id: item.operation.id,
+            type: item.operation.type,
+            track: item.operation.sourcePath,
+            status: item.status as "pending" | "processing" | "completed" | "error",
+          })),
+          ...(currentOperation
+            ? [
+                {
+                  id: currentOperation.operation.id,
+                  type: currentOperation.operation.type,
+                  track: currentOperation.operation.sourcePath,
+                  status: currentOperation.status as
+                    | "pending"
+                    | "processing"
+                    | "completed"
+                    | "error",
+                },
+              ]
+            : []),
+          ...completed.map((item) => ({
+            id: item.operation.id,
+            type: item.operation.type,
+            track: item.operation.sourcePath,
+            status: "completed" as const,
+          })),
+          ...failed.map((item) => ({
+            id: item.operation.id,
+            type: item.operation.type,
+            track: item.operation.sourcePath,
+            status: "error" as const,
+          })),
+        ]}
+      />
     </div>
   );
 }

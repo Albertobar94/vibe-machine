@@ -34,7 +34,7 @@ export default function Home() {
     startSession,
     quitSession,
     restart,
-    updateSessionStats,
+    trackDecided,
   } = useAppMachine();
 
   // UI-only state (modals)
@@ -53,15 +53,9 @@ export default function Home() {
   };
 
   // Handler for PlayerInterface session end
-  const handleSessionEnd = (finalStats: {
-    total: number;
-    liked: number;
-    disliked: number;
-    skipped: number;
-  }) => {
-    // Update the app machine's stats with the final stats from PlayerInterface
-    updateSessionStats(finalStats);
-    // Then transition to summary
+  const handleSessionEnd = () => {
+    // Stats are already in appMachine via trackDecided events
+    // Just transition to summary
     quitSession();
   };
 
@@ -225,6 +219,8 @@ export default function Home() {
             destinationPath={destFolder || ""}
             onSessionEnd={handleSessionEnd}
             onBack={handleBack}
+            onTrackDecided={trackDecided}
+            sessionStats={sessionStats}
           />
         )}
 

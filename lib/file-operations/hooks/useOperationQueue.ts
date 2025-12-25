@@ -1,7 +1,8 @@
 import { useMachine } from "@xstate/react";
 import { useCallback } from "react";
 
-import { moveFile, moveToTrash, removeArtwork } from "../api/tauri";
+import { moveFile, moveToTrash, removeArtwork } from "@/lib/tauri";
+
 import { createFileOperation, operationQueueMachine } from "../machines/operationQueueMachine";
 import type { FileOperation, OperationType } from "../types";
 
@@ -24,12 +25,15 @@ export function useOperationQueue() {
         if (!operation.destPath) {
           throw new Error("Move operation requires destination");
         }
-        await moveFile(operation.sourcePath, operation.destPath);
+        await moveFile(operation.sourcePath, operation.destPath, false);
         break;
 
-      case "trash":
-        await moveToTrash(operation.sourcePath);
+      case "trash": {
+        // Generate default trash path from source path
+        const trashPath = `${operation.sourcePath.substring(0, operation.sourcePath.lastIndexOf("/"))}/.vibe_machine_trash`;
+        await moveToTrash(operation.sourcePath, trashPath);
         break;
+      }
 
       case "removeArtwork":
         await removeArtwork(operation.sourcePath);

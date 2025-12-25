@@ -53,6 +53,14 @@ Object.defineProperty(HTMLMediaElement.prototype, "load", {
 describe("Player Interface - Smart Play Integration", () => {
   const mockOnSessionEnd = vi.fn();
   const mockOnBack = vi.fn();
+  const mockOnTrackDecided = vi.fn();
+  const mockSessionStats = {
+    total: 0,
+    liked: 0,
+    disliked: 0,
+    skipped: 0,
+    edited: 0,
+  };
 
   beforeEach(() => {
     // Set up default mocks
@@ -74,6 +82,8 @@ describe("Player Interface - Smart Play Integration", () => {
         destinationPath="/test/dest"
         onSessionEnd={mockOnSessionEnd}
         onBack={mockOnBack}
+        onTrackDecided={mockOnTrackDecided}
+        sessionStats={mockSessionStats}
       />
     );
 
@@ -93,6 +103,8 @@ describe("Player Interface - Smart Play Integration", () => {
         destinationPath="/test/dest"
         onSessionEnd={mockOnSessionEnd}
         onBack={mockOnBack}
+        onTrackDecided={mockOnTrackDecided}
+        sessionStats={mockSessionStats}
       />
     );
 
@@ -114,6 +126,8 @@ describe("Player Interface - Smart Play Integration", () => {
         destinationPath="/test/dest"
         onSessionEnd={mockOnSessionEnd}
         onBack={mockOnBack}
+        onTrackDecided={mockOnTrackDecided}
+        sessionStats={mockSessionStats}
       />
     );
 
@@ -137,6 +151,8 @@ describe("Player Interface - Smart Play Integration", () => {
         destinationPath="/test/dest"
         onSessionEnd={mockOnSessionEnd}
         onBack={mockOnBack}
+        onTrackDecided={mockOnTrackDecided}
+        sessionStats={mockSessionStats}
       />
     );
 
@@ -160,6 +176,8 @@ describe("Player Interface - Smart Play Integration", () => {
         destinationPath="/test/dest"
         onSessionEnd={mockOnSessionEnd}
         onBack={mockOnBack}
+        onTrackDecided={mockOnTrackDecided}
+        sessionStats={mockSessionStats}
       />
     );
 
@@ -175,6 +193,14 @@ describe("Player Interface - Smart Play Integration", () => {
 describe("Player Interface - Folder Selection Integration", () => {
   const mockOnSessionEnd = vi.fn();
   const mockOnBack = vi.fn();
+  const mockOnTrackDecided = vi.fn();
+  const mockSessionStats = {
+    total: 0,
+    liked: 0,
+    disliked: 0,
+    skipped: 0,
+    edited: 0,
+  };
 
   beforeEach(() => {
     mockScanFolder(["/test/track1.mp3"]);
@@ -195,6 +221,8 @@ describe("Player Interface - Folder Selection Integration", () => {
         destinationPath="/test/dest"
         onSessionEnd={mockOnSessionEnd}
         onBack={mockOnBack}
+        onTrackDecided={mockOnTrackDecided}
+        sessionStats={mockSessionStats}
       />
     );
 
@@ -213,6 +241,8 @@ describe("Player Interface - Folder Selection Integration", () => {
         destinationPath="/test/dest"
         onSessionEnd={mockOnSessionEnd}
         onBack={mockOnBack}
+        onTrackDecided={mockOnTrackDecided}
+        sessionStats={mockSessionStats}
       />
     );
 

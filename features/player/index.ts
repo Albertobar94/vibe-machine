@@ -6,11 +6,6 @@ export * from "./types";
 // Machines
 export type { AudioContext, AudioEvent, AudioMachineState } from "./machines/audioMachine";
 export { audioMachine } from "./machines/audioMachine";
-export type { PlayerContext, PlayerEvent, PlayerMachineState } from "./machines/playerMachine";
-export { playerMachine } from "./machines/playerMachine";
-
-// Hooks
-export { usePlayerMachine } from "./hooks/usePlayerMachine";
 
 // API
 export { getArtwork, getTrackMetadata, isLiked, markLiked } from "./api/tauri";

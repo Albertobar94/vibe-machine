@@ -14,5 +14,5 @@ export { createFileOperation, operationQueueMachine } from "./machines/operation
 // Hooks
 export { useOperationQueue } from "./hooks/useOperationQueue";
 
-// API
-export { batchMoveFiles, batchTrashFiles, moveFile, moveToTrash, removeArtwork } from "./api/tauri";
+// API - Re-export from main lib/tauri.ts for convenience
+export { batchMoveFiles, batchTrashFiles, moveFile, moveToTrash, removeArtwork } from "@/lib/tauri";
