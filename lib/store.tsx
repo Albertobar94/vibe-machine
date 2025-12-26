@@ -5,6 +5,10 @@ import React, { createContext, useCallback, useContext, useEffect, useState } fr
 import { getTheme, getThemeCssVariables, Theme, themes } from "./themes";
 
 // Profile types
+/**
+ * @deprecated Use preset-based SmartPlaySettings from features/player/types instead.
+ * This simple timestamp-based version is kept for backwards compatibility with existing profiles.
+ */
 export interface SmartPlaySettings {
   enabled: boolean;
   duration: number; // seconds per clip

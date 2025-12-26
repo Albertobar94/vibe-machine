@@ -17,11 +17,4 @@ export interface QueueItem {
   retryCount: number;
 }
 
-export interface OperationQueueState {
-  queue: QueueItem[];
-  currentOperation: QueueItem | null;
-  completed: QueueItem[];
-  failed: QueueItem[];
-}
-
 export const MAX_RETRY_COUNT = 3;

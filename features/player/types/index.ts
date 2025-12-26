@@ -1,20 +1,7 @@
 // Player feature types
 
-export interface TrackMetadata {
-  filepath: string;
-  artist?: string;
-  title?: string;
-  album?: string;
-  genre?: string;
-  key?: string;
-  bpm?: string;
-  duration: number;
-  fileSize: number;
-  fileType: string;
-  hasArtwork: boolean;
-}
-
-export type Decision = "like" | "edit" | "dislike" | "skip" | "quit";
+// Re-export shared types from lib/types
+export type { Decision, TrackMetadata } from "@/lib/types";
 
 // Smart Play types
 export interface SmartPlayPreset {
@@ -34,12 +21,7 @@ export interface SmartPlaySettings {
   presets: SmartPlayPreset[];
 }
 
-export interface SmartPlayState {
-  settings: SmartPlaySettings;
-  activePreset: SmartPlayPreset;
-  currentSectionIndex: number;
-  sectionStartTime: number;
-}
+// SmartPlayState deleted - unused (Smart Play is managed by playerMachine, not exposed externally)
 
 // Built-in presets
 export const BUILT_IN_PRESETS: SmartPlayPreset[] = [

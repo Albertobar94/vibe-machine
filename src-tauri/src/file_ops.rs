@@ -1,3 +1,5 @@
+use crate::asset_protocol::load_and_cache_track;
+use crate::cache::TrackCache;
 use crate::database;
 use crate::errors::{AppError, ScanPhase, ScanProgress};
 use audiotags::Tag;
@@ -5,6 +7,7 @@ use rand::seq::SliceRandom;
 use serde::{Deserialize, Serialize};
 use std::fs;
 use std::path::Path;
+use std::thread;
 use tauri::Window;
 use trash;
 use walkdir::WalkDir;
@@ -13,6 +16,7 @@ use walkdir::WalkDir;
 #[serde(rename_all = "camelCase")]
 pub struct ScanResult {
     pub tracks: Vec<String>,
+    pub track_ids: Vec<String>,
     pub ignored: usize,
     pub already_liked: usize,
 }
@@ -166,8 +170,51 @@ pub async fn scan_folder(
         },
     );
 
+    // Generate track IDs for all tracks
+    let track_ids: Vec<String> = tracks
+        .iter()
+        .map(|filepath| TrackCache::generate_track_id(filepath))
+        .collect();
+
+    // Auto-cache first 25 tracks in background thread (single thread, sequential)
+    let tracks_to_cache: Vec<String> = tracks.iter().take(25).cloned().collect();
+    let cache_count = tracks_to_cache.len();
+    println!("[Scan] Starting auto-cache of {} tracks", cache_count);
+    thread::spawn(move || {
+        for (i, filepath) in tracks_to_cache.iter().enumerate() {
+            match load_and_cache_track(filepath) {
+                Ok(cached_track) => {
+                    let audio_mb = cached_track
+                        .audio_data
+                        .as_ref()
+                        .map(|d| d.len() as f64 / 1_000_000.0)
+                        .unwrap_or(0.0);
+                    println!(
+                        "[Scan] ✓ Cached {}/{}: {} ({:.2}MB)",
+                        i + 1,
+                        cache_count,
+                        cached_track
+                            .metadata
+                            .title
+                            .as_deref()
+                            .unwrap_or("Unknown"),
+                        audio_mb
+                    );
+                }
+                Err(e) => {
+                    // Skip "another thread loading" errors silently
+                    if !e.contains("another thread") {
+                        eprintln!("[Scan] ✗ Failed to cache {}: {}", filepath, e);
+                    }
+                }
+            }
+        }
+        println!("[Scan] Auto-cache complete");
+    });
+
     Ok(ScanResult {
         tracks,
+        track_ids,
         ignored,
         already_liked,
     })

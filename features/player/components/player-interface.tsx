@@ -1,19 +1,28 @@
 "use client";
 
 import { AnimatePresence, motion } from "framer-motion";
-import { AlertCircle, ArrowLeft, FolderOpen, Loader2, Trophy } from "lucide-react";
-import React, { useCallback, useEffect, useRef, useState } from "react";
+import { ArrowLeft, FolderOpen, Loader2, Trophy } from "lucide-react";
+import React, { useEffect } from "react";
 
 import { OperationQueueIndicator } from "@/components/operation-queue-indicator";
 import { Button } from "@/components/ui/button";
 import { useOperationQueue } from "@/lib/file-operations";
 import { useKeyboardShortcuts } from "@/lib/keyboard";
 import { useApp } from "@/lib/store";
-import { getTrackMetadata, markLiked, scanFolder, type TrackMetadata } from "@/lib/tauri";
+import { prefetchTracks } from "@/lib/tauri";
 
+import { PlayerController, useAudio, useDecision, useSmartPlay, useTrack } from "../controllers";
 import { AnimatedBackground } from "./animated-background";
 import { KeyboardLegend } from "./keyboard-legend";
 import { TrackDisplay } from "./track-display";
+
+// Re-export Decision type for backwards compatibility
+export type Decision =
+  | "like" // Move to destination (if destination exists) or keep in place
+  | "edit" // Move to edit folder (if enabled)
+  | "dislike" // Move to trash
+  | "skip" // Skip without processing
+  | "quit"; // End session
 
 interface PlayerInterfaceProps {
   sourcePath: string;
@@ -39,158 +48,55 @@ interface PlayerInterfaceProps {
   };
 }
 
-export type Decision =
-  | "like" // Move to destination (if destination exists) or keep in place
-  | "edit" // Move to edit folder (if enabled)
-  | "dislike" // Move to trash
-  | "skip" // Skip without processing
-  | "quit"; // End session
-
-export function PlayerInterface({
-  sourcePath,
-  destinationPath,
-  onSessionEnd,
-  onBack,
-  onTrackDecided,
-  sessionStats,
-}: PlayerInterfaceProps) {
-  const { profile } = useApp();
-  const [tracks, setTracks] = useState<string[]>([]);
-  const [currentIndex, setCurrentIndex] = useState(0);
-  const [currentMetadata, setCurrentMetadata] = useState<TrackMetadata | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const [alreadyProcessed, setAlreadyProcessed] = useState(0);
-  const [smartPlayActive, setSmartPlayActive] = useState(false);
-  const [currentArtwork, setCurrentArtwork] = useState<string | null>(null);
-  const smartPlayStopRef = useRef<(() => void) | null>(null);
-  const smartPlayNextRef = useRef<(() => void) | null>(null);
-  const smartPlayPrevRef = useRef<(() => void) | null>(null);
-  const audioRef = useRef<HTMLAudioElement>(null);
-  const audioRefB = useRef<HTMLAudioElement>(null); // Second audio element for A/B crossfade
-
-  // XState file operation queue
-  const { enqueueMoveFile, enqueueTrashFile, queue, completed, failed, currentOperation } =
-    useOperationQueue();
-
-  // Scan folder on mount
-  useEffect(() => {
-    const scan = async () => {
-      setLoading(true);
-      setError(null);
-      try {
-        const result = await scanFolder(sourcePath);
-        setAlreadyProcessed(result.alreadyLiked);
-        if (result.tracks.length === 0 && result.alreadyLiked === 0) {
-          setError("No audio files found");
-        } else if (result.tracks.length === 0 && result.alreadyLiked > 0) {
-          setError("all_processed");
-        }
-        setTracks(result.tracks);
-      } catch (err) {
-        setError("Failed to scan folder");
-        console.error(err);
-      }
-      setLoading(false);
-    };
-    scan();
-  }, [sourcePath]);
-
-  // Load metadata when track changes
-  useEffect(() => {
-    const loadTrack = async () => {
-      if (tracks.length === 0 || currentIndex >= tracks.length) return;
-
-      try {
-        const metadata = await getTrackMetadata(tracks[currentIndex]);
-        setCurrentMetadata(metadata);
-      } catch (err) {
-        console.error("Failed to load metadata:", err);
-      }
-    };
-    loadTrack();
-  }, [tracks, currentIndex]);
-
-  const handleReplay = useCallback(() => {
-    if (audioRef.current) {
-      audioRef.current.currentTime = 0;
-      audioRef.current.play().catch(console.error);
-    }
-  }, []);
-
-  const handleDecision = useCallback(
-    async (decision: Decision) => {
-      if (!currentMetadata) return;
-
-      const currentTrack = tracks[currentIndex];
-
-      try {
-        // Handle quit separately (doesn't update track stats)
-        if (decision === "quit") {
-          onSessionEnd(sessionStats);
-          return;
-        }
-
-        // Notify parent to update stats in appMachine for all other decisions
-        onTrackDecided(decision, currentMetadata.hasArtwork, !destinationPath);
-
-        // Process the decision using XState queue
-        switch (decision) {
-          case "like":
-            if (destinationPath) {
-              // Move to destination folder using XState queue
-              enqueueMoveFile(currentTrack, destinationPath);
-            }
-            // Mark as liked in history (always, whether moved or kept in place)
-            await markLiked(currentTrack, "like");
-            break;
-
-          case "edit":
-            if (profile.editFolder.enabled && profile.editFolder.folderPath) {
-              // Move to edit folder using XState queue
-              enqueueMoveFile(currentTrack, profile.editFolder.folderPath);
-            }
-            // Mark as edited in history
-            await markLiked(currentTrack, "edit");
-            break;
-
-          case "dislike":
-            // Move to trash using XState queue
-            enqueueTrashFile(currentTrack);
-            // Mark as disliked in history
-            await markLiked(currentTrack, "dislike");
-            break;
-
-          case "skip":
-            // Skip only marks history, no file operation
-            await markLiked(currentTrack, "skip");
-            break;
-        }
-
-        // Move to next track immediately (no delay for instant response)
-        if (currentIndex < tracks.length - 1) {
-          setCurrentIndex((prev) => prev + 1);
-        } else {
-          // Session ended - stats already in appMachine
-          onSessionEnd(sessionStats);
-        }
-      } catch (err) {
-        console.error("Action failed:", err);
-      }
-    },
-    [
-      currentMetadata,
-      currentIndex,
-      tracks,
-      destinationPath,
-      sessionStats,
-      onSessionEnd,
-      onTrackDecided,
-      profile,
-      enqueueMoveFile,
-      enqueueTrashFile,
-    ]
+export function PlayerInterface(props: PlayerInterfaceProps) {
+  return (
+    <PlayerController
+      sourcePath={props.sourcePath}
+      destinationPath={props.destinationPath}
+      onTrackDecided={props.onTrackDecided}
+      onSessionEnd={props.onSessionEnd}
+      sessionStats={props.sessionStats}
+    >
+      <PlayerInterfaceInner {...props} />
+    </PlayerController>
   );
+}
+
+function PlayerInterfaceInner({ destinationPath, onBack, sessionStats }: PlayerInterfaceProps) {
+  const { profile } = useApp();
+
+  // Use controller hooks
+  const {
+    tracks,
+    currentMetadata,
+    currentTrackId,
+    loading,
+    error,
+    alreadyProcessed,
+    trackNumber,
+    totalTracks,
+  } = useTrack();
+
+  const { audioRef, artworkUrl, loadTrackAssets } = useAudio();
+  const { active: smartPlayActive, nextSection, previousSection } = useSmartPlay();
+  const { handleDecision, handleReplay } = useDecision();
+
+  // XState file operation queue (for indicator)
+  const { queue, completed, failed, currentOperation } = useOperationQueue();
+
+  // Warm cache with first 10 tracks on session start
+  useEffect(() => {
+    if (tracks.length > 0) {
+      prefetchTracks(0, Math.min(10, tracks.length), tracks).catch(console.error);
+    }
+  }, [tracks]);
+
+  // Load track assets when metadata changes
+  useEffect(() => {
+    if (currentMetadata && currentTrackId) {
+      loadTrackAssets(currentTrackId, currentMetadata);
+    }
+  }, [currentMetadata, currentTrackId, loadTrackAssets]);
 
   // Enable keyboard shortcuts
   useKeyboardShortcuts(
@@ -199,8 +105,8 @@ export function PlayerInterface({
     !!destinationPath,
     audioRef,
     smartPlayActive,
-    () => smartPlayNextRef.current?.(),
-    () => smartPlayPrevRef.current?.(),
+    () => nextSection(),
+    () => previousSection(),
     profile.editFolder.enabled && !!profile.editFolder.folderPath
   );
 
@@ -266,12 +172,6 @@ export function PlayerInterface({
             The selected folder doesn't contain any supported audio files (MP3, WAV, FLAC, M4A,
             AIFF).
           </p>
-          {alreadyProcessed > 0 && (
-            <p className="mb-4 flex items-center justify-center gap-2 text-sm text-theme-muted">
-              <AlertCircle className="h-4 w-4" />
-              {alreadyProcessed} tracks were already processed
-            </p>
-          )}
           <Button onClick={onBack} variant="outline" className="gap-2 bg-white/[0.03] border-theme">
             <ArrowLeft className="h-4 w-4" />
             Back to Folder Selection
@@ -286,24 +186,8 @@ export function PlayerInterface({
       className="relative flex h-full w-full flex-col overflow-hidden"
       data-testid="player-container"
     >
-      {/* Dual audio elements for instant crossfade (A/B pattern) */}
-      <audio
-        ref={audioRef}
-        preload="auto"
-        aria-label="Track audio player A"
-        data-audio-element="A"
-        className="hidden"
-      />
-      <audio
-        ref={audioRefB}
-        preload="auto"
-        aria-label="Track audio player B"
-        data-audio-element="B"
-        className="hidden"
-      />
-
       {/* Animated Background */}
-      <AnimatedBackground artworkUrl={currentArtwork} />
+      <AnimatedBackground artworkUrl={artworkUrl} />
 
       {/* Keyboard Legend */}
       <KeyboardLegend />
@@ -322,7 +206,7 @@ export function PlayerInterface({
                 initial={{ opacity: 0, x: 100, scale: 0.95 }}
                 animate={{ opacity: 1, x: 0, scale: 1 }}
                 exit={{ opacity: 0, x: -100, scale: 0.95 }}
-                transition={{ duration: 0.35, ease: "easeOut" }}
+                transition={{ duration: 0.15, ease: "easeOut" }}
                 className="w-full max-w-5xl"
               >
                 <TrackDisplay
@@ -331,17 +215,8 @@ export function PlayerInterface({
                   onDecision={handleDecision}
                   hasDestination={!!destinationPath}
                   hasEditFolder={profile.editFolder.enabled && !!profile.editFolder.folderPath}
-                  onSmartPlayStopReady={(stopFn) => {
-                    smartPlayStopRef.current = stopFn;
-                  }}
-                  onSmartPlayNavigationReady={(nextFn, prevFn) => {
-                    smartPlayNextRef.current = nextFn;
-                    smartPlayPrevRef.current = prevFn;
-                  }}
-                  onSmartPlayStateChange={setSmartPlayActive}
-                  onArtworkChange={setCurrentArtwork}
-                  currentTrack={currentIndex + 1}
-                  totalTracks={tracks.length}
+                  currentTrack={trackNumber}
+                  totalTracks={totalTracks}
                   stats={sessionStats}
                 />
               </motion.div>

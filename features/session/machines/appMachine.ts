@@ -279,5 +279,3 @@ export const appMachine = setup({
     },
   },
 });
-
-export type AppMachineState = typeof appMachine;

@@ -1,7 +1,7 @@
 # Vibe Machine Architecture
 
 **Last Updated:** 2025-12-25
-**Status:** Post-Phase 0 (Dead code removed, ready for controller refactor)
+**Status:** Post-Phase 3 (File operations XState queue integrated, stats fixed)
 
 ---
 
@@ -14,6 +14,7 @@
 5. [Performance Model](#performance-model)
 6. [File Structure](#file-structure)
 7. [Technology Stack](#technology-stack)
+8. [Lessons Learned](#lessons-learned)
 
 ---
 
@@ -34,6 +35,12 @@ When working on Vibe Machine, follow these guiding principles:
 5. **Complexity When Justified** - Complexity is allowed when critical to the goal. The dual audio element (A/B) pattern is brilliant because it enables instant crossfade with preloaded audio. Performance and UX justify the complexity.
 
 6. **Audio Engineering Best Practices** - Apps like Spotify use prefetching, crossfades, and preloaded buffers for seamless transitions. This is the standard we're targeting.
+
+7. **Proper Architecture, No Workarounds** - Never use re-exports or workarounds to bypass architectural constraints (like ESLint feature boundaries). Instead, follow industry-standard patterns:
+   - **Shared code belongs in `/lib` or `/shared`** - If multiple features need the same functionality, it should be extracted to a shared location from the start
+   - **Never duplicate code** - Don't copy-paste implementations; always create reusable modules
+   - **Don't fight the linter** - If ESLint blocks an import, it's revealing a design flaw. Fix the architecture, don't bypass the rule
+   - **Example:** Instead of re-exporting `features/file-operations` from `/lib/file-operations.ts` as a workaround, the file-operations feature should have been designed as a shared module (`/lib/file-operations/`) from the beginning since both session and player layers need it
 
 ### Performance Target
 
@@ -78,10 +85,10 @@ Vibe Machine is organized into three distinct layers:
 │  • Metadata loading (currentMetadata, currentArtwork)            │
 │  • Audio playback (audioRef, isPlaying)                          │
 │  • Smart Play coordination (via track-display refs)              │
-│  • File operations queue (manual state array)                    │
+│  • File operations queue (XState via useOperationQueue)          │
 │  • Decision handling (handleDecision callback)                   │
 │                                                                   │
-│  Current: 452 lines (pure React useState)                        │
+│  Current: 393 lines (pure React useState)                        │
 └───────────────────────────────┬───────────────────────────────────┘
                                 │
                                 │ Props down, events up
@@ -107,7 +114,7 @@ After Phase 0 cleanup, we discovered:
 
 - **playerMachine.ts (1,082 lines)** - DELETED (unused XState machine)
 - **usePlayerMachine.ts (460 lines)** - DELETED (unused hook wrapper)
-- **player-interface.tsx (452 lines)** - This is what's ACTUALLY running (pure React useState)
+- **player-interface.tsx (393 lines)** - This is what's ACTUALLY running (pure React useState)
 
 This means the refactor is simpler than expected: we're **organizing existing React state into controllers**, NOT migrating from XState to React.
 
@@ -292,33 +299,33 @@ const handleDecision = useCallback((decision: Decision) => {
 
 ### Before Refactor (Current)
 
-| State               | Owner                                           | Type                      | Issues                                            |
-| ------------------- | ----------------------------------------------- | ------------------------- | ------------------------------------------------- |
-| **tracks[]**        | appMachine                                      | XState                    | ✅ Correct                                        |
-| **sessionStats**    | appMachine (UNUSED) + player-interface (ACTIVE) | XState + React            | 🐛 **Duplicate!** Two sources of truth            |
-| **currentIndex**    | player-interface                                | React useState            | ✅ Correct                                        |
-| **currentMetadata** | player-interface                                | React useState            | ✅ Correct                                        |
-| **currentArtwork**  | player-interface                                | React useState            | ✅ Correct                                        |
-| **isPlaying**       | player-interface                                | React useState            | ✅ Correct                                        |
-| **audioRef**        | player-interface                                | React useRef              | ✅ Correct                                        |
-| **audioRefB**       | player-interface                                | React useRef              | ⚠️ **Exists but UNUSED**                          |
-| **operationQueue**  | player-interface                                | React useState (manual)   | 🐛 **Should use features/file-operations XState** |
-| **Smart Play**      | track-display                                   | React (useRef + RAF loop) | ✅ Works, can be improved                         |
+| State               | Owner               | Type                      | Issues                                |
+| ------------------- | ------------------- | ------------------------- | ------------------------------------- |
+| **tracks[]**        | appMachine          | XState                    | ✅ Correct                            |
+| **sessionStats**    | appMachine          | XState                    | ✅ **Fixed** - Single source of truth |
+| **currentIndex**    | player-interface    | React useState            | ✅ Correct                            |
+| **currentMetadata** | player-interface    | React useState            | ✅ Correct                            |
+| **currentArtwork**  | player-interface    | React useState            | ✅ Correct                            |
+| **isPlaying**       | player-interface    | React useState            | ✅ Correct                            |
+| **audioRef**        | player-interface    | React useRef              | ✅ Correct                            |
+| **audioRefB**       | player-interface    | React useRef              | ⚠️ **Exists but UNUSED**              |
+| **operationQueue**  | lib/file-operations | XState                    | ✅ **Integrated**                     |
+| **Smart Play**      | track-display       | React (useRef + RAF loop) | ⚠️ **Oversized (1,021 lines)**        |
 
 ### After Refactor (Target)
 
-| State               | Owner                    | Type           | Why                             |
-| ------------------- | ------------------------ | -------------- | ------------------------------- |
-| **tracks[]**        | SessionController        | XState         | Session-level data              |
-| **sessionStats**    | SessionController        | XState         | **Single source of truth**      |
-| **currentIndex**    | TrackController          | React Context  | Simple counter                  |
-| **currentMetadata** | TrackController          | React Context  | Track-level data                |
-| **prefetchReady**   | TrackController          | React Context  | Performance optimization        |
-| **audioRefA/B**     | AudioController          | React refs     | Dual audio A/B pattern          |
-| **activeAudio**     | AudioController          | React useState | Tracks which audio is playing   |
-| **isPlaying**       | AudioController          | React useState | Playback state                  |
-| **operationQueue**  | features/file-operations | XState         | **Use existing XState queue**   |
-| **Smart Play**      | SmartPlayController      | XState         | Complex timing justifies XState |
+| State               | Owner               | Type           | Why                             |
+| ------------------- | ------------------- | -------------- | ------------------------------- |
+| **tracks[]**        | SessionController   | XState         | Session-level data              |
+| **sessionStats**    | SessionController   | XState         | **Single source of truth**      |
+| **currentIndex**    | TrackController     | React Context  | Simple counter                  |
+| **currentMetadata** | TrackController     | React Context  | Track-level data                |
+| **prefetchReady**   | TrackController     | React Context  | Performance optimization        |
+| **audioRefA/B**     | AudioController     | React refs     | Dual audio A/B pattern          |
+| **activeAudio**     | AudioController     | React useState | Tracks which audio is playing   |
+| **isPlaying**       | AudioController     | React useState | Playback state                  |
+| **operationQueue**  | lib/file-operations | XState         | **Use existing XState queue**   |
+| **Smart Play**      | SmartPlayController | XState         | Complex timing justifies XState |
 
 ---
 
@@ -397,18 +404,23 @@ The main thread's only job on keydown is to **swap pre-loaded state** and **trig
 features/
 ├── player/
 │   ├── components/
-│   │   ├── player-interface.tsx       (452 lines - pure React useState)
-│   │   ├── track-display.tsx          (Smart Play implementation)
+│   │   ├── player-interface.tsx       (393 lines - pure React useState)
+│   │   ├── track-display.tsx          (1,021 lines - Smart Play + UI)
 │   │   ├── control-buttons.tsx
 │   │   ├── keyboard-legend.tsx
-│   │   ├── cue-points.tsx
+│   │   ├── animated-background.tsx
 │   │   └── seekable-progress.tsx
 │   │
 │   ├── types/
-│   │   └── index.ts                   (TrackMetadata, Decision types)
+│   │   └── index.ts                   (SmartPlayPreset, Decision types)
 │   │
-│   └── utils/
-│       └── (no crossfade yet)
+│   ├── machines/
+│   │   └── audioMachine.ts            (231 lines - XState definitions, not integrated)
+│   │
+│   ├── utils/
+│   │   └── crossfade.ts               (115 lines - RAF crossfade + base64 helpers)
+│   │
+│   └── hooks/                         (Directory exists, no files)
 │
 ├── session/
 │   ├── machines/
@@ -421,12 +433,16 @@ features/
 │       ├── folder-selector.tsx
 │       └── session-summary.tsx
 │
-└── file-operations/
+lib/
+└── file-operations/              # Shared infrastructure (Phase 3 ✅)
     ├── machines/
-    │   └── operationQueueMachine.ts   (XState queue - built but unintegrated)
+    │   └── operationQueueMachine.ts   (XState queue - INTEGRATED ✅)
     │
-    └── hooks/
-        └── useOperationQueue.ts
+    ├── hooks/
+    │   └── useOperationQueue.ts       (INTEGRATED in player-interface ✅)
+    │
+    └── types/
+        └── index.ts                   (Operation types)
 ```
 
 ### Target Structure (Post-Refactor)
@@ -470,8 +486,14 @@ features/
 │   │
 │   └── ... (rest unchanged)
 │
-└── file-operations/
-    └── ... (integrate with player-interface)
+lib/
+└── file-operations/                  # INTEGRATED (Phase 3 ✅)
+    ├── machines/
+    │   └── operationQueueMachine.ts  # XState queue for all file ops
+    ├── hooks/
+    │   └── useOperationQueue.ts      # React hook for components
+    └── types/
+        └── index.ts                  # FileOperation, QueueItem types
 ```
 
 ---
@@ -523,45 +545,157 @@ features/
 
 **Tests:** All remaining 217 tests passing
 
-### Next Phases
+### Phase 1: Documentation Consolidation ✅ COMPLETE
 
-- **Phase 1:** Documentation consolidation (this file)
-- **Phase 2:** Fix stats duplication bug
-- **Phase 3:** Integrate file-operations XState queue
-- **Phase 4:** Implement dual audio A/B pattern
-- **Phase 5:** Create controller foundation
-- **Phase 6:** Extract Smart Play to SmartPlayController
+**Created:** ARCHITECTURE.md (this file)
+
+### Phase 2: Stats Duplication Fix ✅ COMPLETE
+
+**Fixed:**
+
+- Removed local stats state from player-interface.tsx
+- appMachine.sessionStats is now single source of truth
+- PlayerInterface properly sends TRACK_DECIDED events to appMachine
+- updateStats action handles all decision types correctly
+
+### Phase 3: File Operations XState Queue ✅ COMPLETE
+
+**Completed:**
+
+- Moved features/file-operations/ to lib/file-operations/
+- Integrated useOperationQueue() hook into player-interface.tsx
+- Removed manual operation queue from player-interface
+- All file operations now use XState queue (enqueueMoveFile, enqueueTrashFile)
+
+### Next Phases (Pending)
+
+- **Phase 4:** Implement dual audio A/B pattern (refs exist, crossfade utility exists, not connected)
+- **Phase 5:** Create controller foundation (TrackController, AudioController, DecisionController)
+- **Phase 6:** Extract Smart Play to SmartPlayController (currently 1,021 lines in track-display.tsx)
 
 ---
 
 ## Key Bugs to Fix
 
-### 1. Stats Duplication 🐛
+### 1. Stats Duplication ✅ FIXED (Phase 2)
 
-**Problem:** Two independent systems tracking stats, never synchronized
+**Problem (resolved):** Two independent systems tracking stats, never synchronized
 
-- **System A:** player-interface.tsx local stats state (ACTIVE)
-- **System B:** appMachine.sessionStats (UNUSED - player never sends TRACK_DECIDED event)
+**Solution (implemented):**
 
-**Solution:** Use appMachine.sessionStats as single source of truth, remove local stats
+- appMachine.sessionStats is single source of truth
+- PlayerInterface sends TRACK_DECIDED events to appMachine on every decision
+- Stats displayed via props from appMachine context
+- No local stats state in PlayerInterface
 
-### 2. Dual Audio Not Implemented ⚠️
+### 2. Dual Audio Not Implemented ⚠️ PENDING (Phase 4)
 
 **Problem:** audioRefB exists but is never used
 
+**Current State:**
+
+- Both audioRef and audioRefB declared (player-interface.tsx:70-71)
+- Both audio elements rendered (player-interface.tsx:291-304)
+- crossfade.ts utility exists and working (115 lines)
+- NOT connected - still single-audio playback
+
 **Impact:** Blocks 6-17ms instant track switching performance
 
-**Solution:** Implement proper dual audio A/B pattern with crossfade
+**Solution:** Wire up dual audio A/B pattern with crossfade on track switch
 
-### 3. Manual Operation Queue 🐛
+### 3. Manual Operation Queue ✅ FIXED (Phase 3)
 
-**Problem:** Three implementations exist:
+**Problem (resolved):** Three implementations existed
 
-- player-interface.tsx manual React state (ACTIVE)
-- lib/operation-queue.ts (DELETED - obsolete)
-- features/file-operations/ XState machine (BUILT BUT UNINTEGRATED)
+**Solution (implemented):**
 
-**Solution:** Replace manual queue with XState implementation
+- lib/file-operations/ contains XState operationQueueMachine
+- player-interface.tsx uses useOperationQueue() hook
+- Manual queue completely removed
+- All file ops go through XState machine
+
+---
+
+## Lessons Learned
+
+### Architectural Lessons Learned
+
+#### 1. Shared Infrastructure Belongs in `/lib` ✅
+
+**What we did (Phase 3):**
+
+- Moved file operations from `features/file-operations/` to `lib/file-operations/`
+- Both `features/player/` and `features/session/` can import from `@/lib/file-operations`
+
+**Why this is correct:**
+
+- File operations are cross-cutting infrastructure used by multiple features
+- XState queue machine manages async operations for the entire app
+- Follows industry-standard pattern: `/lib` for shared code, `/features` for isolated features
+- Respects feature boundaries: features don't import from each other, they import from `/lib`
+
+**Structure:**
+
+```
+lib/
+├── file-operations/          # Shared infrastructure (Phase 3)
+│   ├── machines/
+│   │   └── operationQueueMachine.ts  # XState queue for all file ops
+│   ├── hooks/
+│   │   └── useOperationQueue.ts      # React hook for components
+│   └── types/
+│       └── index.ts                  # FileOperation, QueueItem types
+
+features/
+├── player/                   # Can import from @/lib/file-operations ✅
+│   └── components/
+│       └── player-interface.tsx
+├── session/                  # Can import from @/lib/file-operations ✅
+│   └── machines/
+│       └── appMachine.ts
+```
+
+**Rule:** If 2+ features need it AND it's infrastructure (state machines, API clients, file operations), extract to `/lib` immediately.
+
+#### 2. When to Extract to `/lib`
+
+Extract to `/lib` when ANY of these are true:
+
+- ✅ Used by 2+ features (file operations used by player + session)
+- ✅ Core infrastructure (XState machines, API clients, queues)
+- ✅ Cross-cutting concerns (auth, logging, analytics)
+- ✅ Utility functions used across features
+- ✅ Type definitions shared between features
+
+Keep in `/features` when:
+
+- ❌ Used by only one feature
+- ❌ Feature-specific UI components
+- ❌ Feature-specific state that doesn't need sharing
+
+#### 3. Anti-Pattern: Re-Exports to Bypass Feature Boundaries ❌
+
+**What NOT to do:**
+
+```typescript
+// ❌ BAD - Re-exporting feature code to bypass boundaries
+// lib/workaround.ts
+export { SomeFeatureComponent } from "@/features/feature-a/components/SomeFeatureComponent";
+
+// features/feature-b/component.tsx
+import { SomeFeatureComponent } from "@/lib/workaround"; // ❌ Wrong!
+```
+
+**Why this is wrong:**
+
+- Features should not depend on other features
+- Re-export hides the cross-feature dependency
+- Violates feature isolation principle
+
+**What to do instead:**
+
+- Extract the shared component to `/lib/components/` or `/components/`
+- Or redesign so features don't need to share UI components
 
 ---
 

@@ -1,10 +1,10 @@
 use serde::{Deserialize, Serialize};
-use sha2::{Sha256, Digest};
 use std::collections::HashMap;
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 use crate::errors::AppError;
+use crate::utils::{get_file_hash, get_filename_from_path, get_folder_from_path};
 
 #[derive(Debug, Serialize, Deserialize, Clone)]
 #[serde(rename_all = "camelCase")]
@@ -36,37 +36,6 @@ lazy_static::lazy_static! {
         path.push("liked_history.json");
         path
     };
-}
-
-fn get_file_hash(filepath: &str) -> String {
-    let path = Path::new(filepath);
-    if let Ok(metadata) = path.metadata() {
-        let key = format!("{}:{}", filepath, metadata.len());
-        let mut hasher = Sha256::new();
-        hasher.update(key.as_bytes());
-        format!("{:x}", hasher.finalize())
-    } else {
-        // If file doesn't exist, hash just the path
-        let mut hasher = Sha256::new();
-        hasher.update(filepath.as_bytes());
-        format!("{:x}", hasher.finalize())
-    }
-}
-
-fn get_folder_from_path(filepath: &str) -> String {
-    Path::new(filepath)
-        .parent()
-        .and_then(|p| p.to_str())
-        .unwrap_or("")
-        .to_string()
-}
-
-fn get_filename_from_path(filepath: &str) -> String {
-    Path::new(filepath)
-        .file_name()
-        .and_then(|s| s.to_str())
-        .unwrap_or("")
-        .to_string()
 }
 
 pub fn init_history() {
@@ -246,6 +215,7 @@ pub fn remove_from_history(path: String) -> Result<bool, String> {
 }
 
 // Get list of already processed file paths (for filtering in scan)
+#[allow(dead_code)]
 pub fn get_processed_paths() -> Vec<String> {
     if let Ok(history) = HISTORY.lock() {
         history.values().map(|e| e.path.clone()).collect()

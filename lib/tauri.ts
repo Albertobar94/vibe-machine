@@ -2,71 +2,71 @@ import { open } from "@tauri-apps/api/dialog";
 import { invoke } from "@tauri-apps/api/tauri";
 
 import { perfMeasure } from "./performance";
+import type { HistoryEntry, HistoryStats, ScanResult, TrackMetadata } from "./types";
 
-export interface TrackMetadata {
-  filepath: string;
-  artist?: string;
-  title?: string;
-  album?: string;
-  genre?: string;
-  key?: string;
-  bpm?: string;
-  duration: number;
-  fileSize: number;
-  fileType: string;
-  hasArtwork: boolean;
-  year?: number;
-  bitrate?: number;
-  sampleRate?: number;
-}
-
-export interface ScanResult {
-  tracks: string[];
-  ignored: number;
-  alreadyLiked: number;
-}
-
-export interface HistoryEntry {
-  path: string;
-  filename: string;
-  folder: string;
-  action: string;
-  timestamp: number;
-  fileExists: boolean;
-}
-
-export interface HistoryStats {
-  total: number;
-  liked: number;
-  disliked: number;
-  skipped: number;
-  filesMissing: number;
-}
-
-export interface SessionStats {
-  total: number;
-  liked: number;
-  likedWithArtwork: number;
-  likedWithoutArtwork: number;
-  likedInPlace: number;
-  likedInPlaceNoArt: number;
-  disliked: number;
-  skipped: number;
-}
+// Re-export types for convenience (deprecated - import from @/lib/types instead)
+export type { HistoryEntry, HistoryStats, ScanResult, TrackMetadata } from "./types";
 
 // Scan folder for audio files
 export async function scanFolder(path: string, shuffle: boolean = false): Promise<ScanResult> {
   return perfMeasure("folder-scan", () => invoke("scan_folder", { path, shuffle }));
 }
 
-// Get track metadata
+// Get track metadata via IPC (fallback for cache miss)
 export async function getTrackMetadata(path: string): Promise<TrackMetadata> {
   return perfMeasure("track-metadata", () => invoke("get_track_metadata", { path }));
 }
 
-// Get artwork as base64
-export async function getArtwork(path: string): Promise<string | null> {
-  return perfMeasure("track-artwork", () => invoke("get_artwork", { path }));
+// Fetch cached metadata via asset:// protocol (primary method)
+// Returns null on cache miss (404) - caller should fall back to getTrackMetadata
+export async function fetchCachedMetadata(
+  trackId: string
+): Promise<{ metadata: TrackMetadata; trackId: string } | null> {
+  try {
+    const response = await fetch(`asset://metadata/${trackId}`);
+    if (response.status === 404) {
+      return null;
+    }
+    if (!response.ok) {
+      throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+    }
+    return response.json();
+  } catch (error) {
+    console.error("Failed to fetch cached metadata:", error);
+    return null;
+  }
+}
+
+// Notify track changed (triggers prefetch in background)
+export async function notifyTrackChanged(
+  index: number,
+  filepath: string,
+  decision: string,
+  totalTracks: number,
+  allTracks: string[]
+): Promise<void> {
+  // Fire and forget - don't wait for response
+  invoke("notify_track_changed", {
+    index,
+    filepath,
+    decision,
+    totalTracks,
+    allTracks,
+  }).catch((err) => console.error("Failed to notify track changed:", err));
+}
+
+// Clear Rust cache (called when starting new session)
+export async function clearCache(): Promise<void> {
+  return invoke("clear_cache");
+}
+
+// Prefetch multiple tracks into cache (non-blocking)
+export async function prefetchTracks(
+  startIndex: number,
+  count: number,
+  allTracks: string[]
+): Promise<number> {
+  return invoke("prefetch_tracks", { startIndex, count, allTracks });
 }
 
 // Move file to destination
@@ -136,20 +136,10 @@ export async function removeFromHistory(path: string): Promise<boolean> {
   return invoke("remove_from_history", { path });
 }
 
-// Batch operations for better performance
-export async function batchMoveFiles(
-  operations: Array<[string, string, boolean]> // [sourcePath, destPath, removeArtwork]
-): Promise<Array<{ success: boolean; error?: string }>> {
-  return invoke("batch_move_files", { operations });
-}
-
-export async function batchTrashFiles(
-  filePaths: string[]
-): Promise<Array<{ success: boolean; error?: string }>> {
-  return invoke("batch_trash_files", { filePaths });
-}
-
-// Seed database from JSON history file
+/**
+ * Seed SQLite database from legacy JSON history file
+ * @future Migration utility - Remove after all users have migrated to SQLite
+ */
 export async function seedDatabaseFromJson(): Promise<number> {
   return invoke("db_seed_from_json");
 }

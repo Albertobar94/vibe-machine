@@ -3,8 +3,18 @@
 import { motion } from "framer-motion";
 import React, { useCallback, useEffect, useRef, useState } from "react";
 
-import type { FrequencyBand } from "@/lib/audio-analyzer";
-import { cn } from "@/lib/utils";
+import { cn, formatTime } from "@/lib/utils";
+
+/**
+ * @future FrequencyBand type for audio analysis coloring
+ */
+interface FrequencyBand {
+  bass: number;
+  midLow: number;
+  mid: number;
+  midHigh: number;
+  high: number;
+}
 
 interface SeekableProgressProps {
   currentTime: number;
@@ -143,13 +153,6 @@ export function SeekableProgress({
       setIsHovering(false);
     }
   }, [isDragging]);
-
-  const formatTime = (seconds: number): string => {
-    if (!isFinite(seconds) || isNaN(seconds) || seconds < 0) return "0:00";
-    const mins = Math.floor(seconds / 60);
-    const secs = Math.floor(seconds % 60);
-    return `${mins}:${secs.toString().padStart(2, "0")}`;
-  };
 
   return (
     <div className="space-y-3">

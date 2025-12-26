@@ -308,8 +308,6 @@ export const operationQueueMachine = setup({
   },
 });
 
-export type OperationQueueMachineState = typeof operationQueueMachine;
-
 // Helper function to create file operations
 export function createFileOperation(
   type: OperationType,

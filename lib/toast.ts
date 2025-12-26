@@ -40,4 +40,4 @@ export const showToast = {
   },
 };
 
-export { toast };
+// Note: Use showToast instead of raw toast from sonner

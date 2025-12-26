@@ -85,6 +85,8 @@ export default tseslint.config(
       "node_modules/**",
       "out/**",
       "src-tauri/**",
+      "playwright-report/**",
+      "test-results/**",
       "*.config.js",
       "*.config.mjs",
       "*.config.ts",

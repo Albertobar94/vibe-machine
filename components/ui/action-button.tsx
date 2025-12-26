@@ -114,4 +114,5 @@ const ActionButton = React.forwardRef<HTMLButtonElement, ActionButtonProps>(
 
 ActionButton.displayName = "ActionButton";
 
-export { ActionButton, actionButtonVariants };
+export { ActionButton };
+// actionButtonVariants is private - only used internally

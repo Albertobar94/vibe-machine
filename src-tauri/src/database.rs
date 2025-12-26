@@ -1,7 +1,7 @@
 use crate::errors::AppError;
+use crate::utils::{get_file_hash, get_filename_from_path, get_folder_from_path};
 use rusqlite::{params, Connection};
 use serde::{Deserialize, Serialize};
-use sha2::{Digest, Sha256};
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
@@ -41,40 +41,6 @@ lazy_static::lazy_static! {
         path.push("history.db");
         path
     };
-}
-
-/// Get the hash for a file path (used as unique identifier)
-fn get_file_hash(filepath: &str) -> String {
-    let path = Path::new(filepath);
-    if let Ok(metadata) = path.metadata() {
-        let key = format!("{}:{}", filepath, metadata.len());
-        let mut hasher = Sha256::new();
-        hasher.update(key.as_bytes());
-        format!("{:x}", hasher.finalize())
-    } else {
-        // If file doesn't exist, hash just the path
-        let mut hasher = Sha256::new();
-        hasher.update(filepath.as_bytes());
-        format!("{:x}", hasher.finalize())
-    }
-}
-
-/// Extract folder from path
-fn get_folder_from_path(filepath: &str) -> String {
-    Path::new(filepath)
-        .parent()
-        .and_then(|p| p.to_str())
-        .unwrap_or("")
-        .to_string()
-}
-
-/// Extract filename from path
-fn get_filename_from_path(filepath: &str) -> String {
-    Path::new(filepath)
-        .file_name()
-        .and_then(|s| s.to_str())
-        .unwrap_or("")
-        .to_string()
 }
 
 /// Initialize the database connection and create tables
@@ -171,6 +137,7 @@ pub fn migrate_from_json() -> Result<(), AppError> {
         action: String,
         timestamp: u64,
         #[serde(default)]
+        #[allow(dead_code)]
         file_exists: bool,
     }
 
@@ -557,6 +524,7 @@ pub fn db_seed_from_json() -> Result<usize, String> {
         action: String,
         timestamp: u64,
         #[serde(default)]
+        #[allow(dead_code)]
         file_exists: bool,
     }
 

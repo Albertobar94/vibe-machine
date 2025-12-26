@@ -18,8 +18,9 @@ const activeMarks = new Map<string, PerformanceMark>();
 
 /**
  * Start a performance measurement
+ * @future Debugging utility - kept for development
  */
-export function perfStart(name: string): void {
+function perfStart(name: string): void {
   if (!IS_DEV) return;
 
   activeMarks.set(name, {
@@ -32,8 +33,9 @@ export function perfStart(name: string): void {
 
 /**
  * End a performance measurement and log the result
+ * @future Debugging utility - kept for development
  */
-export function perfEnd(name: string): number {
+function perfEnd(name: string): number {
   if (!IS_DEV) return 0;
 
   const mark = activeMarks.get(name);
@@ -77,21 +79,6 @@ export async function perfMeasure<T>(name: string, operation: () => Promise<T>):
 }
 
 /**
- * Measure a sync operation
- */
-export function perfMeasureSync<T>(name: string, operation: () => T): T {
-  perfStart(name);
-  try {
-    const result = operation();
-    perfEnd(name);
-    return result;
-  } catch (error) {
-    perfEnd(name);
-    throw error;
-  }
-}
-
-/**
  * Get appropriate log style based on operation and duration
  */
 function getLogStyle(name: string, duration: number): string {
@@ -115,56 +102,4 @@ function getLogStyle(name: string, duration: number): string {
   } else {
     return "color: #44ff44";
   }
-}
-
-/**
- * Get all recorded performance entries
- */
-export function getPerformanceEntries(): PerformanceEntryList {
-  return performance.getEntriesByType("measure");
-}
-
-/**
- * Clear all performance marks and measures
- */
-export function clearPerformanceEntries(): void {
-  performance.clearMarks();
-  performance.clearMeasures();
-  activeMarks.clear();
-}
-
-/**
- * Log a summary of recent performance metrics
- */
-export function logPerformanceSummary(): void {
-  if (!IS_DEV) return;
-
-  const measures = performance.getEntriesByType("measure");
-  if (measures.length === 0) {
-    console.log("[Perf] No performance measures recorded");
-    return;
-  }
-
-  console.group("[Perf] Performance Summary");
-
-  // Group by operation type
-  const grouped = new Map<string, number[]>();
-  for (const measure of measures) {
-    const durations = grouped.get(measure.name) || [];
-    durations.push(measure.duration);
-    grouped.set(measure.name, durations);
-  }
-
-  // Log stats for each operation
-  for (const [name, durations] of grouped) {
-    const avg = durations.reduce((a, b) => a + b, 0) / durations.length;
-    const min = Math.min(...durations);
-    const max = Math.max(...durations);
-
-    console.log(
-      `${name}: avg=${avg.toFixed(2)}ms, min=${min.toFixed(2)}ms, max=${max.toFixed(2)}ms, count=${durations.length}`
-    );
-  }
-
-  console.groupEnd();
 }

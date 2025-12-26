@@ -20,16 +20,16 @@ import {
   Volume2,
   Zap,
 } from "lucide-react";
-import React, { useCallback, useEffect, useRef, useState } from "react";
+import React from "react";
 
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
-import { SmartPlaySettings, useApp } from "@/lib/store";
-import { getArtwork, type TrackMetadata } from "@/lib/tauri";
+import type { TrackMetadata } from "@/lib/types";
 import { formatFileSize, formatTime } from "@/lib/utils";
 
-import { Decision } from "./player-interface";
+import { useAudio, useSmartPlay } from "../controllers";
+import type { Decision } from "./player-interface";
 import { SeekableProgress } from "./seekable-progress";
 
 interface TrackDisplayProps {
@@ -38,10 +38,6 @@ interface TrackDisplayProps {
   onDecision: (decision: Decision) => void;
   hasDestination: boolean;
   hasEditFolder?: boolean;
-  onSmartPlayStopReady?: (stopFn: () => void) => void;
-  onSmartPlayNavigationReady?: (nextFn: () => void, prevFn: () => void) => void;
-  onSmartPlayStateChange?: (active: boolean) => void;
-  onArtworkChange?: (artworkUrl: string | null) => void;
   currentTrack?: number;
   totalTracks?: number;
   stats?: {
@@ -52,378 +48,34 @@ interface TrackDisplayProps {
   };
 }
 
-const defaultSmartPlay: SmartPlaySettings = {
-  enabled: true,
-  duration: 8,
-  timestamps: [45, 90, 180, 270],
-};
-
 export function TrackDisplay({
   metadata,
-  audioRef,
   onDecision,
   hasDestination,
   hasEditFolder = false,
-  onSmartPlayStopReady,
-  onSmartPlayNavigationReady,
-  onSmartPlayStateChange,
-  onArtworkChange,
   currentTrack = 1,
   totalTracks = 1,
   stats = { total: 0, liked: 0, disliked: 0, skipped: 0 },
 }: TrackDisplayProps) {
-  const { profile } = useApp();
-  const profileSmartPlay = profile.smartPlay || defaultSmartPlay;
+  // Use controller hooks
+  const {
+    isPlaying,
+    isLoaded,
+    currentTime,
+    duration,
+    artworkUrl,
+    artworkLoading,
+    togglePlayPause,
+    seek,
+  } = useAudio();
 
-  const [artworkUrl, setArtworkUrl] = useState<string | null>(null);
-  const [artworkLoading, setArtworkLoading] = useState(true);
-  const [currentTime, setCurrentTime] = useState(0);
-  const [duration, setDuration] = useState(0);
-  const [isPlaying, setIsPlaying] = useState(false);
-  const [isLoaded, setIsLoaded] = useState(false);
-  const [smartPlayActive, setSmartPlayActive] = useState(false);
-  const [currentSmartPlayIndex, setCurrentSmartPlayIndex] = useState(0);
-
-  const smartPlayRef = useRef({
-    active: false,
-    index: 0,
-    startTime: 0,
-    isSeeking: false,
-  });
-  const animationFrameRef = useRef<number | null>(null);
-  const settingsRef = useRef(profileSmartPlay);
-  settingsRef.current = profileSmartPlay;
-
-  useEffect(() => {
-    const loadArtwork = async () => {
-      try {
-        setArtworkUrl(null);
-        setArtworkLoading(true);
-        if (onArtworkChange) {
-          onArtworkChange(null);
-        }
-        if (metadata.hasArtwork) {
-          const artwork = await getArtwork(metadata.filepath);
-          if (artwork) {
-            const url = `data:image/jpeg;base64,${artwork}`;
-            setArtworkUrl(url);
-            if (onArtworkChange) {
-              onArtworkChange(url);
-            }
-          }
-        }
-      } catch (error) {
-        console.error("Error loading artwork:", error);
-      } finally {
-        setArtworkLoading(false);
-      }
-    };
-    loadArtwork();
-  }, [metadata, onArtworkChange]);
-
-  useEffect(() => {
-    const audio = audioRef.current;
-    if (!audio || !metadata.filepath) return;
-
-    setCurrentTime(0);
-    setDuration(metadata.duration || 0);
-    setIsLoaded(false);
-    setIsPlaying(false);
-    setSmartPlayActive(false);
-    setCurrentSmartPlayIndex(0);
-    smartPlayRef.current = {
-      active: false,
-      index: 0,
-      startTime: 0,
-      isSeeking: false,
-    };
-
-    audio.src = `asset://localhost/${encodeURIComponent(metadata.filepath)}`;
-    audio.load();
-
-    const handleLoadedMetadata = () => {
-      if (audio.duration && isFinite(audio.duration)) {
-        setDuration(audio.duration);
-      } else if (metadata.duration) {
-        setDuration(metadata.duration);
-      }
-      setIsLoaded(true);
-    };
-
-    const handleCanPlay = () => {
-      setIsLoaded(true);
-      const settings = settingsRef.current;
-      if (settings.enabled && settings.timestamps.length > 0) {
-        const firstTimestamp = settings.timestamps[0];
-        smartPlayRef.current = {
-          active: true,
-          index: 0,
-          startTime: firstTimestamp,
-          isSeeking: true,
-        };
-        setSmartPlayActive(true);
-        setCurrentSmartPlayIndex(0);
-        const handleSeeked = () => {
-          smartPlayRef.current.isSeeking = false;
-          audio.removeEventListener("seeked", handleSeeked);
-          setCurrentTime(audio.currentTime);
-        };
-        audio.addEventListener("seeked", handleSeeked);
-        audio.currentTime = firstTimestamp;
-        setCurrentTime(audio.currentTime);
-      }
-      audio.play().catch(console.error);
-    };
-
-    const handleDurationChange = () => {
-      if (audio.duration && isFinite(audio.duration)) {
-        setDuration(audio.duration);
-      }
-    };
-
-    const handleEnded = () => setIsPlaying(false);
-    const handlePlay = () => setIsPlaying(true);
-    const handlePause = () => setIsPlaying(false);
-    const handleError = (e: Event) => {
-      console.error("Audio error:", e);
-    };
-
-    audio.addEventListener("loadedmetadata", handleLoadedMetadata);
-    audio.addEventListener("canplay", handleCanPlay);
-    audio.addEventListener("durationchange", handleDurationChange);
-    audio.addEventListener("ended", handleEnded);
-    audio.addEventListener("play", handlePlay);
-    audio.addEventListener("pause", handlePause);
-    audio.addEventListener("error", handleError);
-
-    return () => {
-      audio.removeEventListener("loadedmetadata", handleLoadedMetadata);
-      audio.removeEventListener("canplay", handleCanPlay);
-      audio.removeEventListener("durationchange", handleDurationChange);
-      audio.removeEventListener("ended", handleEnded);
-      audio.removeEventListener("play", handlePlay);
-      audio.removeEventListener("pause", handlePause);
-      audio.removeEventListener("error", handleError);
-      if (animationFrameRef.current) {
-        cancelAnimationFrame(animationFrameRef.current);
-      }
-    };
-  }, [metadata, audioRef]);
-
-  useEffect(() => {
-    const audio = audioRef.current;
-    if (!audio) return;
-
-    let lastUpdate = 0;
-    const updateInterval = 100;
-    let isRunning = true;
-    let localFrameId: number | null = null;
-
-    const tick = (timestamp: number) => {
-      if (!isRunning) return;
-      const sp = smartPlayRef.current;
-      const isAudioPlaying = !audio.paused;
-      const isSmartPlayActive = sp.active && !sp.isSeeking;
-
-      if (!isAudioPlaying && !isSmartPlayActive) {
-        localFrameId = requestAnimationFrame(tick);
-        animationFrameRef.current = localFrameId;
-        return;
-      }
-
-      if (timestamp - lastUpdate >= updateInterval) {
-        lastUpdate = timestamp;
-        if (isAudioPlaying) {
-          setCurrentTime(audio.currentTime);
-        }
-        const settings = settingsRef.current;
-        if (sp.active && !sp.isSeeking && isAudioPlaying && settings.timestamps.length > 0) {
-          const elapsed = audio.currentTime - sp.startTime;
-          if (elapsed >= settings.duration) {
-            if (sp.index < settings.timestamps.length - 1) {
-              const nextIdx = sp.index + 1;
-              const nextTime = settings.timestamps[nextIdx];
-              sp.isSeeking = true;
-              sp.index = nextIdx;
-              sp.startTime = nextTime;
-              setCurrentSmartPlayIndex(nextIdx);
-              const handleSeeked = () => {
-                sp.isSeeking = false;
-                audio.removeEventListener("seeked", handleSeeked);
-              };
-              audio.addEventListener("seeked", handleSeeked);
-              audio.currentTime = nextTime;
-            } else {
-              sp.index = 0;
-              sp.startTime = settings.timestamps[0];
-              sp.isSeeking = false;
-              setCurrentSmartPlayIndex(0);
-              audio.pause();
-            }
-          }
-        }
-      }
-      localFrameId = requestAnimationFrame(tick);
-      animationFrameRef.current = localFrameId;
-    };
-
-    localFrameId = requestAnimationFrame(tick);
-    animationFrameRef.current = localFrameId;
-
-    const fallbackInterval = setInterval(() => {
-      if (!isRunning) return;
-      setCurrentTime(audio.currentTime);
-    }, 100);
-
-    return () => {
-      isRunning = false;
-      if (localFrameId !== null) {
-        cancelAnimationFrame(localFrameId);
-      }
-      animationFrameRef.current = null;
-      clearInterval(fallbackInterval);
-    };
-  }, [audioRef]);
-
-  const handleSeek = useCallback(
-    (time: number) => {
-      const audio = audioRef.current;
-      if (!audio || !isLoaded) return;
-      const seekTime = Math.max(0, Math.min(time, duration));
-      try {
-        audio.currentTime = seekTime;
-        setCurrentTime(seekTime);
-        if (!isPlaying) {
-          audio.play().catch(console.error);
-        }
-      } catch (error) {
-        console.error("Seek error:", error);
-      }
-    },
-    [audioRef, isLoaded, duration, isPlaying]
-  );
-
-  const togglePlayPause = useCallback(() => {
-    const audio = audioRef.current;
-    if (!audio) return;
-    if (isPlaying) {
-      audio.pause();
-    } else {
-      audio.play().catch(console.error);
-    }
-  }, [audioRef, isPlaying]);
-
-  const handleSmartPlay = useCallback(() => {
-    const audio = audioRef.current;
-    const settings = settingsRef.current;
-    if (!audio || settings.timestamps.length === 0) return;
-    const firstTimestamp = settings.timestamps[0];
-    smartPlayRef.current = {
-      active: true,
-      index: 0,
-      startTime: firstTimestamp,
-      isSeeking: true,
-    };
-    setSmartPlayActive(true);
-    setCurrentSmartPlayIndex(0);
-    const handleSeeked = () => {
-      smartPlayRef.current.isSeeking = false;
-      audio.removeEventListener("seeked", handleSeeked);
-    };
-    audio.addEventListener("seeked", handleSeeked);
-    audio.currentTime = firstTimestamp;
-    audio.play().catch(console.error);
-  }, [audioRef]);
-
-  const handleStopSmartPlay = useCallback(() => {
-    smartPlayRef.current.active = false;
-    smartPlayRef.current.isSeeking = false;
-    setSmartPlayActive(false);
-    setCurrentSmartPlayIndex(0);
-    audioRef.current?.pause();
-  }, [audioRef]);
-
-  const handleSmartPlayToggle = useCallback(() => {
-    if (smartPlayActive) {
-      handleStopSmartPlay();
-    } else {
-      handleSmartPlay();
-    }
-  }, [smartPlayActive, handleStopSmartPlay, handleSmartPlay]);
-
-  const handleReplay = useCallback(() => {
-    const audio = audioRef.current;
-    if (!audio) return;
-    if (smartPlayActive) {
-      handleSmartPlay();
-    }
-  }, [audioRef, smartPlayActive, handleSmartPlay]);
-
-  const handleSmartPlayNext = useCallback(() => {
-    const audio = audioRef.current;
-    const settings = settingsRef.current;
-    const sp = smartPlayRef.current;
-    if (!audio || !sp.active || settings.timestamps.length === 0) return;
-    if (sp.index < settings.timestamps.length - 1) {
-      const nextIdx = sp.index + 1;
-      const nextTime = settings.timestamps[nextIdx];
-      sp.isSeeking = true;
-      sp.index = nextIdx;
-      sp.startTime = nextTime;
-      setCurrentSmartPlayIndex(nextIdx);
-      const handleSeeked = () => {
-        sp.isSeeking = false;
-        audio.removeEventListener("seeked", handleSeeked);
-      };
-      audio.addEventListener("seeked", handleSeeked);
-      audio.currentTime = nextTime;
-      if (audio.paused) {
-        audio.play().catch(console.error);
-      }
-    }
-  }, [audioRef]);
-
-  const handleSmartPlayPrev = useCallback(() => {
-    const audio = audioRef.current;
-    const settings = settingsRef.current;
-    const sp = smartPlayRef.current;
-    if (!audio || !sp.active || settings.timestamps.length === 0) return;
-    if (sp.index > 0) {
-      const prevIdx = sp.index - 1;
-      const prevTime = settings.timestamps[prevIdx];
-      sp.isSeeking = true;
-      sp.index = prevIdx;
-      sp.startTime = prevTime;
-      setCurrentSmartPlayIndex(prevIdx);
-      const handleSeeked = () => {
-        sp.isSeeking = false;
-        audio.removeEventListener("seeked", handleSeeked);
-      };
-      audio.addEventListener("seeked", handleSeeked);
-      audio.currentTime = prevTime;
-      if (audio.paused) {
-        audio.play().catch(console.error);
-      }
-    }
-  }, [audioRef]);
-
-  useEffect(() => {
-    if (onSmartPlayStopReady) {
-      onSmartPlayStopReady(handleStopSmartPlay);
-    }
-  }, [onSmartPlayStopReady, handleStopSmartPlay]);
-
-  useEffect(() => {
-    if (onSmartPlayNavigationReady) {
-      onSmartPlayNavigationReady(handleSmartPlayNext, handleSmartPlayPrev);
-    }
-  }, [onSmartPlayNavigationReady, handleSmartPlayNext, handleSmartPlayPrev]);
-
-  useEffect(() => {
-    if (onSmartPlayStateChange) {
-      onSmartPlayStateChange(smartPlayActive);
-    }
-  }, [onSmartPlayStateChange, smartPlayActive]);
+  const {
+    active: smartPlayActive,
+    currentSectionIndex,
+    settings: smartPlaySettings,
+    toggle: toggleSmartPlay,
+    replay: replaySmartPlay,
+  } = useSmartPlay();
 
   const progress = totalTracks > 0 ? (currentTrack / totalTracks) * 100 : 0;
 
@@ -501,7 +153,7 @@ export function TrackDisplay({
           aria-live="polite"
           aria-label={
             smartPlayActive
-              ? `Smart Play active, clip ${currentSmartPlayIndex + 1} of ${profileSmartPlay.timestamps.length}`
+              ? `Smart Play active, clip ${currentSectionIndex + 1} of ${smartPlaySettings.timestamps.length}`
               : "Smart Play ready"
           }
         >
@@ -521,7 +173,7 @@ export function TrackDisplay({
                   {smartPlayActive ? "Smart Play Active" : "Smart Play"}
                 </span>
                 <span className="ml-2 text-xs text-theme-muted">
-                  {profileSmartPlay.duration}s × {profileSmartPlay.timestamps.length} sections
+                  {smartPlaySettings.duration}s × {smartPlaySettings.timestamps.length} sections
                 </span>
               </div>
             </div>
@@ -529,11 +181,11 @@ export function TrackDisplay({
               {smartPlayActive && (
                 <>
                   <div className="hidden items-center gap-1 sm:flex" aria-hidden="true">
-                    {profileSmartPlay.timestamps.map((_, idx) => (
+                    {smartPlaySettings.timestamps.map((_, idx) => (
                       <div
                         key={idx}
                         className={`h-1.5 w-1.5 rounded-full transition-colors ${
-                          idx <= currentSmartPlayIndex
+                          idx <= currentSectionIndex
                             ? "opacity-90 bg-theme-primary-solid"
                             : "bg-white/15 opacity-30"
                         }`}
@@ -541,7 +193,7 @@ export function TrackDisplay({
                     ))}
                   </div>
                   <div className="rounded bg-white/10 px-2.5 py-0.5 text-xs font-medium tabular-nums text-white/70">
-                    {currentSmartPlayIndex + 1}/{profileSmartPlay.timestamps.length}
+                    {currentSectionIndex + 1}/{smartPlaySettings.timestamps.length}
                   </div>
                 </>
               )}
@@ -554,7 +206,7 @@ export function TrackDisplay({
                   className="h-full rounded-full opacity-60 bg-theme-primary-solid"
                   initial={{ width: "0%" }}
                   animate={{
-                    width: `${((currentSmartPlayIndex + 1) / profileSmartPlay.timestamps.length) * 100}%`,
+                    width: `${((currentSectionIndex + 1) / smartPlaySettings.timestamps.length) * 100}%`,
                   }}
                   transition={{ duration: 0.3 }}
                 />
@@ -721,7 +373,7 @@ export function TrackDisplay({
               <SeekableProgress
                 currentTime={currentTime}
                 duration={duration}
-                onSeek={handleSeek}
+                onSeek={seek}
                 isPlaying={isPlaying}
                 isLoaded={isLoaded}
               />
@@ -738,12 +390,11 @@ export function TrackDisplay({
         >
           <TrackControls
             onDecision={onDecision}
-            onReplay={handleReplay}
-            onSmartPlayToggle={handleSmartPlayToggle}
+            onReplay={replaySmartPlay}
+            onSmartPlayToggle={toggleSmartPlay}
             hasDestination={hasDestination}
             hasEditFolder={hasEditFolder}
             smartPlayActive={smartPlayActive}
-            duration={duration}
           />
         </motion.div>
       </CardContent>
@@ -808,7 +459,6 @@ interface TrackControlsProps {
   hasDestination: boolean;
   hasEditFolder?: boolean;
   smartPlayActive: boolean;
-  duration: number;
 }
 
 function TrackControls({

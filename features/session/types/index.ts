@@ -1,35 +1,18 @@
 // Session feature types
 
-export interface ScanResult {
-  tracks: string[];
-  ignored: number;
-  alreadyLiked: number;
-}
+// Re-export shared types from lib/types
+export type { ScanResult, SessionStats } from "@/lib/types";
 
-// Scan progress phases - matches Rust ScanPhase enum
-export type ScanPhase = "starting" | "scanning" | "filtering" | "shuffling" | "complete";
+// @future Scan progress types for real-time scan events (not yet implemented in Rust)
+// export type ScanPhase = "starting" | "scanning" | "filtering" | "shuffling" | "complete";
+// export interface ScanProgress {
+//   found: number;
+//   scanned: number;
+//   currentPath: string | null;
+//   phase: ScanPhase;
+// }
 
-// Scan progress event payload - matches Rust ScanProgress struct
-export interface ScanProgress {
-  found: number;
-  scanned: number;
-  currentPath: string | null;
-  phase: ScanPhase;
-}
-
-export interface SessionStats {
-  total: number;
-  liked: number;
-  likedWithArtwork: number;
-  likedWithoutArtwork: number;
-  likedInPlace: number;
-  likedInPlaceNoArt: number;
-  disliked: number;
-  skipped: number;
-  edited: number;
-}
-
-export const INITIAL_SESSION_STATS: SessionStats = {
+export const INITIAL_SESSION_STATS: import("@/lib/types").SessionStats = {
   total: 0,
   liked: 0,
   likedWithArtwork: 0,
@@ -40,9 +23,3 @@ export const INITIAL_SESSION_STATS: SessionStats = {
   skipped: 0,
   edited: 0,
 };
-
-export interface FolderHistory {
-  source: string[];
-  destination: string[];
-  edit: string[];
-}

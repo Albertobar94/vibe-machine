@@ -4,7 +4,6 @@ import { History, Music, Settings } from "lucide-react";
 import { lazy, Suspense, useState } from "react";
 
 import { ScanningProgress } from "@/components/scanning-progress";
-import { KeyboardHint, WelcomeModal } from "@/features/onboarding";
 import { AnimatedBackground, PlayerInterface } from "@/features/player";
 import { FolderSelector, SessionSummary, useAppMachine } from "@/features/session";
 
@@ -226,10 +225,6 @@ export default function Home() {
 
         {isSummary && <SessionSummary stats={summaryStats} onRestart={handleRestart} />}
       </main>
-
-      {/* Onboarding */}
-      <WelcomeModal />
-      {isPlaying && <KeyboardHint />}
     </div>
   );
 }

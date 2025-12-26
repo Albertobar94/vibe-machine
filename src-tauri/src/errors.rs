@@ -70,6 +70,19 @@ pub enum AppError {
     #[serde(rename = "SCAN_FAILED")]
     ScanFailed { path: String, reason: String },
 
+    // Cache Errors
+    #[serde(rename = "CACHE_NOT_FOUND")]
+    CacheNotFound { track_id: String },
+
+    #[serde(rename = "CACHE_LOCK_FAILED")]
+    CacheLockFailed,
+
+    #[serde(rename = "CACHE_EVICTION_FAILED")]
+    CacheEvictionFailed { reason: String },
+
+    #[serde(rename = "CACHE_INSERT_FAILED")]
+    CacheInsertFailed { track_id: String, reason: String },
+
     // Generic Errors
     #[serde(rename = "INTERNAL_ERROR")]
     InternalError { reason: String },
@@ -138,6 +151,18 @@ impl fmt::Display for AppError {
             AppError::ScanFailed { path, reason } => {
                 write!(f, "Failed to scan folder '{}': {}", path, reason)
             }
+            AppError::CacheNotFound { track_id } => {
+                write!(f, "Track not found in cache: {}", track_id)
+            }
+            AppError::CacheLockFailed => {
+                write!(f, "Failed to acquire cache lock")
+            }
+            AppError::CacheEvictionFailed { reason } => {
+                write!(f, "Cache eviction failed: {}", reason)
+            }
+            AppError::CacheInsertFailed { track_id, reason } => {
+                write!(f, "Failed to insert track '{}' into cache: {}", track_id, reason)
+            }
             AppError::InternalError { reason } => {
                 write!(f, "Internal error: {}", reason)
             }
@@ -194,6 +219,7 @@ pub enum ScanPhase {
 }
 
 /// Operation progress event for file operations
+#[allow(dead_code)]
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct OperationProgress {
@@ -204,6 +230,7 @@ pub struct OperationProgress {
     pub status: OperationStatus,
 }
 
+#[allow(dead_code)]
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub enum OperationStatus {

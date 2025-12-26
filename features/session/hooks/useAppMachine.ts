@@ -1,9 +1,8 @@
 import { useMachine } from "@xstate/react";
 
-import { clearAllCaches } from "@/lib/cache";
+import { clearCache, scanFolder } from "@/lib/tauri";
 import { showToast } from "@/lib/toast";
 
-import { scanFolder } from "../api/tauri";
 import { appMachine } from "../machines/appMachine";
 
 export function useAppMachine() {
@@ -51,8 +50,8 @@ export function useAppMachine() {
       return;
     }
 
-    // Clear caches when starting a new session (new folder = new tracks)
-    clearAllCaches();
+    // Clear Rust cache when starting a new session (new folder = new tracks)
+    clearCache()?.catch((err) => console.error("Failed to clear cache:", err));
 
     // Send START_SESSION event - guard will check if sourceFolder is set in machine context
     send({ type: "START_SESSION" });

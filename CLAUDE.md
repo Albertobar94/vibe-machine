@@ -39,7 +39,7 @@ When working on this project, follow these principles:
 
 3. **Use Established Patterns** - Maintain coherence by using Framer Motion, Tailwind, shadcn/ui, Tauri, Next.js, and React. Do NOT fall back to CSS when Framer Motion is the standard.
 
-4. **XState for State Management** - XState is already in the project - USE IT. Don't create parallel useState patterns. All player and prefetch state belongs in XState context.
+4. **Choose Simple Solutions** - Use React useState for simple state (counters, indexes). Only use XState for complex workflows (multi-step wizards, async coordination). See PHASE_5_FAILURE_ANALYSIS.md for lessons learned.
 
 5. **Complexity When Justified** - Complexity is allowed when critical to the goal. The dual audio element (A/B) pattern is brilliant because it enables instant crossfade with preloaded audio. Performance and UX justify the complexity.
 
@@ -93,48 +93,74 @@ The main page (`app/page.tsx`) manages three states:
 2. **playing** - `PlayerInterface` for track review with keyboard controls
 3. **summary** - `SessionSummary` showing session statistics
 
-### State Management with XState
+### State Management Strategy
 
-The app uses XState machines for all complex state:
+**IMPORTANT:** Use the simplest solution that works. See [PHASE_5_FAILURE_ANALYSIS.md](./PHASE_5_FAILURE_ANALYSIS.md) and [AUDIO_ENGINEERING_STANDARDS.md](./AUDIO_ENGINEERING_STANDARDS.md) for detailed guidance.
 
-- **`appMachine.ts`** - Session-level state (tracks array, scanning, session stats)
-- **`playerMachine.ts`** - Player state (current track, prefetch state, Smart Play, audio element switching)
+#### When to Use React useState
 
-**Critical: Track State Ownership**
+Use React state for simple, linear data:
 
-- Tracks array lives in `appMachine.ts` context (filled by `SCAN_SUCCESS`)
-- Passed from `page.tsx` → `PlayerInterface` → `usePlayerMachine` as `initialTracks` prop
-- `playerMachine` receives tracks via `input: { tracks }` in `useMachine`
+- **Track navigation** - `currentIndex`, `tracks[]` (simple counter + array)
+- **Metadata** - `currentMetadata`, `artwork` (simple objects)
+- **UI state** - `isPlaying`, `currentTime`, `duration` (display-only values)
 
-**Critical: Smart Play Integration**
+**Why:** Simple, predictable, no circular dependencies, easy to debug.
 
-- The codebase uses a **preset-based Smart Play system** (`SmartPlayPreset[]`) in `playerMachine.ts`
-- The `profile.smartPlay` in `lib/store.tsx` provides default values only
-- **Always use `state.context.smartPlay.activePreset`** for runtime Smart Play operations
-- Do NOT use `profile.smartPlay` directly in player logic - it's for settings UI only
+#### When to Use XState
+
+Use XState ONLY for complex workflows with multiple states and branching logic:
+
+- **Session workflow** - `appMachine.ts` (setup → scanning → playing → summary)
+- **Smart Play** - `playerMachine.ts` Smart Play sub-machine (section navigation, auto-advance, replay)
+
+**Why:** Complex state graphs benefit from XState's visualization and event history.
+
+#### When to Use Zustand
+
+Use Zustand for global settings and user preferences:
+
+- **User profile** - `lib/store.tsx` (theme, settings, preferences)
+
+**Why:** Simple API, no boilerplate, persists to localStorage.
+
+#### Current State Ownership
+
+- **Tracks array:** React state in `PlayerInterface` (passed from `appMachine` via props)
+- **Current index:** React state in `PlayerInterface` (simple counter)
+- **Metadata/artwork:** React state in `PlayerInterface` (loaded on demand)
+- **Smart Play:** XState machine (complex section navigation logic)
+- **Session flow:** XState `appMachine` (setup → playing → summary states)
 
 ### Instant Track Switching Architecture
 
-The player uses a dual audio element (A/B) pattern with prefetching:
+**Status:** Partially implemented. See [PHASE_5_FAILURE_ANALYSIS.md](./PHASE_5_FAILURE_ANALYSIS.md) for lessons learned.
 
-1. **Background Prefetch** - While user listens to track N, the system prefetches:
-   - Track N+1 metadata (via Tauri IPC)
-   - Track N+1 artwork (converted to Blob URL)
-   - Track N+1 audio (loaded into hidden audio element)
-   - Smart Play first timestamp (pre-calculated from activePreset)
+**Current implementation (working):**
 
-2. **Instant Swap** - On keydown, the system:
-   - Triggers 100ms audio crossfade (RAF, non-blocking)
-   - Swaps prefetched → current in XState (synchronous, <1ms)
-   - Plays preloaded audio (already buffered, starts in 6-17ms)
-   - Triggers React re-render for UI animations
+- React state manages track navigation (`currentIndex`, `tracks[]`)
+- Dual audio elements (A/B pattern) available for crossfade
+- Background prefetch logic in `usePlayerMachine` hook
+- RAF-based crossfade utility in `features/player/utils/crossfade.ts`
 
-3. **Deferred Operations** - After UI updates, the system:
-   - Executes file operations (move/trash) via setTimeout(0)
-   - Prefetches next track (N+2)
-   - Revokes old Blob URLs
+**How it works:**
 
-This achieves 6-17ms audio start time (50x better than 200ms target).
+1. **Background Prefetch** (optional, when enabled):
+   - While user listens to track N, prefetch track N+1 metadata/artwork
+   - Load track N+1 audio into hidden audio element
+   - Store prefetched data in React state
+
+2. **Track Switch** (on decision):
+   - If prefetched: Instant crossfade (6-17ms audio start)
+   - If not prefetched: Load on demand (200-300ms)
+   - Defer file operations to setTimeout(0)
+
+3. **Performance:**
+   - Fast path (prefetched): 6-17ms audio start
+   - Slow path (on-demand): 200-300ms
+   - Crossfade duration: 100ms (RAF-based, non-blocking)
+
+See [AUDIO_ENGINEERING_STANDARDS.md](./AUDIO_ENGINEERING_STANDARDS.md) for performance benchmarks and best practices.
 
 ### UI Component Structure
 

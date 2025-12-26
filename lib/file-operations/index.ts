@@ -3,16 +3,13 @@
 // Types
 export * from "./types";
 
-// Machines
-export type {
-  OperationQueueContext,
-  OperationQueueEvent,
-  OperationQueueMachineState,
-} from "./machines/operationQueueMachine";
-export { createFileOperation, operationQueueMachine } from "./machines/operationQueueMachine";
+// Machines (internal - only useOperationQueue hook is public API)
+export type { OperationQueueContext, OperationQueueEvent } from "./machines/operationQueueMachine";
+// OperationQueueMachineState is private - not exported
+// createFileOperation is private - not exported
+// operationQueueMachine is private - not exported
 
 // Hooks
 export { useOperationQueue } from "./hooks/useOperationQueue";
 
-// API - Re-export from main lib/tauri.ts for convenience
-export { batchMoveFiles, batchTrashFiles, moveFile, moveToTrash, removeArtwork } from "@/lib/tauri";
+// Note: moveFile, moveToTrash, removeArtwork should be imported directly from @/lib/tauri
