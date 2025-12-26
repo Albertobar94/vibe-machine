@@ -1,9 +1,14 @@
 use crate::asset_protocol::load_and_cache_track;
 use crate::database::db_mark_liked;
 use serde::{Deserialize, Serialize};
+use std::sync::atomic::{AtomicU32, Ordering};
 use std::sync::{Arc, Mutex};
 use std::thread;
 use std::time::{Duration, Instant};
+use tracing::{debug, error, info};
+
+/// Global prefetch counter for unique prefetch IDs
+static PREFETCH_COUNTER: AtomicU32 = AtomicU32::new(0);
 
 /// Track changed event from frontend
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -36,6 +41,17 @@ lazy_static::lazy_static! {
 /// Debounces rapid decisions (100ms window) and only prefetches the final track,
 /// but marks ALL intermediate tracks in history.
 pub fn handle_track_changed(event: TrackChangedEvent, all_tracks: Vec<String>) {
+    let prefetch_id = PREFETCH_COUNTER.fetch_add(1, Ordering::SeqCst);
+
+    info!(
+        target: "decision",
+        prefetch_id,
+        track = event.index + 1,
+        decision = %event.decision,
+        total = event.total_tracks.unwrap_or(all_tracks.len()),
+        "Track decided"
+    );
+
     thread::spawn(move || {
         // Add to pending history writes
         {
@@ -43,9 +59,16 @@ pub fn handle_track_changed(event: TrackChangedEvent, all_tracks: Vec<String>) {
             debouncer.pending_history_writes.push((event.filepath.clone(), event.decision.clone()));
             debouncer.last_event = Some(event.clone());
             debouncer.last_timestamp = Instant::now();
+            debug!(
+                target: "decision",
+                prefetch_id,
+                pending = debouncer.pending_history_writes.len(),
+                "Added to debounce queue"
+            );
         }
 
         // Wait for debounce window (100ms)
+        debug!(target: "decision", prefetch_id, "Waiting 100ms debounce...");
         thread::sleep(Duration::from_millis(100));
 
         // Check if we're the latest event
@@ -55,6 +78,7 @@ pub fn handle_track_changed(event: TrackChangedEvent, all_tracks: Vec<String>) {
 
             if elapsed < Duration::from_millis(100) {
                 // Another event came in, we're not the final one
+                debug!(target: "decision", prefetch_id, "Superseded by newer event, skipping prefetch");
                 return;
             }
 
@@ -66,15 +90,27 @@ pub fn handle_track_changed(event: TrackChangedEvent, all_tracks: Vec<String>) {
         };
 
         if let Some(event) = final_event {
-            println!("[Decision] Track {} decided: {} -> now prefetching next {} tracks",
-                event.index + 1, event.decision, PREFETCH_COUNT);
+            info!(
+                target: "decision",
+                prefetch_id,
+                history_entries = history_writes.len(),
+                prefetch_count = PREFETCH_COUNT,
+                "Final event - processing"
+            );
 
             // Write all pending history entries
-            for (filepath, decision) in history_writes {
+            let history_start = Instant::now();
+            for (filepath, decision) in &history_writes {
                 if let Err(e) = db_mark_liked(filepath.clone(), decision.clone()) {
-                    eprintln!("[History] ✗ Failed to mark liked: {}", e);
+                    error!(target: "decision", prefetch_id, error = %e, "Failed history write");
                 }
             }
+            debug!(
+                target: "decision",
+                prefetch_id,
+                duration_ms = history_start.elapsed().as_millis() as u64,
+                "History writes complete"
+            );
 
             // Prefetch next PREFETCH_COUNT tracks SEQUENTIALLY (no spawning per track)
             let start_index = event.index + 1;
@@ -82,13 +118,42 @@ pub fn handle_track_changed(event: TrackChangedEvent, all_tracks: Vec<String>) {
             let prefetch_count = end_index - start_index;
 
             if prefetch_count > 0 {
-                println!("[Prefetch] Starting prefetch of tracks {} to {}", start_index + 1, end_index);
+                let prefetch_start = Instant::now();
+                info!(
+                    target: "prefetch",
+                    prefetch_id,
+                    start = start_index + 1,
+                    end = end_index,
+                    count = prefetch_count,
+                    "Prefetch started"
+                );
+
                 for i in start_index..end_index {
                     if let Some(filepath) = all_tracks.get(i) {
+                        let track_start = Instant::now();
+                        let filename = filepath.split('/').last().unwrap_or(filepath);
                         prefetch_track_sync(filepath, i - start_index, prefetch_count);
+                        debug!(
+                            target: "prefetch",
+                            prefetch_id,
+                            index = i - start_index + 1,
+                            total = prefetch_count,
+                            filename,
+                            duration_ms = track_start.elapsed().as_millis() as u64,
+                            "Track prefetched"
+                        );
                     }
                 }
-                println!("[Prefetch] Complete");
+
+                info!(
+                    target: "prefetch",
+                    prefetch_id,
+                    count = prefetch_count,
+                    duration_ms = prefetch_start.elapsed().as_millis() as u64,
+                    "Prefetch complete"
+                );
+            } else {
+                debug!(target: "prefetch", prefetch_id, "No more tracks to prefetch (at end of list)");
             }
         }
     });
@@ -101,28 +166,9 @@ const PREFETCH_COUNT: usize = 25;
 ///
 /// Loads metadata, artwork, audio bytes into cache.
 /// load_and_cache_track handles duplicate detection and locking.
-fn prefetch_track_sync(filepath: &str, index: usize, total: usize) {
-    match load_and_cache_track(filepath) {
-        Ok(cached_track) => {
-            let audio_mb = cached_track.audio_data.as_ref()
-                .map(|d| d.len() as f64 / 1_000_000.0)
-                .unwrap_or(0.0);
-            println!(
-                "[Prefetch] ✓ {}/{}: {} ({:.2}MB)",
-                index + 1,
-                total,
-                cached_track.metadata.title.as_deref().unwrap_or("Unknown"),
-                audio_mb
-            );
-        }
-        Err(e) => {
-            // Skip "another thread" and "already cached" messages silently
-            if !e.contains("another thread") && !e.contains("already cached") {
-                eprintln!("[Prefetch] ✗ Failed {}: {}",
-                    filepath.split('/').last().unwrap_or(filepath), e);
-            }
-        }
-    }
+fn prefetch_track_sync(filepath: &str, _index: usize, _total: usize) {
+    // Note: logging is now handled in load_and_cache_track and the caller
+    let _ = load_and_cache_track(filepath);
 }
 
 /// Legacy async prefetch for Tauri commands (spawns thread)
@@ -162,6 +208,14 @@ pub fn prefetch_tracks(
     let end_index = (start_index + count).min(all_tracks.len());
     let mut prefetched = 0;
 
+    info!(
+        target: "prefetch",
+        start = start_index + 1,
+        end = end_index,
+        count,
+        "Manual prefetch requested"
+    );
+
     for i in start_index..end_index {
         if let Some(filepath) = all_tracks.get(i) {
             prefetch_track_async(filepath);
@@ -169,6 +223,7 @@ pub fn prefetch_tracks(
         }
     }
 
+    debug!(target: "prefetch", spawned = prefetched, "Async prefetch threads spawned");
     Ok(prefetched)
 }
 

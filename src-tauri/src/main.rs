@@ -10,6 +10,7 @@ mod file_ops;
 mod history;
 mod prefetch;
 mod smart_play;
+mod telemetry;
 mod utils;
 
 use asset_protocol::{cache_track, get_track_id, get_track_metadata_cached, handle_asset_request};
@@ -29,8 +30,14 @@ use history::{
 };
 use prefetch::{notify_track_changed, prefetch_next_track, prefetch_tracks};
 use smart_play::{get_smart_play_timestamps, validate_smart_play_settings};
+use tracing::{info, warn};
 
 fn main() {
+    // Initialize telemetry first (logging + Sentry)
+    let _sentry_guard = telemetry::init();
+
+    info!(target: "init", "VibeMachine starting...");
+
     // Initialize JSON history as fallback
     init_history();
 
@@ -48,10 +55,13 @@ fn main() {
     }
 
     // Initialize database in background thread (non-blocking)
+    info!(target: "init", "Spawning database init thread...");
     std::thread::spawn(|| {
+        let start = std::time::Instant::now();
         if let Err(e) = init_database() {
-            eprintln!("Warning: Failed to initialize SQLite database: {:?}", e);
-            eprintln!("Falling back to JSON history storage");
+            warn!(target: "init", error = ?e, "Failed to initialize SQLite database, falling back to JSON");
+        } else {
+            info!(target: "init", duration_ms = start.elapsed().as_millis() as u64, "Database initialized");
         }
     });
 
@@ -103,4 +113,6 @@ fn main() {
         })
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
+
+    info!(target: "init", "Tauri app exited");
 }

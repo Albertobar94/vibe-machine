@@ -1,5 +1,7 @@
 // Folder history management for UX improvements
 
+import { logger } from "./logger";
+
 const STORAGE_KEY = "vibe-machine-folder-history";
 const MAX_HISTORY = 10;
 
@@ -22,7 +24,7 @@ function getHistory(): FolderHistory {
       return JSON.parse(saved);
     }
   } catch (error) {
-    console.error("Failed to load folder history:", error);
+    logger.error("storage", "Failed to load folder history", { error });
   }
 
   return { recentSources: [], recentDestinations: [] };
@@ -34,7 +36,7 @@ function saveHistory(history: FolderHistory): void {
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(history));
   } catch (error) {
-    console.error("Failed to save folder history:", error);
+    logger.error("storage", "Failed to save folder history", { error });
   }
 }
 

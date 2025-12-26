@@ -7,10 +7,16 @@ use rand::seq::SliceRandom;
 use serde::{Deserialize, Serialize};
 use std::fs;
 use std::path::Path;
+use std::sync::atomic::{AtomicU32, Ordering};
 use std::thread;
+use std::time::Instant;
 use tauri::Window;
 use trash;
+use tracing::{debug, error, info, instrument, warn};
 use walkdir::WalkDir;
+
+/// Global scan counter for unique scan IDs
+static SCAN_COUNTER: AtomicU32 = AtomicU32::new(0);
 
 #[derive(Debug, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -35,18 +41,26 @@ fn should_ignore_file(path: &Path) -> bool {
 
 /// Scan folder with progress streaming via Tauri events
 #[tauri::command]
+#[instrument(skip(window), fields(path = %path, shuffle = %shuffle))]
 pub async fn scan_folder(
     window: Window,
     path: String,
     shuffle: bool,
 ) -> Result<ScanResult, String> {
+    let scan_id = SCAN_COUNTER.fetch_add(1, Ordering::SeqCst);
+    let scan_start = Instant::now();
+
+    info!(target: "scan", scan_id, path = %path, shuffle, "Scan started");
+
     let root = Path::new(&path);
 
     if !root.exists() {
+        error!(target: "scan", scan_id, "Folder not found");
         return Err(AppError::FolderNotFound { path: path.clone() }.into());
     }
 
     // Emit starting phase
+    debug!(target: "scan", scan_id, phase = "Starting", elapsed_ms = scan_start.elapsed().as_millis() as u64);
     let _ = window.emit(
         "scan_progress",
         ScanProgress {
@@ -59,7 +73,9 @@ pub async fn scan_folder(
 
     // Get already processed paths from SQLite database
     // Uses try_lock() to avoid blocking if database is still initializing in background thread
+    let db_start = Instant::now();
     let processed_paths = database::get_processed_paths();
+    debug!(target: "scan", scan_id, processed_count = processed_paths.len(), duration_ms = db_start.elapsed().as_millis() as u64, "Loaded processed paths from DB");
 
     let mut tracks = Vec::new();
     let mut ignored = 0;
@@ -67,6 +83,7 @@ pub async fn scan_folder(
     let mut scanned = 0;
 
     // Emit scanning phase
+    debug!(target: "scan", scan_id, phase = "Scanning", elapsed_ms = scan_start.elapsed().as_millis() as u64);
     let _ = window.emit(
         "scan_progress",
         ScanProgress {
@@ -87,6 +104,7 @@ pub async fn scan_folder(
 
         // Emit progress every PROGRESS_BATCH_SIZE files
         if scanned % PROGRESS_BATCH_SIZE == 0 {
+            debug!(target: "scan", scan_id, scanned, found = tracks.len(), elapsed_ms = scan_start.elapsed().as_millis() as u64, "Scan progress");
             let _ = window.emit(
                 "scan_progress",
                 ScanProgress {
@@ -131,6 +149,7 @@ pub async fn scan_folder(
     }
 
     // Emit filtering phase
+    debug!(target: "scan", scan_id, phase = "Filtering", elapsed_ms = scan_start.elapsed().as_millis() as u64);
     let _ = window.emit(
         "scan_progress",
         ScanProgress {
@@ -143,6 +162,7 @@ pub async fn scan_folder(
 
     // Sort or shuffle
     if shuffle {
+        debug!(target: "scan", scan_id, phase = "Shuffling", elapsed_ms = scan_start.elapsed().as_millis() as u64);
         let _ = window.emit(
             "scan_progress",
             ScanProgress {
@@ -156,10 +176,12 @@ pub async fn scan_folder(
         let mut rng = rand::thread_rng();
         tracks.shuffle(&mut rng);
     } else {
+        debug!(target: "scan", scan_id, phase = "Sorting", elapsed_ms = scan_start.elapsed().as_millis() as u64);
         tracks.sort();
     }
 
     // Emit complete phase
+    debug!(target: "scan", scan_id, phase = "Complete", elapsed_ms = scan_start.elapsed().as_millis() as u64);
     let _ = window.emit(
         "scan_progress",
         ScanProgress {
@@ -176,41 +198,107 @@ pub async fn scan_folder(
         .map(|filepath| TrackCache::generate_track_id(filepath))
         .collect();
 
-    // Auto-cache first 25 tracks in background thread (single thread, sequential)
-    let tracks_to_cache: Vec<String> = tracks.iter().take(25).cloned().collect();
+    // Cache first track SYNCHRONOUSLY to ensure it's ready before UI renders
+    // This guarantees first track is always a cache HIT
+    if let Some(first_track) = tracks.first() {
+        let first_start = Instant::now();
+        let filename = first_track.split('/').last().unwrap_or(first_track);
+        debug!(target: "scan", scan_id, filename, "Caching first track synchronously");
+
+        match load_and_cache_track(first_track) {
+            Ok(cached_track) => {
+                let audio_mb = cached_track
+                    .audio_data
+                    .as_ref()
+                    .map(|d| d.len() as f64 / 1_000_000.0)
+                    .unwrap_or(0.0);
+                info!(target: "scan", scan_id, filename, audio_mb, duration_ms = first_start.elapsed().as_millis() as u64, "First track cached");
+            }
+            Err(e) => {
+                warn!(target: "scan", scan_id, filename, error = %e, "Failed to cache first track");
+            }
+        }
+    }
+
+    // Auto-cache remaining tracks (2-25) in background thread
+    let tracks_to_cache: Vec<String> = tracks.iter().skip(1).take(24).cloned().collect();
     let cache_count = tracks_to_cache.len();
-    println!("[Scan] Starting auto-cache of {} tracks", cache_count);
-    thread::spawn(move || {
-        for (i, filepath) in tracks_to_cache.iter().enumerate() {
-            match load_and_cache_track(filepath) {
-                Ok(cached_track) => {
-                    let audio_mb = cached_track
-                        .audio_data
-                        .as_ref()
-                        .map(|d| d.len() as f64 / 1_000_000.0)
-                        .unwrap_or(0.0);
-                    println!(
-                        "[Scan] ✓ Cached {}/{}: {} ({:.2}MB)",
-                        i + 1,
-                        cache_count,
-                        cached_track
-                            .metadata
-                            .title
-                            .as_deref()
-                            .unwrap_or("Unknown"),
-                        audio_mb
-                    );
-                }
-                Err(e) => {
-                    // Skip "another thread loading" errors silently
-                    if !e.contains("another thread") {
-                        eprintln!("[Scan] ✗ Failed to cache {}: {}", filepath, e);
+
+    if cache_count > 0 {
+        debug!(target: "scan", scan_id, cache_count, "Spawning auto-cache thread");
+
+        let scan_id_for_thread = scan_id;
+        thread::spawn(move || {
+            let cache_start = Instant::now();
+            info!(target: "autocache", scan_id = scan_id_for_thread, count = cache_count, "Starting auto-cache");
+
+            for (i, filepath) in tracks_to_cache.iter().enumerate() {
+                let track_start = Instant::now();
+                let filename = filepath.split('/').last().unwrap_or(filepath);
+
+                match load_and_cache_track(filepath) {
+                    Ok(cached_track) => {
+                        let audio_mb = cached_track
+                            .audio_data
+                            .as_ref()
+                            .map(|d| d.len() as f64 / 1_000_000.0)
+                            .unwrap_or(0.0);
+                        debug!(
+                            target: "autocache",
+                            scan_id = scan_id_for_thread,
+                            index = i + 1,
+                            total = cache_count,
+                            filename,
+                            audio_mb,
+                            duration_ms = track_start.elapsed().as_millis() as u64,
+                            "Track cached"
+                        );
+                    }
+                    Err(e) => {
+                        // Skip "another thread loading" and "already cached" errors silently
+                        if !e.contains("another thread") && !e.contains("already cached") {
+                            error!(
+                                target: "autocache",
+                                scan_id = scan_id_for_thread,
+                                index = i + 1,
+                                total = cache_count,
+                                filename,
+                                error = %e,
+                                "Failed to cache track"
+                            );
+                        } else {
+                            debug!(
+                                target: "autocache",
+                                scan_id = scan_id_for_thread,
+                                index = i + 1,
+                                total = cache_count,
+                                filename,
+                                reason = if e.contains("already cached") { "already cached" } else { "loading elsewhere" },
+                                "Skipped caching"
+                            );
+                        }
                     }
                 }
             }
-        }
-        println!("[Scan] Auto-cache complete");
-    });
+            info!(
+                target: "autocache",
+                scan_id = scan_id_for_thread,
+                count = cache_count,
+                duration_ms = cache_start.elapsed().as_millis() as u64,
+                "Auto-cache complete"
+            );
+        });
+    }
+
+    info!(
+        target: "scan",
+        scan_id,
+        tracks = tracks.len(),
+        ignored,
+        already_processed = already_liked,
+        duration_ms = scan_start.elapsed().as_millis() as u64,
+        "Scan complete"
+    );
 
     Ok(ScanResult {
         tracks,
@@ -221,6 +309,7 @@ pub async fn scan_folder(
 }
 
 #[tauri::command]
+#[instrument(skip_all, fields(source = %source_path, dest = %destination_path))]
 pub fn move_file(
     source_path: String,
     destination_path: String,
@@ -283,6 +372,7 @@ pub fn move_file(
 }
 
 #[tauri::command]
+#[instrument(skip_all, fields(path = %source_path))]
 pub fn move_to_trash(source_path: String, _trash_path: String) -> Result<bool, String> {
     let source = Path::new(&source_path);
 

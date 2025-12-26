@@ -19,6 +19,7 @@ import {
   removeFromSources,
   setRootFolder,
 } from "@/lib/folder-history";
+import { logger } from "@/lib/logger";
 import { useApp } from "@/lib/store";
 import { selectFolder } from "@/lib/tauri";
 
@@ -66,7 +67,7 @@ export function FolderSelector({ onStart }: FolderSelectorProps) {
         setRecentSources(getRecentSources());
       }
     } catch (error) {
-      console.error("Error selecting folder:", error);
+      logger.error("session", "Error selecting folder", { error });
     }
   };
 
@@ -83,7 +84,7 @@ export function FolderSelector({ onStart }: FolderSelectorProps) {
         setRecentDestinations(getRecentDestinations());
       }
     } catch (error) {
-      console.error("Error selecting folder:", error);
+      logger.error("session", "Error selecting folder", { error });
     }
   };
 
@@ -95,7 +96,7 @@ export function FolderSelector({ onStart }: FolderSelectorProps) {
         setRootFolder(selected);
       }
     } catch (error) {
-      console.error("Error selecting root folder:", error);
+      logger.error("session", "Error selecting root folder", { error });
     }
   };
 

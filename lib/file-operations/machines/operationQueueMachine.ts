@@ -1,5 +1,6 @@
 import { assign, fromPromise, setup } from "xstate";
 
+import { logger } from "@/lib/logger";
 import { moveFile, moveToTrash, removeArtwork } from "@/lib/tauri";
 
 import type { FileOperation, OperationType, QueueItem } from "../types";
@@ -57,7 +58,10 @@ export const operationQueueMachine = setup({
           throw new Error("No operation to execute");
         }
 
-        console.log(`[FileOps] Executing ${operation.type} operation:`, operation);
+        logger.debug("fileops", "Executing operation", {
+          type: operation.type,
+          sourcePath: operation.sourcePath,
+        });
 
         switch (operation.type) {
           case "move": {
@@ -69,7 +73,7 @@ export const operationQueueMachine = setup({
               operation.destPath,
               false // removeArtwork is always false for now
             );
-            console.log(`[FileOps] Move result:`, moveResult);
+            logger.debug("fileops", "Move result", { result: moveResult });
             break;
           }
 
@@ -77,13 +81,13 @@ export const operationQueueMachine = setup({
             // Generate default trash path from source path
             const trashPath = `${operation.sourcePath.substring(0, operation.sourcePath.lastIndexOf("/"))}/.vibe_machine_trash`;
             const trashResult = await moveToTrash(operation.sourcePath, trashPath);
-            console.log(`[FileOps] Trash result:`, trashResult);
+            logger.debug("fileops", "Trash result", { result: trashResult });
             break;
           }
 
           case "removeArtwork": {
             const artworkResult = await removeArtwork(operation.sourcePath);
-            console.log(`[FileOps] Remove artwork result:`, artworkResult);
+            logger.debug("fileops", "Remove artwork result", { result: artworkResult });
             break;
           }
 

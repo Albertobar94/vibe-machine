@@ -1,5 +1,6 @@
 import { useMachine } from "@xstate/react";
 
+import { logger } from "@/lib/logger";
 import { clearCache, scanFolder } from "@/lib/tauri";
 import { showToast } from "@/lib/toast";
 
@@ -38,8 +39,12 @@ export function useAppMachine() {
   };
 
   const startSession = async (sourceFolderPath?: string | null, shuffle: boolean = false) => {
+    logger.info("session", "========== START SESSION ==========");
+    logger.info("session", "startSession called", { folder: sourceFolderPath });
+
     // Prevent multiple concurrent scans
     if (isScanning) {
+      logger.debug("session", "Already scanning, ignoring duplicate startSession call");
       return;
     }
 
@@ -47,19 +52,24 @@ export function useAppMachine() {
     const folderToScan = sourceFolderPath ?? state.context.sourceFolder;
 
     if (!folderToScan) {
+      logger.debug("session", "No folder to scan, aborting");
       return;
     }
 
     // Clear Rust cache when starting a new session (new folder = new tracks)
-    clearCache()?.catch((err) => console.error("Failed to clear cache:", err));
+    logger.debug("session", "Clearing cache before scan...");
+    clearCache()?.catch((err) => logger.error("session", "Failed to clear cache", { error: err }));
 
     // Send START_SESSION event - guard will check if sourceFolder is set in machine context
+    logger.debug("session", "Sending START_SESSION event to machine");
     send({ type: "START_SESSION" });
 
     // Timeout ID for cleanup
     let timeoutId: ReturnType<typeof setTimeout> | null = null;
 
     try {
+      logger.info("session", "Starting folder scan...");
+      const scanStart = performance.now();
       const scanPromise = scanFolder(folderToScan, shuffle);
       const timeoutMs = 45000; // 45 seconds
 
@@ -76,6 +86,7 @@ export function useAppMachine() {
       });
 
       const result = await Promise.race([scanPromise, timeoutPromise]);
+      const scanElapsed = (performance.now() - scanStart).toFixed(1);
 
       // Clear timeout on success - IMPORTANT: must happen before sending event
       if (timeoutId) {
@@ -83,6 +94,13 @@ export function useAppMachine() {
         timeoutId = null;
       }
 
+      logger.info("session", "Scan complete", {
+        tracks: result.tracks.length,
+        durationMs: scanElapsed,
+        alreadyProcessed: result.alreadyLiked,
+        ignored: result.ignored,
+      });
+      logger.debug("session", "Sending SCAN_SUCCESS event to machine");
       send({ type: "SCAN_SUCCESS", result });
     } catch (error) {
       // Clear timeout on error too
@@ -92,7 +110,7 @@ export function useAppMachine() {
       }
 
       const errorMessage = error instanceof Error ? error.message : "Failed to scan folder";
-      console.error("scanFolder error:", error);
+      logger.error("session", "scanFolder error", { error });
       showToast.scanError(errorMessage);
       send({
         type: "SCAN_ERROR",
@@ -147,6 +165,8 @@ export function useAppMachine() {
     destFolder: state.context.destFolder,
     editFolder: state.context.editFolder,
     tracks: state.context.tracks,
+    trackIds: state.context.trackIds,
+    alreadyProcessed: state.context.alreadyProcessed,
     currentTrackIndex: state.context.currentTrackIndex,
     currentTrack: state.context.tracks[state.context.currentTrackIndex] || null,
     sessionStats: state.context.sessionStats,

@@ -2,8 +2,14 @@ use crate::audio::{get_track_metadata, TrackMetadata};
 use crate::cache::{CachedTrack, TrackCache, TRACK_CACHE};
 use audiotags::Tag;
 use std::path::Path;
-use std::time::SystemTime;
+use std::time::{Instant, SystemTime};
 use tauri::http::{Request, Response, ResponseBuilder};
+use tracing::{debug, error, info, instrument, warn};
+
+/// Helper to get short track ID for logging (first 8 chars)
+fn short_id(track_id: &str) -> &str {
+    &track_id[..8.min(track_id.len())]
+}
 
 /// Detect MIME type from image magic bytes
 ///
@@ -47,12 +53,16 @@ fn detect_mime_type(data: &[u8]) -> &'static str {
 ///
 /// Uses a loading lock to prevent duplicate work when multiple threads try to
 /// cache the same track simultaneously.
+#[instrument(skip_all, fields(filepath = %filepath))]
 pub fn load_and_cache_track(filepath: &str) -> Result<CachedTrack, String> {
+    let load_start = Instant::now();
     let track_id = TrackCache::generate_track_id(filepath);
+    let track_id_short = short_id(&track_id);
+    let filename = filepath.split('/').last().unwrap_or(filepath);
 
     // Check if already cached
     if let Ok(true) = TRACK_CACHE.contains(&track_id) {
-        println!("[Cache] Skip: {} already cached", filepath.split('/').last().unwrap_or(filepath));
+        debug!(target: "load", track_id = track_id_short, filename, "Skipping - already cached");
         // Return cached track
         return TRACK_CACHE
             .get(&track_id)
@@ -64,11 +74,11 @@ pub fn load_and_cache_track(filepath: &str) -> Result<CachedTrack, String> {
     match TRACK_CACHE.try_start_loading(&track_id) {
         Ok(true) => {
             // We got the lock, proceed with loading
-            println!("[Cache] Loading: {} (acquired lock)", filepath.split('/').last().unwrap_or(filepath));
+            debug!(target: "load", track_id = track_id_short, filename, "Starting load (acquired lock)");
         }
         Ok(false) => {
             // Another thread is loading this track, skip
-            println!("[Cache] Skip: {} (another thread loading)", filepath.split('/').last().unwrap_or(filepath));
+            debug!(target: "load", track_id = track_id_short, filename, "Skipping - another thread loading");
             return Err("Track is being loaded by another thread".to_string());
         }
         Err(e) => {
@@ -77,28 +87,45 @@ pub fn load_and_cache_track(filepath: &str) -> Result<CachedTrack, String> {
     }
 
     // Load metadata
+    let metadata_start = Instant::now();
     let metadata = match get_track_metadata(filepath.to_string()) {
-        Ok(m) => m,
+        Ok(m) => {
+            debug!(target: "load", track_id = track_id_short, duration_ms = metadata_start.elapsed().as_millis() as u64, "Metadata loaded");
+            m
+        }
         Err(e) => {
             let _ = TRACK_CACHE.finish_loading(&track_id);
+            error!(target: "load", track_id = track_id_short, error = %e, "Failed to load metadata");
             return Err(format!("Failed to load metadata: {}", e));
         }
     };
 
     // Load artwork (raw bytes)
+    let artwork_start = Instant::now();
     let (artwork, artwork_mime) = match load_artwork_bytes(filepath) {
-        Ok(result) => result,
+        Ok(result) => {
+            let artwork_kb = result.0.as_ref().map(|a| a.len() / 1024).unwrap_or(0);
+            debug!(target: "load", track_id = track_id_short, artwork_kb, duration_ms = artwork_start.elapsed().as_millis() as u64, "Artwork loaded");
+            result
+        }
         Err(e) => {
             let _ = TRACK_CACHE.finish_loading(&track_id);
+            error!(target: "load", track_id = track_id_short, error = %e, "Failed to load artwork");
             return Err(e);
         }
     };
 
     // Load audio (raw bytes)
+    let audio_start = Instant::now();
     let (audio_data, audio_mime) = match load_audio_bytes(filepath) {
-        Ok(result) => result,
+        Ok(result) => {
+            let audio_mb = result.0.len() as f64 / 1_000_000.0;
+            debug!(target: "load", track_id = track_id_short, audio_mb, duration_ms = audio_start.elapsed().as_millis() as u64, "Audio loaded");
+            result
+        }
         Err(e) => {
             let _ = TRACK_CACHE.finish_loading(&track_id);
+            error!(target: "load", track_id = track_id_short, error = %e, "Failed to load audio");
             return Err(e);
         }
     };
@@ -124,6 +151,16 @@ pub fn load_and_cache_track(filepath: &str) -> Result<CachedTrack, String> {
 
     // Release loading lock
     let _ = TRACK_CACHE.finish_loading(&track_id);
+
+    let total_mb = cached_track.audio_data.as_ref().map(|d| d.len()).unwrap_or(0) as f64 / 1_000_000.0;
+    info!(
+        target: "load",
+        track_id = track_id_short,
+        filename,
+        total_mb,
+        duration_ms = load_start.elapsed().as_millis() as u64,
+        "Track load complete"
+    );
 
     result?;
     Ok(cached_track)
@@ -191,6 +228,7 @@ fn detect_audio_mime_type(filepath: &str) -> String {
 /// - asset://audio/{filepath} - Serve audio file (existing Tauri functionality)
 /// - asset://metadata/{track_id} - Serve track metadata as JSON
 pub fn handle_asset_request(request: &Request) -> Result<Response, Box<dyn std::error::Error>> {
+    let request_start = Instant::now();
     let uri = request.uri().to_string();
 
     // Remove protocol prefix and split path
@@ -198,21 +236,45 @@ pub fn handle_asset_request(request: &Request) -> Result<Response, Box<dyn std::
     let parts: Vec<&str> = path.split('/').collect();
 
     if parts.is_empty() {
+        warn!(target: "asset", uri = %uri, "Bad request - empty path");
         return ResponseBuilder::new()
             .status(400)
             .header("Access-Control-Allow-Origin", "*")
             .body(b"Bad Request: Empty path".to_vec());
     }
 
-    match parts[0] {
+    let resource_type = parts[0];
+    let track_id_short = if parts.len() > 1 { short_id(parts[1]) } else { "?" };
+    debug!(target: "asset", resource_type, track_id = track_id_short, "Asset request");
+
+    let result = match parts[0] {
         "artwork" => handle_artwork_request(&parts[1..]),
         "audio" => handle_audio_request(&parts[1..]),
         "metadata" => handle_metadata_request(&parts[1..]),
-        _ => ResponseBuilder::new()
-            .status(404)
-            .header("Access-Control-Allow-Origin", "*")
-            .body(b"Not Found: Unknown resource type".to_vec()),
+        _ => {
+            warn!(target: "asset", resource_type, duration_ms = request_start.elapsed().as_millis() as u64, "Unknown resource type");
+            return ResponseBuilder::new()
+                .status(404)
+                .header("Access-Control-Allow-Origin", "*")
+                .body(b"Not Found: Unknown resource type".to_vec());
+        }
+    };
+
+    // Log response status
+    if let Ok(ref response) = result {
+        let status = response.status();
+        let size_kb = response.body().len() / 1024;
+        debug!(
+            target: "asset",
+            resource_type,
+            status = %status,
+            size_kb,
+            duration_ms = request_start.elapsed().as_millis() as u64,
+            "Asset response"
+        );
     }
+
+    result
 }
 
 /// Handle artwork requests
@@ -257,7 +319,7 @@ fn handle_artwork_request(parts: &[&str]) -> Result<Response, Box<dyn std::error
                 .body(b"Not Found: Track not in cache".to_vec());
         }
         Err(e) => {
-            eprintln!("Cache error: {}", e);
+            error!(target: "asset", error = %e, "Cache error in artwork request");
             return ResponseBuilder::new()
                 .status(500)
                 .header("Access-Control-Allow-Origin", "*")
@@ -308,7 +370,7 @@ fn handle_audio_request(parts: &[&str]) -> Result<Response, Box<dyn std::error::
                 .body(b"Not Found: Track not in cache".to_vec());
         }
         Err(e) => {
-            eprintln!("Cache error: {}", e);
+            error!(target: "asset", error = %e, "Cache error in audio request");
             return ResponseBuilder::new()
                 .status(500)
                 .header("Access-Control-Allow-Origin", "*")
@@ -357,7 +419,7 @@ fn handle_metadata_request(parts: &[&str]) -> Result<Response, Box<dyn std::erro
                 .body(b"Not Found: Track not in cache".to_vec())
         }
         Err(e) => {
-            eprintln!("Cache error: {}", e);
+            error!(target: "asset", error = %e, "Cache error in metadata request");
             ResponseBuilder::new()
                 .status(500)
                 .header("Access-Control-Allow-Origin", "*")
@@ -371,6 +433,7 @@ fn handle_metadata_request(parts: &[&str]) -> Result<Response, Box<dyn std::erro
 /// This is used by the frontend to explicitly request a track be cached.
 /// The prefetch system will use this internally.
 #[tauri::command]
+#[instrument(skip_all, fields(filepath = %filepath))]
 pub fn cache_track(filepath: String) -> Result<String, String> {
     let cached_track = load_and_cache_track(&filepath)?;
     Ok(cached_track.track_id)
@@ -380,6 +443,7 @@ pub fn cache_track(filepath: String) -> Result<String, String> {
 ///
 /// Falls back to loading from disk if not in cache, then caches the result.
 #[tauri::command]
+#[instrument(skip_all, fields(filepath = %filepath))]
 pub fn get_track_metadata_cached(filepath: String) -> Result<TrackMetadata, String> {
     let track_id = TrackCache::generate_track_id(&filepath);
 
@@ -396,7 +460,7 @@ pub fn get_track_metadata_cached(filepath: String) -> Result<TrackMetadata, Stri
         }
         Err(e) => {
             // Cache error - fall back to direct load
-            eprintln!("Cache error, falling back to direct load: {}", e);
+            warn!(target: "asset", error = %e, "Cache error, falling back to direct load");
             get_track_metadata(filepath)
         }
     }

@@ -1,20 +1,56 @@
+import * as Sentry from "@sentry/nextjs";
 import { open } from "@tauri-apps/api/dialog";
 import { invoke } from "@tauri-apps/api/tauri";
 
+import { logger } from "./logger";
 import { perfMeasure } from "./performance";
 import type { HistoryEntry, HistoryStats, ScanResult, TrackMetadata } from "./types";
+
+// IPC call counter for unique IDs
+let ipcCallCounter = 0;
+
+/**
+ * Wrap an IPC call with timing and logging + Sentry tracing
+ */
+async function loggedInvoke<T>(command: string, args?: Record<string, unknown>): Promise<T> {
+  const callId = ++ipcCallCounter;
+
+  return Sentry.startSpan({ name: `ipc.${command}`, op: "ipc.invoke" }, async () => {
+    const timer = logger.startTimer("ipc", `${command}`);
+
+    logger.debug("ipc", `[${callId}] -> ${command}`, args);
+
+    try {
+      const result = await invoke<T>(command, args);
+      const duration = timer.end({ callId, command });
+      logger.debug("ipc", `[${callId}] <- ${command}`, { duration: `${duration.toFixed(1)}ms` });
+      return result;
+    } catch (error) {
+      const duration = timer.end({ callId, command, error: true });
+      logger.error("ipc", `[${callId}] <- ${command} FAILED`, {
+        duration: `${duration.toFixed(1)}ms`,
+        error: String(error),
+      });
+      Sentry.captureException(error, { extra: { command, args } });
+      throw error;
+    }
+  });
+}
 
 // Re-export types for convenience (deprecated - import from @/lib/types instead)
 export type { HistoryEntry, HistoryStats, ScanResult, TrackMetadata } from "./types";
 
 // Scan folder for audio files
 export async function scanFolder(path: string, shuffle: boolean = false): Promise<ScanResult> {
-  return perfMeasure("folder-scan", () => invoke("scan_folder", { path, shuffle }));
+  logger.info("session", "scanFolder called", { path });
+  return perfMeasure("folder-scan", () => loggedInvoke("scan_folder", { path, shuffle }));
 }
 
 // Get track metadata via IPC (fallback for cache miss)
 export async function getTrackMetadata(path: string): Promise<TrackMetadata> {
-  return perfMeasure("track-metadata", () => invoke("get_track_metadata", { path }));
+  const filename = path.split("/").pop();
+  logger.debug("track", "getTrackMetadata IPC fallback", { filename });
+  return perfMeasure("track-metadata", () => loggedInvoke("get_track_metadata", { path }));
 }
 
 // Fetch cached metadata via asset:// protocol (primary method)
@@ -22,17 +58,28 @@ export async function getTrackMetadata(path: string): Promise<TrackMetadata> {
 export async function fetchCachedMetadata(
   trackId: string
 ): Promise<{ metadata: TrackMetadata; trackId: string } | null> {
+  const timer = logger.startTimer("cache", "fetchCachedMetadata");
+  const shortId = trackId.substring(0, 8);
+
   try {
     const response = await fetch(`asset://metadata/${trackId}`);
+
     if (response.status === 404) {
+      timer.end({ shortId, hit: false });
+      logger.debug("cache", `MISS: ${shortId}`);
       return null;
     }
     if (!response.ok) {
       throw new Error(`HTTP ${response.status}: ${response.statusText}`);
     }
-    return response.json();
+
+    const result = await response.json();
+    timer.end({ shortId, hit: true });
+    logger.debug("cache", `HIT: ${shortId}`);
+    return result;
   } catch (error) {
-    console.error("Failed to fetch cached metadata:", error);
+    timer.end({ shortId, error: true });
+    logger.error("cache", `ERROR: ${shortId}`, { error: String(error) });
     return null;
   }
 }
@@ -45,6 +92,7 @@ export async function notifyTrackChanged(
   totalTracks: number,
   allTracks: string[]
 ): Promise<void> {
+  logger.info("decision", `notifyTrackChanged: track ${index + 1} -> ${decision}`);
   // Fire and forget - don't wait for response
   invoke("notify_track_changed", {
     index,
@@ -52,12 +100,15 @@ export async function notifyTrackChanged(
     decision,
     totalTracks,
     allTracks,
-  }).catch((err) => console.error("Failed to notify track changed:", err));
+  }).catch((err) =>
+    logger.error("decision", "Failed to notify track changed", { error: String(err) })
+  );
 }
 
 // Clear Rust cache (called when starting new session)
 export async function clearCache(): Promise<void> {
-  return invoke("clear_cache");
+  logger.info("session", "clearCache called");
+  return loggedInvoke("clear_cache");
 }
 
 // Prefetch multiple tracks into cache (non-blocking)
@@ -66,7 +117,11 @@ export async function prefetchTracks(
   count: number,
   allTracks: string[]
 ): Promise<number> {
-  return invoke("prefetch_tracks", { startIndex, count, allTracks });
+  logger.info(
+    "prefetch",
+    `prefetchTracks: ${startIndex + 1} to ${startIndex + count} (${count} tracks)`
+  );
+  return loggedInvoke("prefetch_tracks", { startIndex, count, allTracks });
 }
 
 // Move file to destination

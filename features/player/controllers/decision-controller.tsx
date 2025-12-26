@@ -3,6 +3,7 @@
 import React, { createContext, useCallback, useContext, useState } from "react";
 
 import { useOperationQueue } from "@/lib/file-operations";
+import { logger } from "@/lib/logger";
 import { useApp } from "@/lib/store";
 import { markLiked, notifyTrackChanged } from "@/lib/tauri";
 
@@ -110,7 +111,7 @@ export function DecisionController({
           onSessionEnd(sessionStats);
         }
       } catch (err) {
-        console.error("Action failed:", err);
+        logger.error("decision", "Action failed", { error: err });
       } finally {
         setIsProcessing(false);
       }
@@ -136,7 +137,9 @@ export function DecisionController({
       replay();
     } else if (audioRef.current) {
       audioRef.current.currentTime = 0;
-      audioRef.current.play().catch(console.error);
+      audioRef.current
+        .play()
+        .catch((err) => logger.error("decision", "Failed to play", { error: err }));
     }
   }, [smartPlayActive, replay, audioRef]);
 

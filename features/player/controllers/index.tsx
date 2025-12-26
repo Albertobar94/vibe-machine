@@ -20,13 +20,16 @@ export * from "./types";
  *
  * Provider hierarchy (outer to inner):
  * 1. AudioController - Owns audio element, no dependencies
- * 2. TrackController - Owns tracks, uses sourcePath
+ * 2. TrackController - Receives pre-scanned tracks from appMachine (NO re-scanning)
  * 3. SmartPlayController - Depends on AudioController
  * 4. DecisionController - Depends on Track, Audio, SmartPlay
  */
 export function PlayerController({
   sourcePath,
   destinationPath,
+  tracks,
+  trackIds,
+  alreadyProcessed,
   onTrackDecided,
   onSessionEnd,
   sessionStats,
@@ -34,7 +37,12 @@ export function PlayerController({
 }: PlayerControllerProps) {
   return (
     <AudioController>
-      <TrackController sourcePath={sourcePath}>
+      <TrackController
+        sourcePath={sourcePath}
+        tracks={tracks}
+        trackIds={trackIds}
+        alreadyProcessed={alreadyProcessed}
+      >
         <SmartPlayController>
           <DecisionController
             destinationPath={destinationPath}

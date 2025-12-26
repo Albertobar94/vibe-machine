@@ -8,6 +8,7 @@ import { OperationQueueIndicator } from "@/components/operation-queue-indicator"
 import { Button } from "@/components/ui/button";
 import { useOperationQueue } from "@/lib/file-operations";
 import { useKeyboardShortcuts } from "@/lib/keyboard";
+import { logger } from "@/lib/logger";
 import { useApp } from "@/lib/store";
 import { prefetchTracks } from "@/lib/tauri";
 
@@ -27,6 +28,9 @@ export type Decision =
 interface PlayerInterfaceProps {
   sourcePath: string;
   destinationPath: string;
+  tracks: string[];
+  trackIds: string[];
+  alreadyProcessed: number;
   onSessionEnd: (stats: {
     total: number;
     liked: number;
@@ -53,6 +57,9 @@ export function PlayerInterface(props: PlayerInterfaceProps) {
     <PlayerController
       sourcePath={props.sourcePath}
       destinationPath={props.destinationPath}
+      tracks={props.tracks}
+      trackIds={props.trackIds}
+      alreadyProcessed={props.alreadyProcessed}
       onTrackDecided={props.onTrackDecided}
       onSessionEnd={props.onSessionEnd}
       sessionStats={props.sessionStats}
@@ -87,13 +94,20 @@ function PlayerInterfaceInner({ destinationPath, onBack, sessionStats }: PlayerI
   // Warm cache with first 10 tracks on session start
   useEffect(() => {
     if (tracks.length > 0) {
-      prefetchTracks(0, Math.min(10, tracks.length), tracks).catch(console.error);
+      const count = Math.min(10, tracks.length);
+      logger.section("player", "INITIAL PREFETCH");
+      logger.info("player", "Warming cache", { count });
+      prefetchTracks(0, count, tracks).catch((err) => {
+        logger.error("player", "Initial prefetch failed", { error: err });
+      });
     }
   }, [tracks]);
 
   // Load track assets when metadata changes
   useEffect(() => {
     if (currentMetadata && currentTrackId) {
+      const shortId = currentTrackId.substring(0, 8);
+      logger.debug("player", "Loading track assets", { shortId });
       loadTrackAssets(currentTrackId, currentMetadata);
     }
   }, [currentMetadata, currentTrackId, loadTrackAssets]);

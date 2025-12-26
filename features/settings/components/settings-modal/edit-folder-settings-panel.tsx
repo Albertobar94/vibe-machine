@@ -3,6 +3,7 @@
 import { FolderEdit, X } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
+import { logger } from "@/lib/logger";
 import { selectFolder } from "@/lib/tauri";
 import { cn } from "@/lib/utils";
 
@@ -23,7 +24,7 @@ export function EditFolderSettingsPanel({ settings, onUpdate }: EditFolderSettin
         onUpdate({ ...settings, folderPath: folder });
       }
     } catch (error) {
-      console.error("Failed to select folder:", error);
+      logger.error("settings", "Failed to select folder", { error });
     }
   };
 

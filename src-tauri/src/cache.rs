@@ -6,7 +6,13 @@ use sha2::{Digest, Sha256};
 use std::collections::HashSet;
 use std::num::NonZeroUsize;
 use std::sync::{Arc, RwLock};
-use std::time::SystemTime;
+use std::time::{Instant, SystemTime};
+use tracing::{debug, info, instrument, warn};
+
+/// Helper to get short track ID for logging (first 8 chars)
+fn short_id(track_id: &str) -> &str {
+    &track_id[..8.min(track_id.len())]
+}
 
 /// Track ID type (SHA256 hash of filepath)
 pub type TrackId = String;
@@ -122,6 +128,9 @@ impl TrackCache {
 
     /// Insert or update a track in the cache
     pub fn insert(&self, track: CachedTrack) -> Result<(), AppError> {
+        let start = Instant::now();
+        let track_id_short = short_id(&track.track_id).to_string();
+
         let mut cache = self
             .cache
             .write()
@@ -135,12 +144,15 @@ impl TrackCache {
         // Calculate memory usage for incoming track
         let audio_bytes = track.audio_data.as_ref().map(|d| d.len() as u64).unwrap_or(0);
         let artwork_bytes = track.artwork.as_ref().map(|d| d.len() as u64).unwrap_or(0);
+        let audio_mb = audio_bytes as f64 / 1_000_000.0;
 
         // Check if eviction will occur
         if cache.len() >= self.max_size && !cache.contains(&track.track_id) {
             metrics.evictions += 1;
             // Subtract evicted track's memory
-            if let Some((_, evicted)) = cache.peek_lru() {
+            if let Some((evicted_id, evicted)) = cache.peek_lru() {
+                let evicted_short = short_id(evicted_id);
+                debug!(target: "cache", evicted = evicted_short, new = %track_id_short, "Evicting track to make room");
                 metrics.total_audio_bytes -= evicted.audio_data.as_ref().map(|d| d.len() as u64).unwrap_or(0);
                 metrics.total_artwork_bytes -= evicted.artwork.as_ref().map(|d| d.len() as u64).unwrap_or(0);
             }
@@ -152,11 +164,24 @@ impl TrackCache {
         metrics.total_audio_bytes += audio_bytes;
         metrics.total_artwork_bytes += artwork_bytes;
 
+        debug!(
+            target: "cache",
+            track_id = %track_id_short,
+            audio_mb,
+            size = metrics.current_size,
+            max = self.max_size,
+            duration_ms = start.elapsed().as_millis() as u64,
+            "Track inserted"
+        );
+
         Ok(())
     }
 
     /// Get a track from the cache
     pub fn get(&self, track_id: &TrackId) -> Result<Option<CachedTrack>, AppError> {
+        let start = Instant::now();
+        let track_id_short = short_id(track_id);
+
         let mut cache = self
             .cache
             .write()
@@ -174,9 +199,25 @@ impl TrackCache {
             let mut updated_track = track.clone();
             updated_track.last_accessed = SystemTime::now();
 
+            debug!(
+                target: "cache",
+                track_id = track_id_short,
+                duration_ms = start.elapsed().as_millis() as u64,
+                hits = metrics.hits,
+                misses = metrics.misses,
+                "Cache HIT"
+            );
+
             Ok(Some(updated_track))
         } else {
             metrics.misses += 1;
+            debug!(
+                target: "cache",
+                track_id = track_id_short,
+                hits = metrics.hits,
+                misses = metrics.misses,
+                "Cache MISS"
+            );
             Ok(None)
         }
     }
@@ -237,8 +278,17 @@ impl TrackCache {
             .write()
             .map_err(|_| AppError::CacheLockFailed)?;
 
+        let old_size = cache.len();
+        let old_audio_mb = metrics.total_audio_bytes as f64 / 1_000_000.0;
+
+        info!(target: "cache", tracks = old_size, audio_mb = old_audio_mb, "Clearing cache");
+
         cache.clear();
         metrics.current_size = 0;
+        metrics.total_audio_bytes = 0;
+        metrics.total_artwork_bytes = 0;
+
+        info!(target: "cache", cleared_tracks = old_size, "Cache cleared");
 
         Ok(())
     }
@@ -293,6 +343,7 @@ lazy_static::lazy_static! {
 
 /// Tauri command to get cache metrics
 #[tauri::command]
+#[instrument]
 pub fn get_cache_metrics() -> Result<CacheMetrics, String> {
     TRACK_CACHE
         .metrics()
@@ -301,6 +352,7 @@ pub fn get_cache_metrics() -> Result<CacheMetrics, String> {
 
 /// Tauri command to clear cache
 #[tauri::command]
+#[instrument]
 pub fn clear_cache() -> Result<(), String> {
     TRACK_CACHE
         .clear()

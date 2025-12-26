@@ -6,6 +6,7 @@ import { lazy, Suspense, useState } from "react";
 import { ScanningProgress } from "@/components/scanning-progress";
 import { AnimatedBackground, PlayerInterface } from "@/features/player";
 import { FolderSelector, SessionSummary, useAppMachine } from "@/features/session";
+import { logger } from "@/lib/logger";
 
 // Lazy load heavy modal components for better initial load performance
 const SettingsModal = lazy(() =>
@@ -26,6 +27,9 @@ export default function Home() {
     isScanning,
     sourceFolder,
     destFolder,
+    tracks,
+    trackIds,
+    alreadyProcessed,
     sessionStats,
     error,
     selectSource,
@@ -159,7 +163,7 @@ export default function Home() {
                   onClick={async (e) => {
                     e.preventDefault();
                     e.stopPropagation();
-                    console.log("Retry button clicked", { sourceFolder, error });
+                    logger.debug("session", "Retry button clicked", { sourceFolder, error });
                     // Clear error and retry - restart will reset state and we can start fresh
                     const folderToRetry = sourceFolder;
                     restart();
@@ -179,7 +183,7 @@ export default function Home() {
                   onClick={(e) => {
                     e.preventDefault();
                     e.stopPropagation();
-                    console.log("Start Over button clicked");
+                    logger.debug("session", "Start Over button clicked");
                     restart();
                   }}
                   className="pointer-events-auto relative z-[1000] cursor-pointer rounded-lg border px-4 py-2 transition-colors text-theme border-theme hover:bg-white/5"
@@ -216,6 +220,9 @@ export default function Home() {
           <PlayerInterface
             sourcePath={sourceFolder}
             destinationPath={destFolder || ""}
+            tracks={tracks}
+            trackIds={trackIds}
+            alreadyProcessed={alreadyProcessed}
             onSessionEnd={handleSessionEnd}
             onBack={handleBack}
             onTrackDecided={trackDecided}

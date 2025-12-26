@@ -2,6 +2,7 @@
 
 import React, { createContext, useCallback, useContext, useEffect, useState } from "react";
 
+import { logger } from "./logger";
 import { getTheme, getThemeCssVariables, Theme, themes } from "./themes";
 
 // Profile types
@@ -100,7 +101,7 @@ function getProfileSettings(): ProfileSettings {
       return parsed;
     }
   } catch (e) {
-    console.error("Failed to load settings:", e);
+    logger.error("settings", "Failed to load settings", { error: e });
   }
   return defaultSettings;
 }
@@ -111,7 +112,7 @@ function saveProfileSettings(settings: ProfileSettings): void {
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(settings));
   } catch (e) {
-    console.error("Failed to save settings:", e);
+    logger.error("settings", "Failed to save settings", { error: e });
   }
 }
 

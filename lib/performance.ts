@@ -7,6 +7,8 @@
  * - File operations: < 50ms (queued)
  */
 
+import * as Sentry from "@sentry/nextjs";
+
 const IS_DEV = process.env.NODE_ENV === "development";
 
 interface PerformanceMark {
@@ -64,18 +66,20 @@ function perfEnd(name: string): number {
 }
 
 /**
- * Measure an async operation
+ * Measure an async operation with Sentry tracing
  */
 export async function perfMeasure<T>(name: string, operation: () => Promise<T>): Promise<T> {
-  perfStart(name);
-  try {
-    const result = await operation();
-    perfEnd(name);
-    return result;
-  } catch (error) {
-    perfEnd(name);
-    throw error;
-  }
+  return Sentry.startSpan({ name, op: `perf.${name}` }, async () => {
+    perfStart(name);
+    try {
+      const result = await operation();
+      perfEnd(name);
+      return result;
+    } catch (error) {
+      perfEnd(name);
+      throw error;
+    }
+  });
 }
 
 /**

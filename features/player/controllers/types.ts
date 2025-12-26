@@ -20,10 +20,8 @@ export interface TrackState {
 export interface TrackActions {
   goToNext: () => void;
   goToPrevious: () => void;
-  setTracks: (tracks: string[]) => void;
   setCurrentIndex: (index: number) => void;
   setError: (error: string | null) => void;
-  reset: () => void;
 }
 
 export interface TrackContextValue extends TrackState, TrackActions {
@@ -111,6 +109,9 @@ export interface SessionStats {
 export interface PlayerControllerProps {
   sourcePath: string;
   destinationPath: string;
+  tracks: string[];
+  trackIds: string[];
+  alreadyProcessed: number;
   onTrackDecided: (
     decision: "like" | "dislike" | "skip" | "edit",
     hasArtwork?: boolean,

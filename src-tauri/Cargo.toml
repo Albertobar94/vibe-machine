@@ -26,6 +26,10 @@ mp3-metadata = "0.3"
 rusqlite = { version = "0.31", features = ["bundled"] }
 lru = "0.12"
 tokio = { version = "1", features = ["sync", "time"] }
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+sentry = { version = "0.34", default-features = false, features = ["backtrace", "contexts", "panic", "tracing"] }
+sentry-tracing = "0.34"
 
 [target.'cfg(target_os = "macos")'.dependencies]
 cocoa = "0.24"

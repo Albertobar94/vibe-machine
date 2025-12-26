@@ -4,6 +4,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import { Clock, Folder, RefreshCw, X } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 
+import { logger } from "@/lib/logger";
 import {
   clearHistory,
   getHistory,
@@ -41,7 +42,7 @@ export function HistoryView({ isOpen, onClose, folder }: HistoryViewProps) {
       setEntries(historyEntries);
       setStats(historyStats);
     } catch (error) {
-      console.error("Failed to load history:", error);
+      logger.error("history", "Failed to load history", { error });
     }
     setLoading(false);
   }, [folder]);
@@ -90,7 +91,7 @@ export function HistoryView({ isOpen, onClose, folder }: HistoryViewProps) {
       await loadHistory();
       setConfirmClear(false);
     } catch (error) {
-      console.error("Failed to clear history:", error);
+      logger.error("history", "Failed to clear history", { error });
     }
   };
 

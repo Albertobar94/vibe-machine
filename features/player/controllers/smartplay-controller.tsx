@@ -2,6 +2,7 @@
 
 import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
 
+import { logger } from "@/lib/logger";
 import { useApp } from "@/lib/store";
 
 import { useAudio } from "./audio-controller";
@@ -63,7 +64,7 @@ export function SmartPlayController({ children }: SmartPlayControllerProps) {
 
     const handleCanPlay = () => {
       const currentSettings = settingsRef.current;
-      console.log("[SmartPlay] canplay fired, settings:", {
+      logger.debug("smartplay", "canplay fired", {
         enabled: currentSettings.enabled,
         timestamps: currentSettings.timestamps.length,
         duration: currentSettings.duration,
@@ -71,7 +72,7 @@ export function SmartPlayController({ children }: SmartPlayControllerProps) {
 
       if (currentSettings.enabled && currentSettings.timestamps.length > 0) {
         const firstTimestamp = currentSettings.timestamps[0];
-        console.log("[SmartPlay] Starting at timestamp:", firstTimestamp);
+        logger.info("smartplay", "Starting at timestamp", { firstTimestamp });
 
         smartPlayRef.current = {
           active: true,
@@ -84,14 +85,14 @@ export function SmartPlayController({ children }: SmartPlayControllerProps) {
         setIsSeeking(true);
 
         const handleSeeked = () => {
-          console.log("[SmartPlay] Seeked to first section");
+          logger.debug("smartplay", "Seeked to first section");
           smartPlayRef.current.isSeeking = false;
           setIsSeeking(false);
           audio.removeEventListener("seeked", handleSeeked);
         };
         audio.addEventListener("seeked", handleSeeked);
         audio.currentTime = firstTimestamp;
-        audio.play().catch(console.error);
+        audio.play().catch((err) => logger.error("smartplay", "Failed to play", { error: err }));
       }
     };
 
@@ -199,7 +200,7 @@ export function SmartPlayController({ children }: SmartPlayControllerProps) {
     };
     audio.addEventListener("seeked", handleSeeked);
     audio.currentTime = firstTimestamp;
-    audio.play().catch(console.error);
+    audio.play().catch((err) => logger.error("smartplay", "Failed to play", { error: err }));
   }, [audioRef]);
 
   const stop = useCallback(() => {
@@ -243,7 +244,7 @@ export function SmartPlayController({ children }: SmartPlayControllerProps) {
       audio.currentTime = nextTime;
 
       if (audio.paused) {
-        audio.play().catch(console.error);
+        audio.play().catch((err) => logger.error("smartplay", "Failed to play", { error: err }));
       }
     }
   }, [audioRef]);
@@ -272,7 +273,7 @@ export function SmartPlayController({ children }: SmartPlayControllerProps) {
       audio.currentTime = prevTime;
 
       if (audio.paused) {
-        audio.play().catch(console.error);
+        audio.play().catch((err) => logger.error("smartplay", "Failed to play", { error: err }));
       }
     }
   }, [audioRef]);

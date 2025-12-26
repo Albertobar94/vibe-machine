@@ -9,6 +9,8 @@ export interface AppContext {
   destFolder: string | null; // Optional: if null, LIKE = "Keep" (no move)
   editFolder: string | null; // Optional: for EDIT action
   tracks: string[];
+  trackIds: string[]; // SHA256 hashes of filepaths for cache lookup
+  alreadyProcessed: number; // Count of already processed tracks
   currentTrackIndex: number;
   sessionStats: SessionStats;
   error: string | null;
@@ -50,6 +52,8 @@ const initialContext: AppContext = {
   destFolder: null,
   editFolder: null,
   tracks: [],
+  trackIds: [],
+  alreadyProcessed: 0,
   currentTrackIndex: 0,
   sessionStats: INITIAL_SESSION_STATS,
   error: null,
@@ -100,6 +104,14 @@ export const appMachine = setup({
       tracks: ({ event }) => {
         if (event.type === "SCAN_SUCCESS") return event.result.tracks;
         return [];
+      },
+      trackIds: ({ event }) => {
+        if (event.type === "SCAN_SUCCESS") return event.result.trackIds;
+        return [];
+      },
+      alreadyProcessed: ({ event }) => {
+        if (event.type === "SCAN_SUCCESS") return event.result.alreadyLiked;
+        return 0;
       },
       sessionStats: ({ context, event }) => {
         if (event.type === "SCAN_SUCCESS") {
@@ -157,6 +169,8 @@ export const appMachine = setup({
     }),
     resetSession: assign({
       tracks: () => [],
+      trackIds: () => [],
+      alreadyProcessed: () => 0,
       currentTrackIndex: () => 0,
       sessionStats: () => INITIAL_SESSION_STATS,
       error: () => null,

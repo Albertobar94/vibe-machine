@@ -2,6 +2,7 @@
 
 import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
 
+import { logger } from "@/lib/logger";
 import type { TrackMetadata } from "@/lib/types";
 
 import type { AudioContextValue } from "./types";
@@ -86,7 +87,7 @@ export function AudioController({ children }: AudioControllerProps) {
     };
 
     const handleError = (e: Event) => {
-      console.error("Audio error:", e);
+      logger.error("audio", "Audio error", { error: e });
     };
 
     audio.addEventListener("loadedmetadata", handleLoadedMetadata);
@@ -122,7 +123,7 @@ export function AudioController({ children }: AudioControllerProps) {
     if (isPlaying) {
       pause();
     } else {
-      play().catch(console.error);
+      play().catch((err) => logger.error("audio", "Failed to play", { error: err }));
     }
   }, [isPlaying, play, pause]);
 
@@ -136,7 +137,7 @@ export function AudioController({ children }: AudioControllerProps) {
       setCurrentTime(seekTime);
 
       if (!isPlaying) {
-        audio.play().catch(console.error);
+        audio.play().catch((err) => logger.error("audio", "Failed to play", { error: err }));
       }
     },
     [isLoaded, duration, isPlaying]
