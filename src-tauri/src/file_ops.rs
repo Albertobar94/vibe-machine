@@ -2,6 +2,7 @@ use crate::asset_protocol::load_and_cache_track;
 use crate::cache::TrackCache;
 use crate::database;
 use crate::errors::{AppError, ScanPhase, ScanProgress};
+use crate::telemetry::TimedSpan;
 use audiotags::Tag;
 use rand::seq::SliceRandom;
 use serde::{Deserialize, Serialize};
@@ -47,6 +48,10 @@ pub async fn scan_folder(
     path: String,
     shuffle: bool,
 ) -> Result<ScanResult, String> {
+    // #region agent log
+    let perf_span = TimedSpan::new("scan_folder");
+    // #endregion
+    
     let scan_id = SCAN_COUNTER.fetch_add(1, Ordering::SeqCst);
     let scan_start = Instant::now();
 
@@ -56,6 +61,9 @@ pub async fn scan_folder(
 
     if !root.exists() {
         error!(target: "scan", scan_id, "Folder not found");
+        // #region agent log
+        perf_span.finish(Some(serde_json::json!({"scan_id": scan_id, "error": "folder_not_found", "path": path})));
+        // #endregion
         return Err(AppError::FolderNotFound { path: path.clone() }.into());
     }
 
@@ -220,8 +228,9 @@ pub async fn scan_folder(
         }
     }
 
-    // Auto-cache remaining tracks (2-25) in background thread
-    let tracks_to_cache: Vec<String> = tracks.iter().skip(1).take(24).cloned().collect();
+    // Auto-cache remaining tracks (2-50) in background thread
+    // Increased from 24 to 49 to provide larger buffer for rapid navigation
+    let tracks_to_cache: Vec<String> = tracks.iter().skip(1).take(49).cloned().collect();
     let cache_count = tracks_to_cache.len();
 
     if cache_count > 0 {
@@ -229,8 +238,13 @@ pub async fn scan_folder(
 
         let scan_id_for_thread = scan_id;
         thread::spawn(move || {
+            // #region agent log
+            let thread_span = TimedSpan::new("auto_cache_thread");
+            let thread_id = crate::telemetry::get_thread_id();
+            // #endregion
+            
             let cache_start = Instant::now();
-            info!(target: "autocache", scan_id = scan_id_for_thread, count = cache_count, "Starting auto-cache");
+            info!(target: "autocache", scan_id = scan_id_for_thread, thread_id = %thread_id, count = cache_count, "Starting auto-cache");
 
             for (i, filepath) in tracks_to_cache.iter().enumerate() {
                 let track_start = Instant::now();
@@ -283,10 +297,19 @@ pub async fn scan_folder(
             info!(
                 target: "autocache",
                 scan_id = scan_id_for_thread,
+                thread_id = %thread_id,
                 count = cache_count,
                 duration_ms = cache_start.elapsed().as_millis() as u64,
                 "Auto-cache complete"
             );
+            
+            // #region agent log
+            thread_span.finish(Some(serde_json::json!({
+                "scan_id": scan_id_for_thread,
+                "thread_id": thread_id,
+                "cache_count": cache_count,
+            })));
+            // #endregion
         });
     }
 
@@ -299,6 +322,15 @@ pub async fn scan_folder(
         duration_ms = scan_start.elapsed().as_millis() as u64,
         "Scan complete"
     );
+
+    // #region agent log
+    perf_span.finish(Some(serde_json::json!({
+        "scan_id": scan_id,
+        "tracks_found": tracks.len(),
+        "ignored": ignored,
+        "already_processed": already_liked,
+    })));
+    // #endregion
 
     Ok(ScanResult {
         tracks,

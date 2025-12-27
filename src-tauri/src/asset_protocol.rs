@@ -1,6 +1,8 @@
 use crate::audio::{get_track_metadata, TrackMetadata};
 use crate::cache::{CachedTrack, TrackCache, TRACK_CACHE};
+use crate::telemetry::TimedSpan;
 use audiotags::Tag;
+use serde_json;
 use std::path::Path;
 use std::time::{Instant, SystemTime};
 use tauri::http::{Request, Response, ResponseBuilder};
@@ -55,6 +57,10 @@ fn detect_mime_type(data: &[u8]) -> &'static str {
 /// cache the same track simultaneously.
 #[instrument(skip_all, fields(filepath = %filepath))]
 pub fn load_and_cache_track(filepath: &str) -> Result<CachedTrack, String> {
+    // #region agent log
+    let perf_span = TimedSpan::new("load_and_cache_track");
+    // #endregion
+    
     let load_start = Instant::now();
     let track_id = TrackCache::generate_track_id(filepath);
     let track_id_short = short_id(&track_id);
@@ -64,10 +70,18 @@ pub fn load_and_cache_track(filepath: &str) -> Result<CachedTrack, String> {
     if let Ok(true) = TRACK_CACHE.contains(&track_id) {
         debug!(target: "load", track_id = track_id_short, filename, "Skipping - already cached");
         // Return cached track
-        return TRACK_CACHE
+        let cached = TRACK_CACHE
             .get(&track_id)
             .map_err(|e| format!("Cache read error: {}", e))?
-            .ok_or_else(|| "Track disappeared from cache".to_string());
+            .ok_or_else(|| "Track disappeared from cache".to_string())?;
+        // #region agent log
+        perf_span.finish(Some(serde_json::json!({
+            "track_id": track_id_short,
+            "filename": filename,
+            "already_cached": true,
+        })));
+        // #endregion
+        return Ok(cached);
     }
 
     // Try to acquire loading lock (prevents duplicate work)
@@ -79,6 +93,13 @@ pub fn load_and_cache_track(filepath: &str) -> Result<CachedTrack, String> {
         Ok(false) => {
             // Another thread is loading this track, skip
             debug!(target: "load", track_id = track_id_short, filename, "Skipping - another thread loading");
+            // #region agent log
+            perf_span.finish(Some(serde_json::json!({
+                "track_id": track_id_short,
+                "filename": filename,
+                "error": "another_thread_loading",
+            })));
+            // #endregion
             return Err("Track is being loaded by another thread".to_string());
         }
         Err(e) => {
@@ -162,6 +183,14 @@ pub fn load_and_cache_track(filepath: &str) -> Result<CachedTrack, String> {
         "Track load complete"
     );
 
+    // #region agent log
+    perf_span.finish(Some(serde_json::json!({
+        "track_id": track_id_short,
+        "filename": filename,
+        "total_mb": total_mb,
+    })));
+    // #endregion
+
     result?;
     Ok(cached_track)
 }
@@ -228,6 +257,10 @@ fn detect_audio_mime_type(filepath: &str) -> String {
 /// - asset://audio/{filepath} - Serve audio file (existing Tauri functionality)
 /// - asset://metadata/{track_id} - Serve track metadata as JSON
 pub fn handle_asset_request(request: &Request) -> Result<Response, Box<dyn std::error::Error>> {
+    // #region agent log
+    let perf_span = TimedSpan::new("asset_request");
+    // #endregion
+    
     let request_start = Instant::now();
     let uri = request.uri().to_string();
 
@@ -261,7 +294,7 @@ pub fn handle_asset_request(request: &Request) -> Result<Response, Box<dyn std::
     };
 
     // Log response status
-    if let Ok(ref response) = result {
+    let status_code = if let Ok(ref response) = result {
         let status = response.status();
         let size_kb = response.body().len() / 1024;
         debug!(
@@ -272,7 +305,19 @@ pub fn handle_asset_request(request: &Request) -> Result<Response, Box<dyn std::
             duration_ms = request_start.elapsed().as_millis() as u64,
             "Asset response"
         );
-    }
+        status.as_u16()
+    } else {
+        0
+    };
+
+    // #region agent log
+    perf_span.finish(Some(serde_json::json!({
+        "resource_type": resource_type,
+        "track_id": track_id_short,
+        "status_code": status_code,
+        "uri": uri,
+    })));
+    // #endregion
 
     result
 }

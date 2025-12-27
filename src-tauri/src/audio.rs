@@ -1,3 +1,4 @@
+use crate::telemetry::TimedSpan;
 use audiotags::Tag;
 use base64::{Engine as _, engine::general_purpose};
 use serde::{Deserialize, Serialize};
@@ -24,9 +25,16 @@ pub struct TrackMetadata {
 
 #[tauri::command]
 pub fn get_track_metadata(path: String) -> Result<TrackMetadata, String> {
+    // #region agent log
+    let perf_span = TimedSpan::new("get_track_metadata");
+    // #endregion
+    
     let file_path = Path::new(&path);
     
     if !file_path.exists() {
+        // #region agent log
+        perf_span.finish(Some(serde_json::json!({"error": "file_not_found", "path": path})));
+        // #endregion
         return Err("File does not exist".to_string());
     }
 
@@ -73,23 +81,26 @@ pub fn get_track_metadata(path: String) -> Result<TrackMetadata, String> {
     // Extract bitrate for MP3 files
     // Use file size and duration for accurate average bitrate (works for both CBR and VBR)
     if track.file_type == "MP3" {
-        // Get sample rate from MP3 frame headers
-        if let Some(sample_rate) = extract_mp3_sample_rate(&file_path) {
-            track.sample_rate = Some(sample_rate);
-        }
-        
-        // Calculate bitrate from file size and duration (most accurate method)
-        // This works correctly for both CBR and VBR MP3s
+        // Performance optimization: Only read MP3 metadata if duration is missing from tags
+        // This avoids redundant file reads (was reading 13MB files 3 times = major bottleneck!)
+        // Note: Sample rate is optional, so we skip it if duration is already available
         if track.duration > 0.0 {
+            // Duration available from tags - calculate bitrate without reading mp3_metadata
             // bitrate (bps) = (file_size_bytes * 8) / duration_seconds
             let calculated_bitrate = ((file_size as f64 * 8.0) / track.duration) as u32;
             track.bitrate = Some(round_to_standard_bitrate(calculated_bitrate));
         } else {
-            // If no duration from tags, try to get it from mp3_metadata
-            if let Some(duration) = get_mp3_duration(&file_path) {
-                track.duration = duration;
-                let calculated_bitrate = ((file_size as f64 * 8.0) / duration) as u32;
+            // Duration missing from tags - read mp3_metadata once for both duration and sample rate
+            if let Ok(mp3_meta) = mp3_metadata::read_from_file(&file_path) {
+                // Use duration from mp3_metadata
+                track.duration = mp3_meta.duration.as_secs_f64();
+                let calculated_bitrate = ((file_size as f64 * 8.0) / track.duration) as u32;
                 track.bitrate = Some(round_to_standard_bitrate(calculated_bitrate));
+                
+                // Also extract sample rate from the same read
+                if let Some(frame) = mp3_meta.frames.first() {
+                    track.sample_rate = Some(frame.sampling_freq as u32);
+                }
             }
         }
     } else {
@@ -108,6 +119,15 @@ pub fn get_track_metadata(path: String) -> Result<TrackMetadata, String> {
             .and_then(|s| s.to_str())
             .map(|s| s.to_string());
     }
+
+    // #region agent log
+    perf_span.finish(Some(serde_json::json!({
+        "path": path,
+        "file_type": track.file_type,
+        "has_artwork": track.has_artwork,
+        "duration": track.duration,
+    })));
+    // #endregion
 
     Ok(track)
 }
@@ -130,25 +150,9 @@ pub fn get_artwork(path: String) -> Result<Option<String>, String> {
     Ok(None)
 }
 
-// Extract sample rate from MP3 frame headers
-fn extract_mp3_sample_rate(path: &Path) -> Option<u32> {
-    let metadata = mp3_metadata::read_from_file(path).ok()?;
-    
-    // Get sample rate from first frame
-    if let Some(frame) = metadata.frames.first() {
-        Some(frame.sampling_freq as u32)
-    } else {
-        None
-    }
-}
-
-// Get duration from mp3_metadata (fallback when tags don't have it)
-fn get_mp3_duration(path: &Path) -> Option<f64> {
-    let metadata = mp3_metadata::read_from_file(path).ok()?;
-    
-    // mp3_metadata provides duration
-    Some(metadata.duration.as_secs_f64())
-}
+// Note: extract_mp3_sample_rate and get_mp3_duration are no longer needed
+// MP3 metadata is now read once in get_track_metadata to avoid multiple file reads
+// (This was a major performance bottleneck - reading 13MB files 3 times!)
 
 // Round bitrate to nearest standard value
 fn round_to_standard_bitrate(bitrate: u32) -> u32 {

@@ -2,7 +2,7 @@
 
 import { AnimatePresence, motion } from "framer-motion";
 import { ArrowLeft, FolderOpen, Loader2, Trophy } from "lucide-react";
-import React, { useEffect } from "react";
+import React, { useCallback, useEffect } from "react";
 
 import { OperationQueueIndicator } from "@/components/operation-queue-indicator";
 import { Button } from "@/components/ui/button";
@@ -10,7 +10,7 @@ import { useOperationQueue } from "@/lib/file-operations";
 import { useKeyboardShortcuts } from "@/lib/keyboard";
 import { logger } from "@/lib/logger";
 import { useApp } from "@/lib/store";
-import { prefetchTracks } from "@/lib/tauri";
+import { prefetchTracks, removeArtwork } from "@/lib/tauri";
 
 import { PlayerController, useAudio, useDecision, useSmartPlay, useTrack } from "../controllers";
 import { AnimatedBackground } from "./animated-background";
@@ -75,8 +75,10 @@ function PlayerInterfaceInner({ destinationPath, onBack, sessionStats }: PlayerI
   // Use controller hooks
   const {
     tracks,
+    currentTrack,
     currentMetadata,
     currentTrackId,
+    currentIndex,
     loading,
     error,
     alreadyProcessed,
@@ -84,12 +86,23 @@ function PlayerInterfaceInner({ destinationPath, onBack, sessionStats }: PlayerI
     totalTracks,
   } = useTrack();
 
-  const { audioRef, artworkUrl, loadTrackAssets } = useAudio();
+  const { audioRef, artworkUrl, loadTrackAssets, clearArtwork } = useAudio();
   const { active: smartPlayActive, nextSection, previousSection } = useSmartPlay();
   const { handleDecision, handleReplay } = useDecision();
 
   // XState file operation queue (for indicator)
   const { queue, completed, failed, currentOperation } = useOperationQueue();
+
+  // Handler for removing artwork via keyboard shortcut
+  const handleRemoveArtwork = useCallback(async () => {
+    if (!currentMetadata?.filepath) return;
+    try {
+      await removeArtwork(currentMetadata.filepath);
+      clearArtwork();
+    } catch (error) {
+      logger.error("player", "Failed to remove artwork:", { error });
+    }
+  }, [currentMetadata, clearArtwork]);
 
   // Warm cache with first 10 tracks on session start
   useEffect(() => {
@@ -105,11 +118,25 @@ function PlayerInterfaceInner({ destinationPath, onBack, sessionStats }: PlayerI
 
   // Load track assets when metadata changes
   useEffect(() => {
+    // #region agent log
+    const effectStart = performance.now();
+    // #endregion
+
     if (currentMetadata && currentTrackId) {
       const shortId = currentTrackId.substring(0, 8);
       logger.debug("player", "Loading track assets", { shortId });
       loadTrackAssets(currentTrackId, currentMetadata);
     }
+
+    // #region agent log
+    const effectTime = performance.now() - effectStart;
+    if (effectTime > 16) {
+      logger.perf("player", "useEffect[metadata] exceeded 16ms", effectTime, {
+        has_metadata: !!currentMetadata,
+        has_track_id: !!currentTrackId,
+      });
+    }
+    // #endregion
   }, [currentMetadata, currentTrackId, loadTrackAssets]);
 
   // Enable keyboard shortcuts
@@ -121,7 +148,8 @@ function PlayerInterfaceInner({ destinationPath, onBack, sessionStats }: PlayerI
     smartPlayActive,
     () => nextSection(),
     () => previousSection(),
-    profile.editFolder.enabled && !!profile.editFolder.folderPath
+    profile.editFolder.enabled && !!profile.editFolder.folderPath,
+    handleRemoveArtwork
   );
 
   if (loading) {
@@ -214,9 +242,9 @@ function PlayerInterfaceInner({ destinationPath, onBack, sessionStats }: PlayerI
           aria-label="Track review interface"
         >
           <AnimatePresence mode="wait">
-            {currentMetadata && (
+            {currentMetadata && currentMetadata.filepath === currentTrack && (
               <motion.div
-                key={currentMetadata.filepath}
+                key={`track-${currentIndex}`}
                 initial={{ opacity: 0, x: 100, scale: 0.95 }}
                 animate={{ opacity: 1, x: 0, scale: 1 }}
                 exit={{ opacity: 0, x: -100, scale: 0.95 }}
@@ -228,7 +256,6 @@ function PlayerInterfaceInner({ destinationPath, onBack, sessionStats }: PlayerI
                   audioRef={audioRef}
                   onDecision={handleDecision}
                   hasDestination={!!destinationPath}
-                  hasEditFolder={profile.editFolder.enabled && !!profile.editFolder.folderPath}
                   currentTrack={trackNumber}
                   totalTracks={totalTracks}
                   stats={sessionStats}

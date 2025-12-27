@@ -1,7 +1,8 @@
 "use client";
 
 import { motion } from "framer-motion";
-import { BarChart3, Disc3, ImageMinus, Zap } from "lucide-react";
+import { Disc3, ImageMinus, Loader2, Zap } from "lucide-react";
+import React, { useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -17,6 +18,29 @@ interface ArtworkSectionProps {
   smartPlayActive?: boolean;
 }
 
+// Animated bars component for Now Playing indicator
+function AnimatedBars() {
+  return (
+    <div className="flex h-3 items-end gap-[2px]">
+      {[0, 1, 2].map((i) => (
+        <motion.div
+          key={i}
+          className="w-[3px] rounded-sm bg-theme-primary"
+          animate={{
+            height: ["40%", "100%", "60%", "100%", "40%"],
+          }}
+          transition={{
+            duration: 0.8,
+            repeat: Infinity,
+            ease: "easeInOut",
+            delay: i * 0.15,
+          }}
+        />
+      ))}
+    </div>
+  );
+}
+
 export function ArtworkSection({
   artworkUrl,
   artworkLoading,
@@ -26,13 +50,18 @@ export function ArtworkSection({
   onArtworkRemoved,
   smartPlayActive = false,
 }: ArtworkSectionProps) {
+  const [isRemoving, setIsRemoving] = useState(false);
+
   const handleRemoveArtwork = async (e: React.MouseEvent) => {
     e.stopPropagation();
+    setIsRemoving(true);
     try {
       await removeArtwork(trackPath);
       onArtworkRemoved?.();
     } catch (error) {
       console.error("Failed to remove artwork:", error);
+    } finally {
+      setIsRemoving(false);
     }
   };
 
@@ -72,11 +101,21 @@ export function ArtworkSection({
           <div className="absolute inset-0 flex items-center justify-center bg-black/60 opacity-0 backdrop-blur-[2px] transition-opacity duration-300 group-hover:opacity-100">
             <Button
               variant="outline"
-              className="h-auto cursor-pointer space-x-2 rounded-full border-white/20 px-5 py-2.5 text-white transition-all hover:bg-white hover:text-black"
+              className="h-auto cursor-pointer space-x-2 rounded-full border-white/20 px-5 py-2.5 text-white transition-all hover:bg-white hover:text-black disabled:cursor-not-allowed disabled:opacity-50"
               onClick={handleRemoveArtwork}
+              disabled={isRemoving}
             >
-              <ImageMinus size={18} />
-              <span className="text-sm font-medium">Remove Artwork</span>
+              {isRemoving ? (
+                <>
+                  <Loader2 size={18} className="animate-spin" />
+                  <span className="text-sm font-medium">Removing...</span>
+                </>
+              ) : (
+                <>
+                  <ImageMinus size={18} />
+                  <span className="text-sm font-medium">Remove Artwork</span>
+                </>
+              )}
             </Button>
           </div>
         )}
@@ -98,7 +137,7 @@ export function ArtworkSection({
             initial={{ opacity: 0, y: -10 }}
             animate={{ opacity: 1, y: 0 }}
           >
-            <BarChart3 size={12} className="animate-pulse text-theme-primary" />
+            <AnimatedBars />
             <span className="text-[9px] font-bold uppercase tracking-widest text-white">
               Now Playing
             </span>

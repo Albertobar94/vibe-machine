@@ -1,5 +1,6 @@
 use crate::audio::TrackMetadata;
 use crate::errors::AppError;
+use crate::telemetry::TimedSpan;
 use lru::LruCache;
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
@@ -109,15 +110,6 @@ impl TrackCache {
         Ok(())
     }
 
-    /// Check if a track is currently being loaded
-    pub fn is_loading(&self, track_id: &TrackId) -> Result<bool, AppError> {
-        let loading = self
-            .loading
-            .read()
-            .map_err(|_| AppError::CacheLockFailed)?;
-
-        Ok(loading.contains(track_id))
-    }
 
     /// Generate track ID from filepath using SHA256
     pub fn generate_track_id(filepath: &str) -> TrackId {
@@ -128,6 +120,10 @@ impl TrackCache {
 
     /// Insert or update a track in the cache
     pub fn insert(&self, track: CachedTrack) -> Result<(), AppError> {
+        // #region agent log
+        let perf_span = TimedSpan::new("cache_insert");
+        // #endregion
+        
         let start = Instant::now();
         let track_id_short = short_id(&track.track_id).to_string();
 
@@ -174,11 +170,25 @@ impl TrackCache {
             "Track inserted"
         );
 
+        // #region agent log
+        perf_span.finish(Some(serde_json::json!({
+            "track_id": track_id_short,
+            "audio_mb": audio_mb,
+            "cache_size": metrics.current_size,
+            "max_size": self.max_size,
+            "evicted": cache.len() >= self.max_size,
+        })));
+        // #endregion
+
         Ok(())
     }
 
     /// Get a track from the cache
     pub fn get(&self, track_id: &TrackId) -> Result<Option<CachedTrack>, AppError> {
+        // #region agent log
+        let perf_span = TimedSpan::new("cache_get");
+        // #endregion
+        
         let start = Instant::now();
         let track_id_short = short_id(track_id);
 
@@ -208,6 +218,15 @@ impl TrackCache {
                 "Cache HIT"
             );
 
+            // #region agent log
+            perf_span.finish(Some(serde_json::json!({
+                "track_id": track_id_short,
+                "hit": true,
+                "hits": metrics.hits,
+                "misses": metrics.misses,
+            })));
+            // #endregion
+
             Ok(Some(updated_track))
         } else {
             metrics.misses += 1;
@@ -218,6 +237,16 @@ impl TrackCache {
                 misses = metrics.misses,
                 "Cache MISS"
             );
+            
+            // #region agent log
+            perf_span.finish(Some(serde_json::json!({
+                "track_id": track_id_short,
+                "hit": false,
+                "hits": metrics.hits,
+                "misses": metrics.misses,
+            })));
+            // #endregion
+            
             Ok(None)
         }
     }
@@ -337,8 +366,9 @@ impl TrackCache {
 }
 
 lazy_static::lazy_static! {
-    /// Global track cache instance (25 tracks for audio caching)
-    pub static ref TRACK_CACHE: TrackCache = TrackCache::new(25);
+    /// Global track cache instance (50 tracks for audio caching)
+    /// Increased from 25 to handle rapid navigation without cache eviction
+    pub static ref TRACK_CACHE: TrackCache = TrackCache::new(50);
 }
 
 /// Tauri command to get cache metrics
@@ -372,6 +402,19 @@ pub fn get_cache_size() -> Result<usize, String> {
 pub fn is_track_cached(filepath: String) -> Result<bool, String> {
     TRACK_CACHE
         .contains_filepath(&filepath)
+        .map_err(|e| e.to_string())
+}
+
+/// Tauri command to ensure a track is FULLY cached (metadata + artwork + audio)
+///
+/// Called as safety net when cache miss occurs (should be rare).
+/// This guarantees audio and artwork are available before playback.
+#[tauri::command]
+pub fn ensure_track_cached(filepath: String) -> Result<(), String> {
+    use crate::asset_protocol::load_and_cache_track;
+
+    load_and_cache_track(&filepath)
+        .map(|_| ())
         .map_err(|e| e.to_string())
 }
 

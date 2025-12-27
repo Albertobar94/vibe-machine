@@ -1,4 +1,3 @@
-import * as Sentry from "@sentry/nextjs";
 import { open } from "@tauri-apps/api/dialog";
 import { invoke } from "@tauri-apps/api/tauri";
 
@@ -6,35 +5,50 @@ import { logger } from "./logger";
 import { perfMeasure } from "./performance";
 import type { HistoryEntry, HistoryStats, ScanResult, TrackMetadata } from "./types";
 
+// Lazy-loaded Sentry module (avoids worker thread crashes from require-in-the-middle)
+let SentryModule: typeof import("@sentry/nextjs") | null = null;
+
+/**
+ * Get Sentry module lazily (only in production)
+ * Returns null in development to avoid worker thread crashes
+ */
+async function getSentry(): Promise<typeof import("@sentry/nextjs") | null> {
+  if (process.env.NODE_ENV !== "production") return null;
+  if (!SentryModule) {
+    SentryModule = await import("@sentry/nextjs");
+  }
+  return SentryModule;
+}
+
 // IPC call counter for unique IDs
 let ipcCallCounter = 0;
 
 /**
- * Wrap an IPC call with timing and logging + Sentry tracing
+ * Wrap an IPC call with timing and logging + optional Sentry tracing
  */
 async function loggedInvoke<T>(command: string, args?: Record<string, unknown>): Promise<T> {
   const callId = ++ipcCallCounter;
+  const timer = logger.startTimer("ipc", `${command}`);
 
-  return Sentry.startSpan({ name: `ipc.${command}`, op: "ipc.invoke" }, async () => {
-    const timer = logger.startTimer("ipc", `${command}`);
+  logger.debug("ipc", `[${callId}] -> ${command}`, args);
 
-    logger.debug("ipc", `[${callId}] -> ${command}`, args);
-
-    try {
-      const result = await invoke<T>(command, args);
-      const duration = timer.end({ callId, command });
-      logger.debug("ipc", `[${callId}] <- ${command}`, { duration: `${duration.toFixed(1)}ms` });
-      return result;
-    } catch (error) {
-      const duration = timer.end({ callId, command, error: true });
-      logger.error("ipc", `[${callId}] <- ${command} FAILED`, {
-        duration: `${duration.toFixed(1)}ms`,
-        error: String(error),
-      });
-      Sentry.captureException(error, { extra: { command, args } });
-      throw error;
-    }
-  });
+  try {
+    const result = await invoke<T>(command, args);
+    const duration = timer.end({ callId, command });
+    logger.debug("ipc", `[${callId}] <- ${command}`, { duration: `${duration.toFixed(1)}ms` });
+    return result;
+  } catch (error) {
+    const duration = timer.end({ callId, command, error: true });
+    logger.error("ipc", `[${callId}] <- ${command} FAILED`, {
+      duration: `${duration.toFixed(1)}ms`,
+      error: String(error),
+    });
+    // Capture exception in Sentry (production only)
+    getSentry().then((Sentry) => {
+      Sentry?.captureException(error, { extra: { command, args } });
+    });
+    throw error;
+  }
 }
 
 // Re-export types for convenience (deprecated - import from @/lib/types instead)
@@ -111,6 +125,15 @@ export async function clearCache(): Promise<void> {
   return loggedInvoke("clear_cache");
 }
 
+// Ensure track is FULLY cached (metadata + artwork + audio)
+// Called as safety net when cache miss occurs (should be rare)
+export async function ensureTrackCached(filepath: string): Promise<void> {
+  logger.debug("cache", "ensureTrackCached called (safety net)", {
+    filepath: filepath.split("/").pop(),
+  });
+  return loggedInvoke("ensure_track_cached", { filepath });
+}
+
 // Prefetch multiple tracks into cache (non-blocking)
 export async function prefetchTracks(
   startIndex: number,
@@ -141,13 +164,9 @@ export async function moveToTrash(sourcePath: string, trashPath: string): Promis
 }
 
 // Mark track as liked in history
+/** @deprecated this function should be renamed markDecision */
 export async function markLiked(path: string, action: string): Promise<void> {
   return invoke("mark_liked", { path, action });
-}
-
-// Check if track is already liked
-export async function isLiked(path: string): Promise<boolean> {
-  return invoke("is_liked", { path });
 }
 
 // Select folder with native dialog (using frontend API)
@@ -184,17 +203,4 @@ export async function getHistoryStats(folder?: string): Promise<HistoryStats> {
 // Clear history
 export async function clearHistory(folder?: string): Promise<number> {
   return invoke("clear_history", { folder: folder || null });
-}
-
-// Remove single entry from history
-export async function removeFromHistory(path: string): Promise<boolean> {
-  return invoke("remove_from_history", { path });
-}
-
-/**
- * Seed SQLite database from legacy JSON history file
- * @future Migration utility - Remove after all users have migrated to SQLite
- */
-export async function seedDatabaseFromJson(): Promise<number> {
-  return invoke("db_seed_from_json");
 }

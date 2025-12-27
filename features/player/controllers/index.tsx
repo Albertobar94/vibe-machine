@@ -2,17 +2,17 @@
 
 import React from "react";
 
-import { AudioController, useAudio } from "./audio-controller";
-import { DecisionController, useDecision } from "./decision-controller";
-import { SmartPlayController, useSmartPlay } from "./smartplay-controller";
-import { TrackController, useTrack } from "./track-controller";
+import { AudioController } from "./audio-controller";
+import { DecisionController } from "./decision-controller";
+import { SmartPlayController } from "./smartplay-controller";
+import { TrackController } from "./track-controller";
 import type { PlayerControllerProps } from "./types";
 
-// Re-exports for convenience
-export { AudioController, useAudio } from "./audio-controller";
-export { DecisionController, useDecision } from "./decision-controller";
-export { SmartPlayController, useSmartPlay } from "./smartplay-controller";
-export { TrackController, useTrack } from "./track-controller";
+// Re-exports for convenience (hooks only - Controllers are used internally)
+export { useAudio } from "./audio-controller";
+export { useDecision } from "./decision-controller";
+export { useSmartPlay } from "./smartplay-controller";
+export { useTrack } from "./track-controller";
 export * from "./types";
 
 /**
@@ -56,22 +56,4 @@ export function PlayerController({
       </TrackController>
     </AudioController>
   );
-}
-
-/**
- * Hook that provides all controller contexts at once.
- * Useful for components that need access to multiple controllers.
- */
-export function usePlayerController() {
-  const track = useTrack();
-  const audio = useAudio();
-  const smartPlay = useSmartPlay();
-  const decision = useDecision();
-
-  return {
-    track,
-    audio,
-    smartPlay,
-    decision,
-  };
 }

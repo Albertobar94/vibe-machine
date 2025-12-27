@@ -6,9 +6,9 @@ import React, { memo, useCallback, useState } from "react";
 
 const SHORTCUTS = [
   { key: "A", action: "Move/Keep track", isPrimary: true },
-  { key: "E", action: "Move to Edit folder (if enabled)", isPrimary: false },
   { key: "S", action: "Skip", isPrimary: false },
   { key: "D", action: "Delete (trash)", isPrimary: false },
+  { key: "X", action: "Remove artwork from track", isPrimary: false },
   { key: "Space", action: "Pause/Resume playback (Smart Play continues)", isPrimary: false },
   {
     key: "←/→",

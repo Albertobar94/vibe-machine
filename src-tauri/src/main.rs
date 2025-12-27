@@ -15,7 +15,7 @@ mod utils;
 
 use asset_protocol::{cache_track, get_track_id, get_track_metadata_cached, handle_asset_request};
 use audio::{get_artwork, get_track_metadata};
-use cache::{clear_cache, get_cache_metrics, get_cache_size, is_track_cached};
+use cache::{clear_cache, ensure_track_cached, get_cache_metrics, get_cache_size, is_track_cached};
 use database::{
     db_clear_history, db_get_history, db_get_history_stats, db_is_liked, db_mark_liked,
     db_remove_from_history, db_seed_from_json, init_database,
@@ -85,6 +85,7 @@ fn main() {
             clear_cache,
             cache_track,
             get_track_id,
+            ensure_track_cached,
             // Prefetch
             prefetch_next_track,
             prefetch_tracks,

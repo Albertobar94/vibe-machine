@@ -20,7 +20,6 @@ interface TrackInfoSectionProps {
   onDecision: (decision: Decision) => void;
   onTogglePlayPause: () => void;
   hasDestination: boolean;
-  hasEditFolder?: boolean;
 }
 
 export function TrackInfoSection({
@@ -33,23 +32,11 @@ export function TrackInfoSection({
   onDecision,
   onTogglePlayPause,
   hasDestination,
-  hasEditFolder = false,
 }: TrackInfoSectionProps) {
   const bitrateKbps = metadata.bitrate ? Math.round(metadata.bitrate / 1000) : null;
 
   return (
     <div className="flex h-[480px] flex-1 flex-col justify-center space-y-3 p-5 lg:p-6">
-      {/* Breadcrumb */}
-      <motion.div
-        initial={{ opacity: 0, y: 10 }}
-        animate={{ opacity: 1, y: 0 }}
-        className="flex items-center gap-2 text-xs font-medium"
-      >
-        <span className="text-theme-primary">Now Playing</span>
-        <span className="text-gray-600">/</span>
-        <span className="text-gray-500">{metadata.album || "Unknown Album"}</span>
-      </motion.div>
-
       {/* Title Section */}
       <div className="space-y-1">
         <motion.h1
@@ -110,7 +97,7 @@ export function TrackInfoSection({
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
         transition={{ delay: 0.2 }}
-        className="grid w-full grid-cols-4 gap-px overflow-hidden rounded-lg border border-white/10 bg-white/5"
+        className="grid min-h-20 w-full grid-cols-4 gap-px overflow-hidden rounded-lg border border-white/10 bg-white/5"
       >
         {/* BPM */}
         <div className="group flex flex-col items-center justify-center bg-[#0a0a0a] px-3 py-3 transition-colors hover:bg-[#111]">
@@ -226,16 +213,13 @@ export function TrackInfoSection({
           Delete
         </button>
 
-        {/* Edit (if enabled) */}
-        {hasEditFolder && (
-          <button
-            onClick={() => onDecision("edit")}
-            className="text-sm font-medium tracking-wide text-gray-400 transition-colors hover:text-white"
-            data-testid="edit-button"
-          >
-            Edit
-          </button>
-        )}
+        {/* Skip */}
+        <button
+          onClick={() => onDecision("skip")}
+          className="text-sm font-medium tracking-wide text-gray-400 transition-colors hover:text-white"
+        >
+          Skip
+        </button>
       </motion.div>
     </div>
   );

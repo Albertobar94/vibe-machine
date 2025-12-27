@@ -1,7 +1,9 @@
 use crate::asset_protocol::load_and_cache_track;
 use crate::database::db_mark_liked;
+use crate::telemetry::get_thread_id;
 use serde::{Deserialize, Serialize};
 use std::sync::atomic::{AtomicU32, Ordering};
+use std::sync::mpsc;
 use std::sync::{Arc, Mutex};
 use std::thread;
 use std::time::{Duration, Instant};
@@ -9,6 +11,27 @@ use tracing::{debug, error, info};
 
 /// Global prefetch counter for unique prefetch IDs
 static PREFETCH_COUNTER: AtomicU32 = AtomicU32::new(0);
+
+/// Number of tracks to prefetch per decision (batch)
+const PREFETCH_BATCH_SIZE: usize = 5;
+
+/// How far ahead to look when prefetching (N+26 means 26 tracks ahead)
+const PREFETCH_LOOKAHEAD: usize = 26;
+
+/// Prefetch request message
+#[derive(Debug, Clone)]
+struct PrefetchRequest {
+    track_index: usize,
+    filepath: String,
+}
+
+lazy_static::lazy_static! {
+    /// Global prefetch channel (initialized once, shared sender)
+    static ref PREFETCH_CHANNEL: (mpsc::Sender<PrefetchRequest>, Arc<Mutex<Option<mpsc::Receiver<PrefetchRequest>>>>) = {
+        let (sender, receiver) = mpsc::channel();
+        (sender, Arc::new(Mutex::new(Some(receiver))))
+    };
+}
 
 /// Track changed event from frontend
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -21,25 +44,74 @@ pub struct TrackChangedEvent {
     pub total_tracks: Option<usize>,
 }
 
-/// Debouncer state for rapid decisions
-struct DebouncerState {
-    last_event: Option<TrackChangedEvent>,
-    last_timestamp: Instant,
-    pending_history_writes: Vec<(String, String)>, // (filepath, decision)
+/// Initialize dedicated prefetch thread (called once on first use)
+fn init_prefetch_thread() {
+    // Take receiver from the lazy_static, spawn thread, then put it back (thread owns the moved receiver)
+    let receiver_arc = PREFETCH_CHANNEL.1.clone();
+    let receiver_option = receiver_arc.lock().unwrap().take();
+
+    if let Some(receiver) = receiver_option {
+        thread::spawn(move || {
+            let thread_id = get_thread_id();
+            info!(target: "prefetch", thread_id = %thread_id, "Dedicated prefetch thread started");
+
+            loop {
+                match receiver.recv() {
+                    Ok(request) => {
+                        let track_number = request.track_index + 1;
+                        let filename = request
+                            .filepath
+                            .split('/')
+                            .last()
+                            .unwrap_or(&request.filepath);
+
+                        let start = Instant::now();
+                        match load_and_cache_track(&request.filepath) {
+                            Ok(_) => {
+                                let duration_ms = start.elapsed().as_millis() as u64;
+                                debug!(
+                                    target: "prefetch",
+                                    track_number,
+                                    filename,
+                                    duration_ms,
+                                    "Track prefetched"
+                                );
+                            }
+                            Err(e) => {
+                                error!(
+                                    target: "prefetch",
+                                    track_number,
+                                    filename,
+                                    error = %e,
+                                    "Failed to prefetch track"
+                                );
+                            }
+                        }
+                    }
+                    Err(_) => {
+                        // Channel closed, thread should exit
+                        debug!(target: "prefetch", "Prefetch thread exiting (channel closed)");
+                        break;
+                    }
+                }
+            }
+        });
+    }
 }
 
-lazy_static::lazy_static! {
-    static ref DEBOUNCER: Arc<Mutex<DebouncerState>> = Arc::new(Mutex::new(DebouncerState {
-        last_event: None,
-        last_timestamp: Instant::now(),
-        pending_history_writes: Vec::new(),
-    }));
+/// Get the prefetch channel sender (thread-safe, initializes thread on first call)
+fn get_prefetch_sender() -> &'static mpsc::Sender<PrefetchRequest> {
+    static INIT: std::sync::Once = std::sync::Once::new();
+    INIT.call_once(|| {
+        init_prefetch_thread();
+    });
+    &PREFETCH_CHANNEL.0
 }
 
-/// Handle track changed event with debouncing
+/// Handle track changed event with IMMEDIATE batch prefetch (NO DEBOUNCE)
 ///
-/// Debounces rapid decisions (100ms window) and only prefetches the final track,
-/// but marks ALL intermediate tracks in history.
+/// On every decision, immediately prefetches a batch of tracks ahead.
+/// History writes are still debounced (non-critical path).
 pub fn handle_track_changed(event: TrackChangedEvent, all_tracks: Vec<String>) {
     let prefetch_id = PREFETCH_COUNTER.fetch_add(1, Ordering::SeqCst);
 
@@ -52,115 +124,61 @@ pub fn handle_track_changed(event: TrackChangedEvent, all_tracks: Vec<String>) {
         "Track decided"
     );
 
-    thread::spawn(move || {
-        // Add to pending history writes
-        {
-            let mut debouncer = DEBOUNCER.lock().unwrap();
-            debouncer.pending_history_writes.push((event.filepath.clone(), event.decision.clone()));
-            debouncer.last_event = Some(event.clone());
-            debouncer.last_timestamp = Instant::now();
-            debug!(
-                target: "decision",
-                prefetch_id,
-                pending = debouncer.pending_history_writes.len(),
-                "Added to debounce queue"
-            );
+    // IMMEDIATE batch prefetch - NO DEBOUNCE
+    // User decided on track N, now moves to N+1
+    // Prefetch tracks from (N + LOOKAHEAD) to (N + LOOKAHEAD + BATCH_SIZE)
+    let batch_start = event.index + PREFETCH_LOOKAHEAD;
+    let batch_end = (batch_start + PREFETCH_BATCH_SIZE).min(all_tracks.len());
+
+    if batch_start < all_tracks.len() {
+        let sender = get_prefetch_sender();
+        let mut sent_count = 0;
+
+        for i in batch_start..batch_end {
+            if let Some(filepath) = all_tracks.get(i) {
+                let prefetch_request = PrefetchRequest {
+                    track_index: i,
+                    filepath: filepath.clone(),
+                };
+
+                if let Err(e) = sender.send(prefetch_request) {
+                    error!(
+                        target: "prefetch",
+                        track_index = i,
+                        error = %e,
+                        "Failed to send prefetch request"
+                    );
+                } else {
+                    sent_count += 1;
+                }
+            }
         }
 
-        // Wait for debounce window (100ms)
-        debug!(target: "decision", prefetch_id, "Waiting 100ms debounce...");
-        thread::sleep(Duration::from_millis(100));
-
-        // Check if we're the latest event
-        let (final_event, history_writes) = {
-            let mut debouncer = DEBOUNCER.lock().unwrap();
-            let elapsed = debouncer.last_timestamp.elapsed();
-
-            if elapsed < Duration::from_millis(100) {
-                // Another event came in, we're not the final one
-                debug!(target: "decision", prefetch_id, "Superseded by newer event, skipping prefetch");
-                return;
-            }
-
-            // We're the final event - take all pending history writes
-            let history_writes = std::mem::take(&mut debouncer.pending_history_writes);
-            let final_event = debouncer.last_event.take();
-
-            (final_event, history_writes)
-        };
-
-        if let Some(event) = final_event {
-            info!(
-                target: "decision",
-                prefetch_id,
-                history_entries = history_writes.len(),
-                prefetch_count = PREFETCH_COUNT,
-                "Final event - processing"
-            );
-
-            // Write all pending history entries
-            let history_start = Instant::now();
-            for (filepath, decision) in &history_writes {
-                if let Err(e) = db_mark_liked(filepath.clone(), decision.clone()) {
-                    error!(target: "decision", prefetch_id, error = %e, "Failed history write");
-                }
-            }
+        if sent_count > 0 {
             debug!(
-                target: "decision",
+                target: "prefetch",
                 prefetch_id,
-                duration_ms = history_start.elapsed().as_millis() as u64,
-                "History writes complete"
+                current_track = event.index + 1,
+                batch_start = batch_start + 1,
+                batch_end,
+                sent = sent_count,
+                "Batch prefetch requests sent"
             );
+        }
+    }
 
-            // Prefetch next PREFETCH_COUNT tracks SEQUENTIALLY (no spawning per track)
-            let start_index = event.index + 1;
-            let end_index = (start_index + PREFETCH_COUNT).min(all_tracks.len());
-            let prefetch_count = end_index - start_index;
+    // History write in background (debounced is fine for non-critical writes)
+    let filepath = event.filepath.clone();
+    let decision = event.decision.clone();
+    thread::spawn(move || {
+        // Small delay to batch rapid writes
+        thread::sleep(Duration::from_millis(50));
 
-            if prefetch_count > 0 {
-                let prefetch_start = Instant::now();
-                info!(
-                    target: "prefetch",
-                    prefetch_id,
-                    start = start_index + 1,
-                    end = end_index,
-                    count = prefetch_count,
-                    "Prefetch started"
-                );
-
-                for i in start_index..end_index {
-                    if let Some(filepath) = all_tracks.get(i) {
-                        let track_start = Instant::now();
-                        let filename = filepath.split('/').last().unwrap_or(filepath);
-                        prefetch_track_sync(filepath, i - start_index, prefetch_count);
-                        debug!(
-                            target: "prefetch",
-                            prefetch_id,
-                            index = i - start_index + 1,
-                            total = prefetch_count,
-                            filename,
-                            duration_ms = track_start.elapsed().as_millis() as u64,
-                            "Track prefetched"
-                        );
-                    }
-                }
-
-                info!(
-                    target: "prefetch",
-                    prefetch_id,
-                    count = prefetch_count,
-                    duration_ms = prefetch_start.elapsed().as_millis() as u64,
-                    "Prefetch complete"
-                );
-            } else {
-                debug!(target: "prefetch", prefetch_id, "No more tracks to prefetch (at end of list)");
-            }
+        if let Err(e) = db_mark_liked(filepath, decision) {
+            error!(target: "decision", prefetch_id, error = %e, "Failed history write");
         }
     });
 }
-
-/// Prefetch next N tracks (current + 24 next = 25 total in cache)
-const PREFETCH_COUNT: usize = 25;
 
 /// Prefetch a track synchronously (called from already-spawned thread)
 ///
@@ -183,10 +201,7 @@ fn prefetch_track_async(filepath: &str) {
 ///
 /// Useful for testing and manual cache warming.
 #[tauri::command]
-pub fn prefetch_next_track(
-    current_index: usize,
-    all_tracks: Vec<String>,
-) -> Result<(), String> {
+pub fn prefetch_next_track(current_index: usize, all_tracks: Vec<String>) -> Result<(), String> {
     let next_index = current_index + 1;
     if next_index < all_tracks.len() {
         prefetch_track_async(&all_tracks[next_index]);

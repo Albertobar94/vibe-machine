@@ -1,6 +1,6 @@
 "use client";
 
-import React, { createContext, useCallback, useContext, useState } from "react";
+import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
 
 import { useOperationQueue } from "@/lib/file-operations";
 import { logger } from "@/lib/logger";
@@ -40,7 +40,7 @@ export function DecisionController({
   children,
 }: DecisionControllerProps) {
   const { profile } = useApp();
-  const { tracks, currentIndex, currentMetadata, goToNext, hasNextTrack } = useTrack();
+  const { tracks, currentIndex, currentMetadata, goToNext } = useTrack();
   const { audioRef } = useAudio();
   const { active: smartPlayActive, replay } = useSmartPlay();
   const { enqueueMoveFile, enqueueTrashFile } = useOperationQueue();
@@ -48,11 +48,50 @@ export function DecisionController({
   const [isProcessing, setIsProcessing] = useState(false);
   const [lastDecision, setLastDecision] = useState<Decision | null>(null);
 
+  // Ref to track the actual pending index for rapid decisions
+  // This prevents stale closure issues where currentIndex hasn't updated yet
+  const pendingIndexRef = useRef<number | null>(null);
+
+  // Sync pendingIndexRef with currentIndex when React state catches up
+  // This handles the case where React batches updates and we need to reset
+  useEffect(() => {
+    // If pending index matches current index, reset it (React caught up)
+    if (pendingIndexRef.current !== null && pendingIndexRef.current <= currentIndex) {
+      pendingIndexRef.current = null;
+    }
+  }, [currentIndex]);
+
   const handleDecision = useCallback(
     async (decision: Decision) => {
-      if (!currentMetadata) return;
+      // #region agent log
+      const perfTimer = logger.startTimer("decision", "handleDecision");
+      const keydownTime = performance.now();
+      // #endregion
 
-      const currentTrack = tracks[currentIndex];
+      if (!currentMetadata) {
+        // #region agent log
+        perfTimer.end({ decision, error: "no_metadata" });
+        // #endregion
+        return;
+      }
+
+      // Use pending index if set (for rapid decisions), otherwise use currentIndex
+      const effectiveIndex = pendingIndexRef.current ?? currentIndex;
+
+      // Guard against processing the same track twice in rapid succession
+      if (effectiveIndex >= tracks.length) {
+        logger.debug("decision", "Index out of bounds, skipping", {
+          effectiveIndex,
+          tracksLength: tracks.length,
+        });
+        return;
+      }
+
+      const currentTrack = tracks[effectiveIndex];
+
+      // Set pending index to next track immediately (before async operations)
+      pendingIndexRef.current = effectiveIndex + 1;
+
       setIsProcessing(true);
       setLastDecision(decision);
 
@@ -67,14 +106,17 @@ export function DecisionController({
         onTrackDecided(decision, currentMetadata.hasArtwork, !destinationPath);
 
         // Process the decision using XState file operation queue
+        // History writes are fire-and-forget (non-blocking) to enable rapid decisions
         switch (decision) {
           case "like":
             if (destinationPath) {
               // Move to destination folder using XState queue
               enqueueMoveFile(currentTrack, destinationPath);
             }
-            // Mark as liked in history
-            await markLiked(currentTrack, "like");
+            // Mark as liked in history (fire-and-forget)
+            markLiked(currentTrack, "like").catch((err) =>
+              logger.error("decision", "Failed to mark liked", { error: err })
+            );
             break;
 
           case "edit":
@@ -82,36 +124,62 @@ export function DecisionController({
               // Move to edit folder using XState queue
               enqueueMoveFile(currentTrack, profile.editFolder.folderPath);
             }
-            // Mark as edited in history
-            await markLiked(currentTrack, "edit");
+            // Mark as edited in history (fire-and-forget)
+            markLiked(currentTrack, "edit").catch((err) =>
+              logger.error("decision", "Failed to mark edited", { error: err })
+            );
             break;
 
           case "dislike":
             // Move to trash using XState queue
             enqueueTrashFile(currentTrack);
-            // Mark as disliked in history
-            await markLiked(currentTrack, "dislike");
+            // Mark as disliked in history (fire-and-forget)
+            markLiked(currentTrack, "dislike").catch((err) =>
+              logger.error("decision", "Failed to mark disliked", { error: err })
+            );
             break;
 
           case "skip":
-            // Skip only marks history, no file operation
-            await markLiked(currentTrack, "skip");
+            // Skip only marks history, no file operation (fire-and-forget)
+            markLiked(currentTrack, "skip").catch((err) =>
+              logger.error("decision", "Failed to mark skipped", { error: err })
+            );
             break;
         }
 
-        // Notify Rust backend to prefetch next 9 tracks (non-blocking, fire-and-forget)
-        // This triggers the 100ms debouncer in Rust for rapid key presses
-        notifyTrackChanged(currentIndex, currentTrack, decision, tracks.length, tracks);
+        // Notify Rust backend to prefetch next tracks (non-blocking, fire-and-forget)
+        notifyTrackChanged(effectiveIndex, currentTrack, decision, tracks.length, tracks);
+
+        // Check if there are more tracks
+        const hasMore = effectiveIndex < tracks.length - 1;
 
         // Move to next track immediately
-        if (hasNextTrack) {
+        if (hasMore) {
           goToNext();
         } else {
-          // Session ended
+          // Session ended - reset pending index
+          pendingIndexRef.current = null;
           onSessionEnd(sessionStats);
         }
+
+        // #region agent log
+        const totalTime = performance.now() - keydownTime;
+        perfTimer.end({
+          decision,
+          total_ms: totalTime,
+          track_index: effectiveIndex,
+          has_next: hasMore,
+        });
+        logger.perf("decision", "Decision complete", totalTime, {
+          decision,
+          exceeds_16ms: totalTime > 16,
+        });
+        // #endregion
       } catch (err) {
         logger.error("decision", "Action failed", { error: err });
+        // #region agent log
+        perfTimer.end({ decision, error: String(err) });
+        // #endregion
       } finally {
         setIsProcessing(false);
       }
@@ -127,7 +195,6 @@ export function DecisionController({
       profile,
       enqueueMoveFile,
       enqueueTrashFile,
-      hasNextTrack,
       goToNext,
     ]
   );

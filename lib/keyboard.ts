@@ -10,7 +10,8 @@ export function useKeyboardShortcuts(
   smartPlayActive?: boolean,
   onSmartPlayNext?: () => void,
   onSmartPlayPrev?: () => void,
-  hasEditFolder?: boolean
+  hasEditFolder?: boolean,
+  onRemoveArtwork?: () => void
 ) {
   useEffect(() => {
     const handleKeyPress = (event: KeyboardEvent) => {
@@ -45,6 +46,13 @@ export function useKeyboardShortcuts(
           // E for Edit (only if edit folder is enabled)
           if (hasEditFolder) {
             onDecision("edit");
+            handled = true;
+          }
+          break;
+        case "x":
+          // X for Remove Artwork
+          if (onRemoveArtwork) {
+            onRemoveArtwork();
             handled = true;
           }
           break;
@@ -112,5 +120,6 @@ export function useKeyboardShortcuts(
     onSmartPlayNext,
     onSmartPlayPrev,
     hasEditFolder,
+    onRemoveArtwork,
   ]);
 }

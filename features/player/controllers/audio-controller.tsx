@@ -145,6 +145,11 @@ export function AudioController({ children }: AudioControllerProps) {
 
   // Load track assets using asset:// protocol (data already cached by Rust)
   const loadTrackAssets = useCallback(async (newTrackId: string, metadata: TrackMetadata) => {
+    // #region agent log
+    const perfTimer = logger.startTimer("audio", "loadTrackAssets");
+    const loadStart = performance.now();
+    // #endregion
+
     setArtworkUrl(null);
     setArtworkLoading(true);
     setIsLoaded(false);
@@ -164,6 +169,19 @@ export function AudioController({ children }: AudioControllerProps) {
     }
 
     setArtworkLoading(false);
+
+    // #region agent log
+    const elapsed = performance.now() - loadStart;
+    perfTimer.end({
+      track_id: newTrackId.substring(0, 8),
+      has_artwork: metadata.hasArtwork,
+      duration: metadata.duration,
+    });
+    logger.perf("audio", "Assets loaded", elapsed, {
+      track_id: newTrackId.substring(0, 8),
+      exceeds_16ms: elapsed > 16,
+    });
+    // #endregion
   }, []);
 
   const reset = useCallback(() => {

@@ -248,10 +248,3 @@ export function FolderSelector({ onStart }: FolderSelectorProps) {
     </div>
   );
 }
-
-// Re-export sub-components
-export { FolderInput } from "./folder-input";
-export { RecentFoldersDropdown } from "./recent-folders-dropdown";
-export { RootFolderSettings } from "./root-folder-settings";
-export { ShuffleToggle } from "./shuffle-toggle";
-export { truncatePath } from "./utils";

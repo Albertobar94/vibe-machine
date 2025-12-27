@@ -1,9 +1,9 @@
 "use client";
 
-import React, { createContext, useCallback, useContext, useEffect, useState } from "react";
+import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
 
 import { logger } from "@/lib/logger";
-import { fetchCachedMetadata, getTrackMetadata } from "@/lib/tauri";
+import { ensureTrackCached, fetchCachedMetadata, getTrackMetadata } from "@/lib/tauri";
 import type { TrackMetadata } from "@/lib/types";
 
 import type { TrackContextValue } from "./types";
@@ -30,6 +30,10 @@ export function TrackController({
   const [currentMetadata, setCurrentMetadata] = useState<TrackMetadata | null>(null);
   const [error, setError] = useState<string | null>(null);
 
+  // Ref to track the latest requested index for metadata loading
+  // This prevents stale async metadata from overwriting current track during rapid skipping
+  const latestRequestedIndexRef = useRef<number>(0);
+
   // Computed state - no loading since tracks already scanned by appMachine
   const loading = false;
 
@@ -53,17 +57,25 @@ export function TrackController({
 
   // Load metadata when track changes - try cache first, fall back to IPC
   useEffect(() => {
+    // #region agent log
+    const effectStart = performance.now();
+    // #endregion
+
+    // Capture the index we're loading for - used to detect stale async results
+    const requestedIndex = currentIndex;
+    latestRequestedIndexRef.current = requestedIndex;
+
     const loadTrack = async () => {
-      if (tracks.length === 0 || currentIndex >= tracks.length) return;
+      if (tracks.length === 0 || requestedIndex >= tracks.length) return;
       if (trackIds.length === 0) return;
 
-      const trackId = trackIds[currentIndex];
-      const filepath = tracks[currentIndex];
+      const trackId = trackIds[requestedIndex];
+      const filepath = tracks[requestedIndex];
       const filename = filepath.split("/").pop();
       const shortId = trackId.substring(0, 8);
 
       logger.debug("track", "Loading track", {
-        index: currentIndex + 1,
+        index: requestedIndex + 1,
         total: tracks.length,
         filename,
       });
@@ -73,6 +85,17 @@ export function TrackController({
         // Try asset:// protocol first (cache hit)
         logger.debug("track", "Trying cache", { shortId });
         const cached = await fetchCachedMetadata(trackId);
+
+        // Check if we're still on the same track AFTER async operation
+        // (prevent stale updates during rapid skipping)
+        if (latestRequestedIndexRef.current !== requestedIndex) {
+          logger.debug("track", "Skipping stale cache metadata", {
+            requested: requestedIndex + 1,
+            current: latestRequestedIndexRef.current + 1,
+          });
+          return;
+        }
+
         if (cached) {
           const elapsed = performance.now() - loadStart;
           logger.perf("track", "Metadata loaded from CACHE", elapsed, { shortId });
@@ -83,20 +106,64 @@ export function TrackController({
         // Cache miss - fall back to IPC immediately
         logger.debug("track", "Cache miss, falling back to IPC", { filename });
         const metadata = await getTrackMetadata(filepath);
+
+        // Check again AFTER IPC call (prevent stale updates)
+        if (latestRequestedIndexRef.current !== requestedIndex) {
+          logger.debug("track", "Skipping stale IPC metadata", {
+            requested: requestedIndex + 1,
+            current: latestRequestedIndexRef.current + 1,
+          });
+          return;
+        }
+
         const elapsed = performance.now() - loadStart;
         logger.perf("track", "Metadata loaded from IPC", elapsed, { filename });
         setCurrentMetadata(metadata);
+
+        // Safety net: ensure full track is cached for audio/artwork
+        // This should rarely happen - prefetch should keep cache ahead
+        logger.debug("track", "Ensuring full track cached (safety net)", { filename });
+        await ensureTrackCached(filepath);
       } catch (err) {
         logger.error("track", "Failed to load metadata", { error: err });
       }
+
+      // #region agent log
+      const effectTime = performance.now() - effectStart;
+      if (effectTime > 16) {
+        logger.perf("track", "useEffect[track] exceeded 16ms", effectTime, {
+          current_index: requestedIndex,
+          total_tracks: tracks.length,
+        });
+      }
+      // #endregion
     };
     loadTrack();
   }, [tracks, trackIds, currentIndex]);
 
   const goToNext = useCallback(() => {
+    // #region agent log
+    const perfTimer = logger.startTimer("track", "goToNext");
+    const startTime = performance.now();
+    // #endregion
+
     if (currentIndex < tracks.length - 1) {
       setCurrentIndex((prev) => prev + 1);
     }
+
+    // #region agent log
+    const elapsed = performance.now() - startTime;
+    perfTimer.end({
+      from_index: currentIndex,
+      to_index: currentIndex + 1,
+      total_tracks: tracks.length,
+    });
+    logger.perf("track", "Track advanced", elapsed, {
+      from_index: currentIndex,
+      to_index: currentIndex + 1,
+      exceeds_16ms: elapsed > 16,
+    });
+    // #endregion
   }, [currentIndex, tracks.length]);
 
   const goToPrevious = useCallback(() => {

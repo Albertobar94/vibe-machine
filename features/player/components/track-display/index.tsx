@@ -17,7 +17,6 @@ interface TrackDisplayProps {
   audioRef: React.RefObject<HTMLAudioElement>;
   onDecision: (decision: Decision) => void;
   hasDestination: boolean;
-  hasEditFolder?: boolean;
   currentTrack?: number;
   totalTracks?: number;
   stats?: {
@@ -32,7 +31,6 @@ export function TrackDisplay({
   metadata,
   onDecision,
   hasDestination,
-  hasEditFolder = false,
   currentTrack = 1,
   totalTracks = 1,
   stats = { total: 0, liked: 0, disliked: 0, skipped: 0 },
@@ -96,18 +94,9 @@ export function TrackDisplay({
             onDecision={onDecision}
             onTogglePlayPause={togglePlayPause}
             hasDestination={hasDestination}
-            hasEditFolder={hasEditFolder}
           />
         </div>
       </CardContent>
     </Card>
   );
 }
-
-// Re-export sub-components for direct imports if needed
-export { ArtworkSection } from "./artwork-section";
-export { BitrateQualityBadge, MetadataBadge } from "./metadata-badge";
-export { SessionStatsHeader } from "./session-stats-header";
-export { SmartPlayStatusBar } from "./smart-play-status-bar";
-export { TrackControls } from "./track-controls";
-export { TrackInfoSection } from "./track-info-section";

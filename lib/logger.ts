@@ -72,21 +72,8 @@ const createLogger = () => {
       },
     });
   } else {
-    // Node.js configuration with pretty printing in development
-    return pino({
-      level,
-      transport:
-        process.env.NODE_ENV === "development"
-          ? {
-              target: "pino-pretty",
-              options: {
-                colorize: true,
-                translateTime: "HH:MM:ss",
-                ignore: "pid,hostname",
-              },
-            }
-          : undefined,
-    });
+    // Node.js configuration (no pretty printing - pino-pretty removed)
+    return pino({ level });
   }
 };
 
@@ -114,33 +101,72 @@ function addToBuffer(entry: LogEntry) {
   }
 }
 
-// Performance timer helper
+/// Check if code is running on the main thread (browser main thread)
+function isMainThread(): boolean {
+  if (!isBrowser) return true; // Node.js is single-threaded for our purposes
+  // In browsers, we assume we're on the main thread unless in a Web Worker
+  // @ts-expect-error -- WorkerGlobalScope may not be defined
+  return typeof WorkerGlobalScope === "undefined";
+}
+
+/// Get current stack trace (limited depth)
+function getStackTrace(): string[] {
+  try {
+    const stack = new Error().stack;
+    if (!stack) return [];
+    return stack
+      .split("\n")
+      .slice(2, 8) // Skip Error and getStackTrace, get up to 6 frames
+      .map((line) => line.trim());
+  } catch {
+    return [];
+  }
+}
+
+// Performance timer helper with enhanced telemetry
 class PerfTimer {
   private start: number;
   private category: LogCategory;
   private operation: string;
+  private isMain: boolean;
+  private stackTrace: string[];
 
   constructor(category: LogCategory, operation: string) {
     this.start = performance.now();
     this.category = category;
     this.operation = operation;
+    this.isMain = isMainThread();
+    this.stackTrace = getStackTrace();
   }
 
   end(additionalData?: Record<string, unknown>) {
     const duration = performance.now() - this.start;
+    const exceeds16ms = duration > 16;
 
     const entry: LogEntry = {
       timestamp: new Date().toISOString(),
       level: "info",
       category: this.category,
       message: this.operation,
-      data: additionalData,
+      data: {
+        ...additionalData,
+        duration_ms: duration,
+        exceeds_16ms: exceeds16ms,
+        is_main_thread: this.isMain,
+        stack_trace: this.stackTrace,
+      },
       duration,
     };
     addToBuffer(entry);
 
     pinoLogger.info(
-      { category: this.category, duration_ms: duration.toFixed(1), ...additionalData },
+      {
+        category: this.category,
+        duration_ms: duration.toFixed(1),
+        exceeds_16ms: exceeds16ms,
+        is_main_thread: this.isMain,
+        ...additionalData,
+      },
       this.operation
     );
 
@@ -174,10 +200,14 @@ export const logger = {
       level: "debug",
       category,
       message,
-      data,
+      data: {
+        ...data,
+        is_main_thread: isMainThread(),
+      },
     };
     addToBuffer(entry);
-    pinoLogger.debug({ category, ...data }, message);
+
+    pinoLogger.debug({ category, ...data, is_main_thread: isMainThread() }, message);
   },
 
   info: (category: LogCategory, message: string, data?: Record<string, unknown>) => {
@@ -223,16 +253,31 @@ export const logger = {
     duration: number,
     data?: Record<string, unknown>
   ) => {
+    const exceeds16ms = duration > 16;
     const entry: LogEntry = {
       timestamp: new Date().toISOString(),
       level: "info",
       category,
       message,
-      data,
+      data: {
+        ...data,
+        exceeds_16ms: exceeds16ms,
+        is_main_thread: isMainThread(),
+      },
       duration,
     };
     addToBuffer(entry);
-    pinoLogger.info({ category, duration_ms: duration.toFixed(1), ...data }, message);
+
+    pinoLogger.info(
+      {
+        category,
+        duration_ms: duration.toFixed(1),
+        exceeds_16ms: exceeds16ms,
+        is_main_thread: isMainThread(),
+        ...data,
+      },
+      message
+    );
   },
 
   // Start a timer that can be ended later
@@ -282,5 +327,3 @@ if (isBrowser) {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   (window as any).exportLogs = logger.exportLogs;
 }
-
-export default logger;

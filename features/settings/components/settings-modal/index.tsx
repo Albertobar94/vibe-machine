@@ -327,11 +327,3 @@ export function SettingsModal({ isOpen, onClose }: SettingsModalProps) {
     </AnimatePresence>
   );
 }
-
-// Re-export sub-components
-export { AnimationSettingsPanel } from "./animation-settings-panel";
-export { EditFolderSettingsPanel } from "./edit-folder-settings-panel";
-export { ProfileCard } from "./profile-card";
-export { SmartPlaySettingsPanel } from "./smart-play-settings-panel";
-export { TabButton } from "./tab-button";
-export { ThemeCard } from "./theme-card";

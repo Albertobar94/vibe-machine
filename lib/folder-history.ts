@@ -89,11 +89,6 @@ export function addDestinationFolder(path: string): void {
   saveHistory(history);
 }
 
-export function clearHistory(): void {
-  if (typeof window === "undefined") return;
-  localStorage.removeItem(STORAGE_KEY);
-}
-
 export function removeFromSources(path: string): void {
   const history = getHistory();
   history.recentSources = history.recentSources.filter((p) => p !== path);

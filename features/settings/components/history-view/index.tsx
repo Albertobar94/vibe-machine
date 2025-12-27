@@ -219,10 +219,3 @@ export function HistoryView({ isOpen, onClose, folder }: HistoryViewProps) {
     </AnimatePresence>
   );
 }
-
-// Re-export sub-components
-export { HistoryEntryItem } from "./history-entry-item";
-export { type FilterType, HistoryFilters } from "./history-filters";
-export { HistoryFooter } from "./history-footer";
-export { HistoryStatsBar } from "./history-stats-bar";
-export { StatBadge } from "./stat-badge";
