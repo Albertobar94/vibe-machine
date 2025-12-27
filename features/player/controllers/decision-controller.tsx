@@ -2,6 +2,7 @@
 
 import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
 
+import { featureFlags } from "@/lib/feature-flags";
 import { useOperationQueue } from "@/lib/file-operations";
 import { logger } from "@/lib/logger";
 import { useApp } from "@/lib/store";
@@ -120,7 +121,11 @@ export function DecisionController({
             break;
 
           case "edit":
-            if (profile.editFolder.enabled && profile.editFolder.folderPath) {
+            if (
+              featureFlags.editFolder &&
+              profile.editFolder.enabled &&
+              profile.editFolder.folderPath
+            ) {
               // Move to edit folder using XState queue
               enqueueMoveFile(currentTrack, profile.editFolder.folderPath);
             }

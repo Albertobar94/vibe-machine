@@ -4,23 +4,53 @@ import { AnimatePresence, motion } from "framer-motion";
 import { Keyboard, X } from "lucide-react";
 import React, { memo, useCallback, useState } from "react";
 
-const SHORTCUTS = [
-  { key: "A", action: "Move/Keep track", isPrimary: true },
-  { key: "S", action: "Skip", isPrimary: false },
-  { key: "D", action: "Delete (trash)", isPrimary: false },
-  { key: "X", action: "Remove artwork from track", isPrimary: false },
-  { key: "Space", action: "Pause/Resume playback (Smart Play continues)", isPrimary: false },
+// Organized shortcuts by category
+const SHORTCUT_CATEGORIES = [
   {
-    key: "←/→",
-    action: "Smart Play: Previous/Next section • Normal: Seek ±5s",
-    isPrimary: false,
+    title: "Track Decisions",
+    shortcuts: [
+      {
+        key: "A",
+        action: "Move/Keep track",
+        isPrimary: true,
+        description: "Accept and move to destination",
+      },
+      { key: "S", action: "Skip track", isPrimary: false, description: "Skip without action" },
+      { key: "D", action: "Delete", isPrimary: false, description: "Move to trash" },
+    ],
   },
   {
-    key: "R",
-    action: "Restart Smart Play from first section",
-    isPrimary: false,
+    title: "Playback Control",
+    shortcuts: [
+      { key: "Space", action: "Play/Pause", isPrimary: false, description: "Toggle playback" },
+      {
+        key: "←",
+        action: "Seek backward",
+        isPrimary: false,
+        description: "Seek -5s or prev section",
+      },
+      {
+        key: "→",
+        action: "Seek forward",
+        isPrimary: false,
+        description: "Seek +5s or next section",
+      },
+      { key: "R", action: "Restart", isPrimary: false, description: "Restart from beginning" },
+    ],
   },
-  { key: "Q", action: "Quit session", isPrimary: false },
+  {
+    title: "Other",
+    shortcuts: [
+      { key: "X", action: "Remove artwork", isPrimary: false, description: "Strip embedded art" },
+      { key: "Q", action: "Quit session", isPrimary: false, description: "End current session" },
+      {
+        key: "?",
+        action: "Toggle shortcuts",
+        isPrimary: false,
+        description: "Show/hide this panel",
+      },
+    ],
+  },
 ] as const;
 
 export const KeyboardLegend = memo(function KeyboardLegend() {
@@ -68,25 +98,27 @@ export const KeyboardLegend = memo(function KeyboardLegend() {
               aria-modal="true"
               aria-labelledby="shortcuts-title"
             >
-              {/* Panel */}
+              {/* Panel - Larger size */}
               <motion.div
                 initial={{ opacity: 0, scale: 0.95, y: 20 }}
                 animate={{ opacity: 1, scale: 1, y: 0 }}
                 exit={{ opacity: 0, scale: 0.95, y: 20 }}
                 transition={{ type: "spring", duration: 0.4, bounce: 0.2 }}
-                className="pointer-events-auto relative flex h-[600px] max-h-[85vh] w-full max-w-md flex-col overflow-hidden rounded-2xl border bg-theme border-theme"
+                className="pointer-events-auto relative flex max-h-[90vh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl border bg-theme border-theme"
               >
                 {/* Header */}
-                <header className="flex flex-shrink-0 items-center justify-between border-b p-5 border-theme">
-                  <div className="flex items-center gap-3">
-                    <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-theme-primary-15">
-                      <Keyboard className="h-5 w-5 text-theme-primary" />
+                <header className="flex flex-shrink-0 items-center justify-between border-b p-6 border-theme">
+                  <div className="flex items-center gap-4">
+                    <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-theme-primary-15">
+                      <Keyboard className="h-6 w-6 text-theme-primary" />
                     </div>
                     <div>
-                      <h2 id="shortcuts-title" className="text-xl font-bold text-theme">
+                      <h2 id="shortcuts-title" className="text-2xl font-bold text-theme">
                         Keyboard Shortcuts
                       </h2>
-                      <p className="text-xs text-theme-muted">Work faster with hotkeys</p>
+                      <p className="text-sm text-theme-muted">
+                        Master the keyboard for lightning-fast workflow
+                      </p>
                     </div>
                   </div>
                   <button
@@ -98,35 +130,62 @@ export const KeyboardLegend = memo(function KeyboardLegend() {
                   </button>
                 </header>
 
-                {/* Shortcuts list - Scrollable content */}
-                <div className="flex-1 overflow-y-auto p-5">
-                  <div className="space-y-2">
-                    {SHORTCUTS.map((shortcut) => (
+                {/* Shortcuts by category */}
+                <div className="flex-1 overflow-y-auto p-6">
+                  <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+                    {SHORTCUT_CATEGORIES.map((category, catIndex) => (
                       <motion.div
-                        key={shortcut.key}
-                        initial={{ opacity: 0, x: -10 }}
-                        animate={{ opacity: 1, x: 0 }}
-                        className="flex items-center justify-between rounded-lg bg-white/5 px-4 py-3"
+                        key={category.title}
+                        initial={{ opacity: 0, y: 10 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        transition={{ delay: catIndex * 0.05 }}
+                        className="space-y-3"
                       >
-                        <span className="text-sm text-white/80">{shortcut.action}</span>
-                        <kbd
-                          className={`rounded-md px-3 py-1.5 font-mono text-sm font-semibold ${
-                            shortcut.isPrimary
-                              ? "text-black bg-theme-primary-solid"
-                              : "bg-white/10 text-white/70"
-                          }`}
-                        >
-                          {shortcut.key}
-                        </kbd>
+                        <h3 className="text-sm font-semibold uppercase tracking-wider text-theme-primary">
+                          {category.title}
+                        </h3>
+                        <div className="space-y-2">
+                          {category.shortcuts.map((shortcut) => (
+                            <div
+                              key={shortcut.key}
+                              className="flex items-center gap-3 rounded-lg bg-white/5 p-3 transition-colors hover:bg-white/10"
+                            >
+                              <kbd
+                                className={`flex min-w-[44px] items-center justify-center rounded-lg px-3 py-2 font-mono text-sm font-bold ${
+                                  shortcut.isPrimary
+                                    ? "text-black shadow-lg shadow-theme-primary/30 bg-theme-primary-solid"
+                                    : "bg-white/15 text-white"
+                                }`}
+                              >
+                                {shortcut.key}
+                              </kbd>
+                              <div className="flex-1">
+                                <p className="text-sm font-medium text-white">{shortcut.action}</p>
+                                <p className="text-xs text-white/50">{shortcut.description}</p>
+                              </div>
+                            </div>
+                          ))}
+                        </div>
                       </motion.div>
                     ))}
                   </div>
                 </div>
 
                 {/* Footer */}
-                <footer className="flex-shrink-0 border-t p-5 border-theme">
-                  <p className="text-center text-xs text-theme-muted">
-                    Pro tip: Keep your hands on the keyboard for maximum speed
+                <footer className="flex-shrink-0 border-t p-4 border-theme">
+                  <p className="text-center text-sm text-theme-muted">
+                    <span className="font-medium text-theme-primary">Pro tip:</span> Keep your left
+                    hand on{" "}
+                    <kbd className="mx-1 rounded bg-white/10 px-1.5 py-0.5 font-mono text-xs">
+                      A
+                    </kbd>
+                    <kbd className="mx-1 rounded bg-white/10 px-1.5 py-0.5 font-mono text-xs">
+                      S
+                    </kbd>
+                    <kbd className="mx-1 rounded bg-white/10 px-1.5 py-0.5 font-mono text-xs">
+                      D
+                    </kbd>
+                    for maximum speed
                   </p>
                 </footer>
               </motion.div>

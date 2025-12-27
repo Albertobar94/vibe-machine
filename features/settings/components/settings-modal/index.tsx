@@ -1,15 +1,15 @@
 "use client";
 
 import { AnimatePresence, motion } from "framer-motion";
-import { Check, FolderEdit, Palette, Play, Plus, Settings, Sparkles, User, X } from "lucide-react";
+import { Check, FolderEdit, Palette, Play, Plus, Settings, User, X } from "lucide-react";
 import React from "react";
 import { useEffect, useRef, useState } from "react";
 
 import { Button } from "@/components/ui/button";
+import { featureFlags } from "@/lib/feature-flags";
 import { useApp } from "@/lib/store";
 import { themes } from "@/lib/themes";
 
-import { AnimationSettingsPanel } from "./animation-settings-panel";
 import { EditFolderSettingsPanel } from "./edit-folder-settings-panel";
 import { ProfileCard } from "./profile-card";
 import { SmartPlaySettingsPanel } from "./smart-play-settings-panel";
@@ -32,11 +32,10 @@ export function SettingsModal({ isOpen, onClose }: SettingsModalProps) {
     deleteProfile,
     updateSmartPlaySettings,
     updateEditFolderSettings,
-    updateAnimationSettings,
   } = useApp();
-  const [activeTab, setActiveTab] = useState<
-    "themes" | "profiles" | "smartplay" | "editfolder" | "animations"
-  >("themes");
+  const [activeTab, setActiveTab] = useState<"themes" | "profiles" | "smartplay" | "editfolder">(
+    "themes"
+  );
   const [newProfileName, setNewProfileName] = useState("");
   const [showNewProfileInput, setShowNewProfileInput] = useState(false);
   const modalRef = useRef<HTMLDivElement>(null);
@@ -115,7 +114,7 @@ export function SettingsModal({ isOpen, onClose }: SettingsModalProps) {
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.95, y: 20 }}
               transition={{ type: "spring", duration: 0.4, bounce: 0.2 }}
-              className="pointer-events-auto relative flex h-[650px] max-h-[90vh] w-full max-w-3xl flex-col overflow-hidden rounded-2xl border bg-theme border-theme"
+              className="pointer-events-auto relative flex h-[750px] max-h-[90vh] w-full max-w-4xl flex-col overflow-hidden rounded-2xl border bg-theme border-theme"
               data-testid="settings-dialog"
             >
               {/* Header */}
@@ -162,18 +161,14 @@ export function SettingsModal({ isOpen, onClose }: SettingsModalProps) {
                   icon={<Play className="h-4 w-4" />}
                   label="Smart Play"
                 />
-                <TabButton
-                  active={activeTab === "editfolder"}
-                  onClick={() => setActiveTab("editfolder")}
-                  icon={<FolderEdit className="h-4 w-4" />}
-                  label="Edit Folder"
-                />
-                <TabButton
-                  active={activeTab === "animations"}
-                  onClick={() => setActiveTab("animations")}
-                  icon={<Sparkles className="h-4 w-4" />}
-                  label="Animations"
-                />
+                {featureFlags.editFolder && (
+                  <TabButton
+                    active={activeTab === "editfolder"}
+                    onClick={() => setActiveTab("editfolder")}
+                    icon={<FolderEdit className="h-4 w-4" />}
+                    label="Edit Folder"
+                  />
+                )}
               </nav>
 
               {/* Content */}
@@ -192,14 +187,16 @@ export function SettingsModal({ isOpen, onClose }: SettingsModalProps) {
                         experience
                       </p>
                     </div>
-                    {themes.map((t) => (
-                      <ThemeCard
-                        key={t.id}
-                        themeOption={t}
-                        isActive={theme.id === t.id}
-                        onClick={() => setTheme(t.id)}
-                      />
-                    ))}
+                    <div className="grid grid-cols-2 gap-3">
+                      {themes.map((t) => (
+                        <ThemeCard
+                          key={t.id}
+                          themeOption={t}
+                          isActive={theme.id === t.id}
+                          onClick={() => setTheme(t.id)}
+                        />
+                      ))}
+                    </div>
                   </div>
                 )}
 
@@ -294,20 +291,11 @@ export function SettingsModal({ isOpen, onClose }: SettingsModalProps) {
                   </div>
                 )}
 
-                {activeTab === "editfolder" && (
+                {featureFlags.editFolder && activeTab === "editfolder" && (
                   <div role="tabpanel" id="editfolder-panel" aria-labelledby="editfolder-tab">
                     <EditFolderSettingsPanel
                       settings={profile.editFolder || { enabled: false, folderPath: "" }}
                       onUpdate={updateEditFolderSettings}
-                    />
-                  </div>
-                )}
-
-                {activeTab === "animations" && (
-                  <div role="tabpanel" id="animations-panel" aria-labelledby="animations-tab">
-                    <AnimationSettingsPanel
-                      settings={profile.animations || { enabled: true, reducedMotion: false }}
-                      onUpdate={updateAnimationSettings}
                     />
                   </div>
                 )}

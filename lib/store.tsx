@@ -29,11 +29,6 @@ export interface EditFolderSettings {
   folderPath: string;
 }
 
-export interface AnimationSettings {
-  enabled: boolean; // Master toggle for all animations
-  reducedMotion: boolean; // Respect system reduced motion preference
-}
-
 export interface Profile {
   id: string;
   name: string;
@@ -41,7 +36,6 @@ export interface Profile {
   smartPlay: SmartPlaySettings;
   smartPlayPresets: SmartPlayPreset[];
   editFolder: EditFolderSettings;
-  animations: AnimationSettings;
   createdAt: number;
 }
 
@@ -50,39 +44,20 @@ interface ProfileSettings {
   profiles: Profile[];
 }
 
-const defaultAnimations: AnimationSettings = {
-  enabled: true,
-  reducedMotion: false,
-};
-
 // Built-in Smart Play presets
 const builtInPresets: SmartPlayPreset[] = [
   {
-    id: "quick",
-    name: "Quick",
+    id: "pop",
+    name: "Pop / Radio",
     duration: 5,
-    timestamps: [0, 60, 180],
+    timestamps: [0, 30, 60, 90, 120, 150], // 6 points across ~3 min track
     isBuiltIn: true,
   },
   {
-    id: "standard",
-    name: "Standard",
-    duration: 5,
-    timestamps: [0, 60, 120, 180, 240, 300],
-    isBuiltIn: true,
-  },
-  {
-    id: "detailed",
-    name: "Detailed",
+    id: "club",
+    name: "Club / EDM",
     duration: 8,
-    timestamps: [0, 30, 60, 90, 120, 180, 240, 300],
-    isBuiltIn: true,
-  },
-  {
-    id: "dj-mix",
-    name: "DJ Mix",
-    duration: 10,
-    timestamps: [0, 45, 120, 240],
+    timestamps: [0, 45, 90, 150, 210, 270, 330], // 7 points across ~5:30 track
     isBuiltIn: true,
   },
 ];
@@ -101,7 +76,6 @@ const defaultProfile: Profile = {
     enabled: false,
     folderPath: "",
   },
-  animations: defaultAnimations,
   createdAt: Date.now(),
 };
 
@@ -133,13 +107,12 @@ function getProfileSettings(): ProfileSettings {
       if (!parsed.activeProfileId) {
         parsed.activeProfileId = "default";
       }
-      // Migrate profiles that don't have smartPlay, editFolder, animations, or smartPlayPresets settings
+      // Migrate profiles that don't have smartPlay, editFolder, or smartPlayPresets settings
       parsed.profiles = parsed.profiles.map((p: Profile) => ({
         ...p,
         smartPlay: p.smartPlay || defaultSmartPlay,
         smartPlayPresets: p.smartPlayPresets || [...builtInPresets],
         editFolder: p.editFolder || { enabled: false, folderPath: "" },
-        animations: p.animations || defaultAnimations,
       }));
       return parsed;
     }
@@ -169,10 +142,10 @@ interface AppContextType {
   deleteProfile: (profileId: string) => void;
   updateSmartPlaySettings: (settings: SmartPlaySettings) => void;
   updateEditFolderSettings: (settings: EditFolderSettings) => void;
-  updateAnimationSettings: (settings: AnimationSettings) => void;
   addSmartPlayPreset: (name: string) => SmartPlayPreset;
   removeSmartPlayPreset: (presetId: string) => void;
   applySmartPlayPreset: (presetId: string) => void;
+  restoreDefaultPresets: () => void;
 }
 
 const AppContext = createContext<AppContextType | undefined>(undefined);
@@ -273,7 +246,6 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           enabled: false,
           folderPath: "",
         },
-        animations: defaultAnimations,
         createdAt: Date.now(),
       };
 
@@ -313,25 +285,6 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const updateEditFolderSettings = useCallback(
     (editFolderSettings: EditFolderSettings) => {
       const updatedProfile = { ...currentProfile, editFolder: editFolderSettings };
-      setCurrentProfile(updatedProfile);
-
-      const settings = getProfileSettings();
-      const updatedProfiles = settings.profiles.map((p) =>
-        p.id === updatedProfile.id ? updatedProfile : p
-      );
-      setAllProfiles(updatedProfiles);
-
-      saveProfileSettings({
-        ...settings,
-        profiles: updatedProfiles,
-      });
-    },
-    [currentProfile]
-  );
-
-  const updateAnimationSettings = useCallback(
-    (animationSettings: AnimationSettings) => {
-      const updatedProfile = { ...currentProfile, animations: animationSettings };
       setCurrentProfile(updatedProfile);
 
       const settings = getProfileSettings();
@@ -404,12 +357,19 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   const removeSmartPlayPreset = useCallback(
     (presetId: string) => {
-      // Can't remove built-in presets
-      const preset = currentProfile.smartPlayPresets.find((p) => p.id === presetId);
-      if (!preset || preset.isBuiltIn) return;
-
       const updatedPresets = currentProfile.smartPlayPresets.filter((p) => p.id !== presetId);
-      const updatedProfile = { ...currentProfile, smartPlayPresets: updatedPresets };
+
+      // If no presets remain, disable Smart Play
+      const shouldDisableSmartPlay = updatedPresets.length === 0;
+      const updatedSmartPlay = shouldDisableSmartPlay
+        ? { ...currentProfile.smartPlay, enabled: false }
+        : currentProfile.smartPlay;
+
+      const updatedProfile = {
+        ...currentProfile,
+        smartPlayPresets: updatedPresets,
+        smartPlay: updatedSmartPlay,
+      };
       setCurrentProfile(updatedProfile);
 
       const settings = getProfileSettings();
@@ -425,6 +385,25 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     },
     [currentProfile]
   );
+
+  const restoreDefaultPresets = useCallback(() => {
+    const updatedProfile = {
+      ...currentProfile,
+      smartPlayPresets: [...builtInPresets],
+    };
+    setCurrentProfile(updatedProfile);
+
+    const settings = getProfileSettings();
+    const updatedProfiles = settings.profiles.map((p) =>
+      p.id === updatedProfile.id ? updatedProfile : p
+    );
+    setAllProfiles(updatedProfiles);
+
+    saveProfileSettings({
+      ...settings,
+      profiles: updatedProfiles,
+    });
+  }, [currentProfile]);
 
   const applySmartPlayPreset = useCallback(
     (presetId: string) => {
@@ -466,10 +445,10 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         deleteProfile,
         updateSmartPlaySettings,
         updateEditFolderSettings,
-        updateAnimationSettings,
         addSmartPlayPreset,
         removeSmartPlayPreset,
         applySmartPlayPreset,
+        restoreDefaultPresets,
       }}
     >
       {children}

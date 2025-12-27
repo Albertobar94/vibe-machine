@@ -1,10 +1,10 @@
 "use client";
 
-import { Check, Plus, Trash2 } from "lucide-react";
-import { useCallback, useEffect, useState } from "react";
+import { Check, ChevronDown, Plus, RotateCcw, Save, Trash2, X } from "lucide-react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
-import { Badge } from "@/components/ui/badge";
-import { SmartPlaySettings } from "@/lib/store";
+import { SmartPlayPreset, SmartPlaySettings } from "@/lib/store";
+import { useApp } from "@/lib/store";
 import { cn } from "@/lib/utils";
 
 interface SmartPlaySettingsPanelProps {
@@ -12,41 +12,28 @@ interface SmartPlaySettingsPanelProps {
   onUpdate: (settings: SmartPlaySettings) => void;
 }
 
-// Preset configurations
-const presets = [
-  {
-    name: "Quick",
-    description: "3 points",
-    duration: 5,
-    timestamps: [0, 60, 180], // 00:00, 01:00, 03:00
-  },
-  {
-    name: "Standard",
-    description: "6 points",
-    duration: 5,
-    timestamps: [0, 60, 120, 180, 240, 300], // Every minute for 5 min
-  },
-  {
-    name: "Detailed",
-    description: "8 points",
-    duration: 8,
-    timestamps: [0, 30, 60, 90, 120, 180, 240, 300], // Every 30s then every minute
-  },
-  {
-    name: "DJ Mix",
-    description: "4 key points",
-    duration: 10,
-    timestamps: [0, 45, 120, 240], // Intro, first drop, break, outro
-  },
-];
-
 export function SmartPlaySettingsPanel({ settings, onUpdate }: SmartPlaySettingsPanelProps) {
+  const {
+    profile,
+    applySmartPlayPreset,
+    addSmartPlayPreset,
+    removeSmartPlayPreset,
+    restoreDefaultPresets,
+  } = useApp();
+  const presets = profile.smartPlayPresets || [];
+  const hasPresets = presets.length > 0;
+
   const [enabled, setEnabled] = useState(settings.enabled);
   const [duration, setDuration] = useState(settings.duration);
   const [timestamps, setTimestamps] = useState(settings.timestamps);
   const [editingValues, setEditingValues] = useState<string[]>([]);
+  const [dropdownOpen, setDropdownOpen] = useState(false);
+  const [showSavePreset, setShowSavePreset] = useState(false);
+  const [newPresetName, setNewPresetName] = useState("");
+  const dropdownRef = useRef<HTMLDivElement>(null);
+  const savePresetInputRef = useRef<HTMLInputElement>(null);
 
-  // Format seconds to MM:SS for display/input (must be before useEffect)
+  // Format seconds to MM:SS for display/input
   const formatTimeForInput = useCallback((seconds: number): string => {
     const mins = Math.floor(seconds / 60);
     const secs = Math.floor(seconds % 60);
@@ -55,12 +42,22 @@ export function SmartPlaySettingsPanel({ settings, onUpdate }: SmartPlaySettings
 
   // Initialize editing values from timestamps
   useEffect(() => {
-    // Use setTimeout to avoid synchronous setState in effect
     const timer = setTimeout(() => {
       setEditingValues(timestamps.map((t) => formatTimeForInput(t)));
     }, 0);
     return () => clearTimeout(timer);
   }, [timestamps, formatTimeForInput]);
+
+  // Close dropdown when clicking outside
+  useEffect(() => {
+    const handleClickOutside = (e: MouseEvent) => {
+      if (dropdownRef.current && !dropdownRef.current.contains(e.target as Node)) {
+        setDropdownOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, []);
 
   // Auto-save when settings change
   const saveSettings = useCallback(
@@ -71,9 +68,19 @@ export function SmartPlaySettingsPanel({ settings, onUpdate }: SmartPlaySettings
   );
 
   const handleEnabledChange = (value: boolean) => {
+    // Can't enable if no presets exist
+    if (value && !hasPresets) return;
     setEnabled(value);
     saveSettings(value, duration, timestamps);
   };
+
+  // Sync enabled state when presets change
+  useEffect(() => {
+    if (!hasPresets && enabled) {
+      setEnabled(false);
+      saveSettings(false, duration, timestamps);
+    }
+  }, [hasPresets, enabled, duration, timestamps, saveSettings]);
 
   const handleDurationChange = (value: number) => {
     setDuration(value);
@@ -88,8 +95,6 @@ export function SmartPlaySettingsPanel({ settings, onUpdate }: SmartPlaySettings
   // Parse MM:SS or M:SS to seconds
   const parseTimeToSeconds = (timeStr: string): number | null => {
     const trimmed = timeStr.trim();
-
-    // Accept formats: MM:SS, M:SS, or just numbers
     const match = trimmed.match(/^(\d+):(\d{2})$/);
     if (match) {
       const mins = parseInt(match[1], 10);
@@ -98,35 +103,52 @@ export function SmartPlaySettingsPanel({ settings, onUpdate }: SmartPlaySettings
         return mins * 60 + secs;
       }
     }
-
-    // If it's just a number, treat as seconds (backwards compatibility)
     const numValue = parseInt(trimmed, 10);
     if (!isNaN(numValue) && numValue >= 0) {
       return numValue;
     }
-
     return null;
   };
 
-  const applyPreset = (preset: (typeof presets)[0]) => {
+  const handlePresetSelect = (preset: SmartPlayPreset) => {
+    applySmartPlayPreset(preset.id);
     setDuration(preset.duration);
-    setTimestamps(preset.timestamps);
-    saveSettings(enabled, preset.duration, preset.timestamps);
+    setTimestamps([...preset.timestamps]);
+    setDropdownOpen(false);
+  };
+
+  const handleSavePreset = () => {
+    const trimmedName = newPresetName.trim();
+    if (!trimmedName) return;
+
+    addSmartPlayPreset(trimmedName);
+    setNewPresetName("");
+    setShowSavePreset(false);
+  };
+
+  const handleDeletePreset = (e: React.MouseEvent, presetId: string) => {
+    e.stopPropagation(); // Prevent selecting the preset
+    removeSmartPlayPreset(presetId);
+  };
+
+  const handleShowSavePreset = () => {
+    setShowSavePreset(true);
+    setTimeout(() => savePresetInputRef.current?.focus(), 0);
   };
 
   // Detect if current settings match a preset
-  const getCurrentPresetName = (): string => {
-    const matchingPreset = presets.find(
-      (preset) =>
-        preset.duration === duration &&
-        preset.timestamps.length === timestamps.length &&
-        preset.timestamps.every((t, i) => t === timestamps[i])
+  const getCurrentPreset = (): SmartPlayPreset | null => {
+    return (
+      presets.find(
+        (preset) =>
+          preset.duration === duration &&
+          preset.timestamps.length === timestamps.length &&
+          preset.timestamps.every((t, i) => t === timestamps[i])
+      ) || null
     );
-    return matchingPreset ? matchingPreset.name : "Custom";
   };
 
   const updateTimestampInput = (index: number, inputValue: string) => {
-    // Update the input field immediately for user feedback
     const newEditingValues = [...editingValues];
     newEditingValues[index] = inputValue;
     setEditingValues(newEditingValues);
@@ -142,7 +164,6 @@ export function SmartPlaySettingsPanel({ settings, onUpdate }: SmartPlaySettings
       updated.sort((a, b) => a - b);
       handleTimestampsChange(updated);
     } else {
-      // Invalid input, revert to original value
       const newEditingValues = [...editingValues];
       newEditingValues[index] = formatTimeForInput(timestamps[index]);
       setEditingValues(newEditingValues);
@@ -157,167 +178,266 @@ export function SmartPlaySettingsPanel({ settings, onUpdate }: SmartPlaySettings
   };
 
   const addTimestamp = () => {
-    // Add a new timestamp at the end (last timestamp + 60s, or 0 if empty)
+    if (timestamps.length >= 12) return; // Max 12 points
     const lastTime = timestamps.length > 0 ? timestamps[timestamps.length - 1] : -60;
     const newTime = lastTime + 60;
     const newTimestamps = [...timestamps, newTime].sort((a, b) => a - b);
     handleTimestampsChange(newTimestamps);
   };
 
+  const currentPreset = getCurrentPreset();
+
   return (
     <div className="space-y-5" role="tabpanel" aria-labelledby="smartplay-tab">
-      <p className="text-sm text-theme-muted">
-        Smart Play automatically previews your track at multiple time points so you can quickly
-        evaluate it.
-      </p>
-
-      {/* Enable/Disable Toggle */}
+      {/* Enable/Disable Toggle - Full width header */}
       <div
         className={cn(
-          "flex cursor-pointer items-center justify-between rounded-xl border p-4 transition-colors border-theme hover:bg-white/5",
-          enabled ? "bg-theme-primary-10" : "bg-white/[0.02]"
+          "flex items-center justify-between rounded-xl border p-4 transition-all border-theme",
+          !hasPresets && "cursor-not-allowed opacity-50",
+          hasPresets && "cursor-pointer",
+          enabled && hasPresets ? "border-theme-primary/30 bg-theme-primary-10" : "bg-white/[0.02]",
+          hasPresets && !enabled && "hover:bg-white/5"
         )}
-        onClick={() => handleEnabledChange(!enabled)}
+        onClick={() => hasPresets && handleEnabledChange(!enabled)}
         data-testid="smart-play-toggle"
       >
         <div>
           <p className="font-semibold text-theme">Smart Play</p>
           <p className="text-xs text-theme-muted">
-            {enabled ? "Enabled - will auto-preview tracks" : "Disabled - manual playback only"}
+            {!hasPresets
+              ? "No presets available - add or restore presets to enable"
+              : enabled
+                ? "Auto-preview tracks at multiple time points"
+                : "Manual playback only"}
           </p>
         </div>
         <div
           className={cn(
             "relative h-7 w-14 rounded-full transition-colors",
-            enabled ? "bg-theme-primary-solid" : "bg-gray-500/40"
+            enabled && hasPresets ? "bg-theme-primary-solid" : "bg-white/20"
           )}
         >
           <div
             className={cn(
-              "absolute top-1 h-5 w-5 rounded-full bg-white transition-transform",
-              enabled ? "translate-x-8" : "translate-x-1"
+              "absolute top-1 h-5 w-5 rounded-full bg-white shadow-md transition-transform",
+              enabled && hasPresets ? "translate-x-8" : "translate-x-1"
             )}
           />
         </div>
       </div>
 
-      {/* Current Configuration */}
-      <div className="flex items-center justify-between rounded-lg border p-3 bg-theme-primary-8 border-theme">
+      {/* Preset and Duration Row */}
+      <div className="grid grid-cols-2 gap-4">
+        {/* Preset Dropdown */}
         <div>
-          <p className="text-xs text-theme-muted">Current Configuration</p>
-          <p className="text-sm font-bold text-theme">{getCurrentPresetName()}</p>
+          <label className="mb-2 block text-xs font-medium uppercase tracking-wide text-theme-muted">
+            Preset
+          </label>
+          <div className="relative" ref={dropdownRef}>
+            <button
+              onClick={() => setDropdownOpen(!dropdownOpen)}
+              className="flex h-11 w-full items-center justify-between rounded-lg border bg-white/5 px-3 text-left ring-theme-primary transition-colors border-theme hover:bg-white/10 focus:outline-none focus:ring-2"
+            >
+              <span className="font-medium text-theme">{currentPreset?.name || "Custom"}</span>
+              <ChevronDown
+                className={cn(
+                  "h-4 w-4 text-theme-muted transition-transform",
+                  dropdownOpen && "rotate-180"
+                )}
+              />
+            </button>
+
+            {dropdownOpen && (
+              <div className="absolute left-0 right-0 top-full z-10 mt-1 overflow-hidden rounded-lg border bg-[#1a1a1a] shadow-xl border-theme">
+                {presets.length === 0 ? (
+                  <div className="px-3 py-4 text-center">
+                    <p className="text-sm text-theme-muted">No presets available</p>
+                    <button
+                      onClick={() => {
+                        restoreDefaultPresets();
+                        setDropdownOpen(false);
+                      }}
+                      className="mt-2 flex w-full items-center justify-center gap-2 rounded-lg bg-white/10 px-3 py-2 text-sm font-medium text-theme-primary transition-colors hover:bg-white/15"
+                    >
+                      <RotateCcw className="h-4 w-4" />
+                      Restore Default Presets
+                    </button>
+                  </div>
+                ) : (
+                  <>
+                    {presets.map((preset) => {
+                      const isActive = currentPreset?.id === preset.id;
+                      return (
+                        <div
+                          key={preset.id}
+                          className={cn(
+                            "flex w-full items-center justify-between px-3 py-2.5 transition-colors hover:bg-white/10",
+                            isActive && "bg-theme-primary-10"
+                          )}
+                        >
+                          <button
+                            onClick={() => handlePresetSelect(preset)}
+                            className="flex-1 text-left"
+                          >
+                            <p className="text-sm font-medium text-theme">
+                              {preset.name}
+                              {preset.isBuiltIn && (
+                                <span className="ml-1.5 text-xs text-theme-muted">(default)</span>
+                              )}
+                            </p>
+                            <p className="text-xs text-theme-muted">
+                              {preset.timestamps.length} points • {preset.duration}s
+                            </p>
+                          </button>
+                          <div className="flex items-center gap-2">
+                            {isActive && <Check className="h-4 w-4 text-theme-primary" />}
+                            <button
+                              onClick={(e) => handleDeletePreset(e, preset.id)}
+                              className="flex h-6 w-6 items-center justify-center rounded text-red-400 opacity-60 transition-all hover:bg-red-500/20 hover:opacity-100"
+                              aria-label={`Delete preset ${preset.name}`}
+                            >
+                              <Trash2 className="h-3.5 w-3.5" />
+                            </button>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </>
+                )}
+              </div>
+            )}
+          </div>
         </div>
-        {getCurrentPresetName() === "Custom" && (
-          <Badge
-            variant="outline"
-            className="border-theme-primary text-xs text-theme-primary bg-theme-primary-10"
+
+        {/* Clip Duration */}
+        <div>
+          <label className="mb-2 block text-xs font-medium uppercase tracking-wide text-theme-muted">
+            Duration: <span className="font-bold text-theme-primary">{duration}s</span>
+          </label>
+          <div className="flex h-11 items-center gap-3 rounded-lg border bg-white/5 px-3 border-theme">
+            <span className="text-xs text-theme-muted">3s</span>
+            <input
+              type="range"
+              min="3"
+              max="15"
+              value={duration}
+              onChange={(e) => handleDurationChange(parseInt(e.target.value, 10))}
+              className="h-1.5 flex-1 cursor-pointer appearance-none rounded-full"
+              style={{
+                background: `linear-gradient(to right, var(--theme-primary) 0%, var(--theme-primary) ${
+                  ((duration - 3) / 12) * 100
+                }%, rgba(255,255,255,0.15) ${((duration - 3) / 12) * 100}%, rgba(255,255,255,0.15) 100%)`,
+              }}
+              data-testid="smart-play-duration-slider"
+            />
+            <span className="text-xs text-theme-muted">15s</span>
+          </div>
+        </div>
+      </div>
+
+      {/* Save as Preset */}
+      <div className="rounded-lg border border-dashed p-3 border-theme">
+        {showSavePreset ? (
+          <div className="flex items-center gap-2">
+            <input
+              ref={savePresetInputRef}
+              type="text"
+              value={newPresetName}
+              onChange={(e) => setNewPresetName(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") handleSavePreset();
+                if (e.key === "Escape") {
+                  setShowSavePreset(false);
+                  setNewPresetName("");
+                }
+              }}
+              placeholder="Enter preset name..."
+              className="flex-1 rounded-lg border bg-white/5 px-3 py-2 text-sm ring-theme-primary text-theme border-theme placeholder:text-theme-muted focus:outline-none focus:ring-2"
+            />
+            <button
+              onClick={handleSavePreset}
+              disabled={!newPresetName.trim()}
+              className={cn(
+                "flex h-9 items-center justify-center gap-1.5 rounded-lg px-4 text-sm font-medium transition-colors",
+                newPresetName.trim()
+                  ? "text-black bg-theme-primary-solid hover:opacity-90"
+                  : "cursor-not-allowed bg-white/10 text-theme-muted"
+              )}
+              aria-label="Save preset"
+            >
+              <Check className="h-4 w-4" />
+              Save
+            </button>
+            <button
+              onClick={() => {
+                setShowSavePreset(false);
+                setNewPresetName("");
+              }}
+              className="flex h-9 items-center justify-center gap-1.5 rounded-lg px-4 text-sm font-medium text-theme-muted transition-colors hover:bg-white/10"
+              aria-label="Cancel"
+            >
+              <X className="h-4 w-4" />
+              Cancel
+            </button>
+          </div>
+        ) : (
+          <button
+            onClick={handleShowSavePreset}
+            className="flex w-full items-center justify-center gap-2 py-1 text-sm font-medium text-theme-primary transition-colors hover:text-theme"
           >
-            Custom
-          </Badge>
+            <Save className="h-4 w-4" />
+            {currentPreset ? "Save as new preset" : "Save current settings as preset"}
+          </button>
         )}
       </div>
 
-      {/* Quick Presets */}
-      <div>
-        <label className="mb-3 block text-sm font-semibold text-theme">Quick Presets</label>
-        <div className="grid grid-cols-2 gap-2">
-          {presets.map((preset) => {
-            const isActive = getCurrentPresetName() === preset.name;
-            return (
-              <button
-                key={preset.name}
-                onClick={() => applyPreset(preset)}
-                className={cn(
-                  "rounded-lg border p-3 text-left ring-theme-primary transition-all hover:scale-[1.02] hover:bg-white/5 focus:outline-none focus:ring-2",
-                  isActive
-                    ? "border-theme-primary bg-theme-primary-10"
-                    : "bg-transparent border-theme"
-                )}
-              >
-                <div className="mb-1 flex items-center justify-between">
-                  <p className="text-sm font-semibold text-theme">{preset.name}</p>
-                  {isActive && <Check className="h-4 w-4 text-theme-primary" />}
-                </div>
-                <p className="text-xs text-theme-muted">
-                  {preset.description} • {preset.duration}s clips
-                </p>
-              </button>
-            );
-          })}
-        </div>
-      </div>
-
-      {/* Clip Duration Slider */}
+      {/* Jump Points Grid */}
       <div>
         <div className="mb-3 flex items-center justify-between">
-          <label className="text-sm font-semibold text-theme">Clip Duration</label>
-          <span className="text-lg font-bold text-theme-primary">{duration}s</span>
-        </div>
-        <input
-          type="range"
-          min="3"
-          max="15"
-          value={duration}
-          onChange={(e) => handleDurationChange(parseInt(e.target.value, 10))}
-          className="h-2 w-full cursor-pointer appearance-none rounded-full"
-          style={{
-            background: `linear-gradient(to right, var(--theme-primary) 0%, var(--theme-primary) ${
-              ((duration - 3) / 12) * 100
-            }%, rgba(255,255,255,0.1) ${((duration - 3) / 12) * 100}%, rgba(255,255,255,0.1) 100%)`,
-          }}
-          data-testid="smart-play-duration-slider"
-        />
-        <div className="mt-1 flex justify-between text-xs text-theme-muted">
-          <span>3s</span>
-          <span>15s</span>
-        </div>
-      </div>
-
-      {/* Jump Points */}
-      <div>
-        <div className="mb-2 flex items-center justify-between">
-          <label className="text-sm font-semibold text-theme">Jump Points</label>
+          <label className="text-sm font-semibold text-theme">
+            Jump Points{" "}
+            <span className="font-normal text-theme-muted">({timestamps.length}/12)</span>
+          </label>
           <button
             onClick={addTimestamp}
-            className="flex items-center gap-1 rounded-lg px-3 py-1 text-xs font-semibold text-theme-primary ring-theme-primary transition-colors hover:bg-white/10 focus:outline-none focus:ring-2"
+            disabled={timestamps.length >= 12}
+            className={cn(
+              "flex items-center gap-1 rounded-lg px-3 py-1.5 text-xs font-semibold ring-theme-primary transition-colors focus:outline-none focus:ring-2",
+              timestamps.length >= 12
+                ? "cursor-not-allowed text-theme-muted opacity-50"
+                : "text-theme-primary hover:bg-white/10"
+            )}
           >
             <Plus className="h-3 w-3" />
-            Add
+            Add Point
           </button>
         </div>
-        <p className="mb-3 text-xs text-theme-muted">
-          Enter times as MM:SS (e.g., 01:30 for 1 minute 30 seconds)
-        </p>
 
-        <div className="max-h-48 space-y-2 overflow-y-auto pr-1">
+        {/* 4-column Grid */}
+        <div className="grid grid-cols-4 gap-2">
           {timestamps.map((time, index) => (
-            <div key={index} className="group flex items-center gap-2 rounded-lg bg-white/5 p-2">
+            <div key={index} className="flex items-center gap-1.5 rounded-lg bg-white/5 p-2">
               <span className="flex h-6 w-6 flex-shrink-0 items-center justify-center rounded-full text-xs font-bold text-black bg-theme-primary-solid">
                 {index + 1}
               </span>
-              <div className="relative flex-1">
-                <input
-                  type="text"
-                  value={editingValues[index] || formatTimeForInput(time)}
-                  onChange={(e) => updateTimestampInput(index, e.target.value)}
-                  onBlur={() => commitTimestampChange(index)}
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter") {
-                      commitTimestampChange(index);
-                      e.currentTarget.blur();
-                    }
-                  }}
-                  placeholder="MM:SS"
-                  className="w-full rounded-lg border bg-white/5 px-3 py-2 font-mono text-sm ring-theme-primary text-theme border-theme focus:outline-none focus:ring-2"
-                  aria-label={`Jump point ${index + 1} time`}
-                />
-                <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-xs text-theme-muted">
-                  MM:SS
-                </span>
-              </div>
+              <input
+                type="text"
+                value={editingValues[index] || formatTimeForInput(time)}
+                onChange={(e) => updateTimestampInput(index, e.target.value)}
+                onBlur={() => commitTimestampChange(index)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") {
+                    commitTimestampChange(index);
+                    e.currentTarget.blur();
+                  }
+                }}
+                placeholder="MM:SS"
+                className="w-full min-w-0 rounded border bg-white/5 px-2 py-1.5 font-mono text-xs ring-theme-primary text-theme border-theme focus:outline-none focus:ring-1"
+                aria-label={`Jump point ${index + 1} time`}
+              />
               <button
                 onClick={() => removeTimestamp(index)}
-                className="flex-shrink-0 rounded-lg p-1.5 text-red-400 opacity-50 transition-all hover:bg-red-500/20 hover:opacity-100"
+                className="flex h-6 w-6 flex-shrink-0 items-center justify-center rounded text-red-400 opacity-60 transition-all hover:bg-red-500/20 hover:opacity-100"
                 aria-label={`Remove point ${index + 1}`}
               >
                 <Trash2 className="h-3.5 w-3.5" />
@@ -327,21 +447,39 @@ export function SmartPlaySettingsPanel({ settings, onUpdate }: SmartPlaySettings
         </div>
 
         {timestamps.length === 0 && (
-          <p className="py-4 text-center text-sm text-theme-muted">
-            No jump points. Click "Add" to create one.
-          </p>
+          <div className="rounded-lg border border-dashed p-6 text-center border-theme">
+            <p className="text-sm text-theme-muted">No jump points configured.</p>
+            <p className="mt-1 text-xs text-theme-muted">Click "Add Point" to create one.</p>
+          </div>
         )}
       </div>
 
-      {/* Summary */}
-      <div className="rounded-lg p-3 text-center text-sm bg-theme-primary-10">
-        <span className="text-theme-muted">Total preview time: </span>
-        <span className="font-bold text-theme-primary">{timestamps.length * duration}s</span>
-        <span className="text-theme-muted">
-          {" "}
-          ({timestamps.length} × {duration}s clips)
-        </span>
-      </div>
+      {/* Summary or Restore Defaults */}
+      {hasPresets ? (
+        <div className="rounded-lg border p-3 text-center text-sm bg-theme-primary-10 border-theme">
+          <span className="text-theme-muted">Total preview time: </span>
+          <span className="font-bold text-theme-primary">{timestamps.length * duration}s</span>
+          <span className="text-theme-muted">
+            {" "}
+            ({timestamps.length} × {duration}s clips)
+          </span>
+        </div>
+      ) : (
+        <div className="rounded-lg border border-dashed p-6 text-center border-theme">
+          <RotateCcw className="mx-auto mb-3 h-8 w-8 text-theme-muted" />
+          <p className="text-sm font-medium text-theme">No presets available</p>
+          <p className="mt-1 text-xs text-theme-muted">
+            Smart Play is disabled. Restore default presets or create a custom one.
+          </p>
+          <button
+            onClick={restoreDefaultPresets}
+            className="mt-4 inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-medium text-black transition-colors bg-theme-primary-solid hover:opacity-90"
+          >
+            <RotateCcw className="h-4 w-4" />
+            Restore Default Presets
+          </button>
+        </div>
+      )}
     </div>
   );
 }
