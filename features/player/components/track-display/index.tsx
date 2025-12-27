@@ -1,6 +1,5 @@
 "use client";
 
-import { motion } from "framer-motion";
 import React from "react";
 
 import { Card, CardContent } from "@/components/ui/card";
@@ -11,7 +10,6 @@ import type { Decision } from "../player-interface";
 import { ArtworkSection } from "./artwork-section";
 import { SessionStatsHeader } from "./session-stats-header";
 import { SmartPlayStatusBar } from "./smart-play-status-bar";
-import { TrackControls } from "./track-controls";
 import { TrackInfoSection } from "./track-info-section";
 
 interface TrackDisplayProps {
@@ -49,19 +47,22 @@ export function TrackDisplay({
     artworkLoading,
     togglePlayPause,
     seek,
+    clearArtwork,
   } = useAudio();
 
   const {
     active: smartPlayActive,
     currentSectionIndex,
     settings: smartPlaySettings,
-    toggle: toggleSmartPlay,
-    replay: replaySmartPlay,
   } = useSmartPlay();
 
   return (
-    <Card className="overflow-hidden border bg-theme-card backdrop-blur-2xl border-theme">
-      <CardContent className="p-0">
+    <Card className="relative overflow-hidden rounded-2xl border border-white/5 bg-[#0a0a0a] shadow-2xl">
+      <CardContent className="relative p-0">
+        {/* Ambient Background Glow */}
+        <div className="pointer-events-none absolute right-0 top-0 h-[400px] w-[400px] rounded-full bg-[rgb(var(--theme-primary-rgb)_/_0.05)] blur-[120px]" />
+        <div className="pointer-events-none absolute bottom-0 left-0 h-[300px] w-[300px] rounded-full bg-purple-500/5 blur-[100px]" />
+
         {/* Session Stats Header */}
         <SessionStatsHeader currentTrack={currentTrack} totalTracks={totalTracks} stats={stats} />
 
@@ -72,17 +73,19 @@ export function TrackDisplay({
           settings={smartPlaySettings}
         />
 
-        <div className="flex h-full flex-col lg:flex-row">
+        <div className="relative z-10 flex h-full flex-col lg:flex-row">
           {/* Artwork Section */}
           <ArtworkSection
             artworkUrl={artworkUrl}
             artworkLoading={artworkLoading}
             isPlaying={isPlaying}
             title={metadata.title || "Unknown Title"}
-            onTogglePlayPause={togglePlayPause}
+            trackPath={metadata.filepath}
+            onArtworkRemoved={clearArtwork}
+            smartPlayActive={smartPlayActive}
           />
 
-          {/* Info Section */}
+          {/* Info Section with Controls */}
           <TrackInfoSection
             metadata={metadata}
             duration={duration}
@@ -90,25 +93,12 @@ export function TrackDisplay({
             isPlaying={isPlaying}
             isLoaded={isLoaded}
             onSeek={seek}
-          />
-        </div>
-
-        {/* Control Buttons Row */}
-        <motion.div
-          initial={{ opacity: 0, y: 10 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.3 }}
-          className="border-t border-theme-light px-4 pb-3 lg:px-6 lg:pb-4"
-        >
-          <TrackControls
             onDecision={onDecision}
-            onReplay={replaySmartPlay}
-            onSmartPlayToggle={toggleSmartPlay}
+            onTogglePlayPause={togglePlayPause}
             hasDestination={hasDestination}
             hasEditFolder={hasEditFolder}
-            smartPlayActive={smartPlayActive}
           />
-        </motion.div>
+        </div>
       </CardContent>
     </Card>
   );

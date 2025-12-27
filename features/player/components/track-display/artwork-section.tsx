@@ -1,16 +1,20 @@
 "use client";
 
 import { motion } from "framer-motion";
-import { Disc3, Pause, Play } from "lucide-react";
+import { BarChart3, Disc3, ImageMinus, Zap } from "lucide-react";
 
+import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import { removeArtwork } from "@/lib/tauri";
 
 interface ArtworkSectionProps {
   artworkUrl: string | null;
   artworkLoading: boolean;
   isPlaying: boolean;
   title: string;
-  onTogglePlayPause: () => void;
+  trackPath: string;
+  onArtworkRemoved?: () => void;
+  smartPlayActive?: boolean;
 }
 
 export function ArtworkSection({
@@ -18,71 +22,86 @@ export function ArtworkSection({
   artworkLoading,
   isPlaying,
   title,
-  onTogglePlayPause,
+  trackPath,
+  onArtworkRemoved,
+  smartPlayActive = false,
 }: ArtworkSectionProps) {
+  const handleRemoveArtwork = async (e: React.MouseEvent) => {
+    e.stopPropagation();
+    try {
+      await removeArtwork(trackPath);
+      onArtworkRemoved?.();
+    } catch (error) {
+      console.error("Failed to remove artwork:", error);
+    }
+  };
+
   return (
-    <div className="relative flex-shrink-0 lg:w-[320px] xl:w-[400px]">
-      <div
-        className="group relative aspect-square cursor-pointer overflow-hidden bg-black/50"
-        onClick={onTogglePlayPause}
-        role="button"
-        aria-label={isPlaying ? "Pause" : "Play"}
-      >
+    <div className="group relative flex-shrink-0 p-5">
+      {/* Ambient Reflection Glow */}
+      <div className="pointer-events-none absolute -inset-4 -z-10 rounded-full bg-gradient-to-b from-[rgb(var(--theme-primary-rgb)_/_0.2)] to-transparent opacity-30 blur-3xl" />
+
+      <div className="relative h-[460px] w-[460px] overflow-hidden rounded-xl border border-white/5 shadow-[0_20px_50px_-12px_rgba(0,0,0,0.5)]">
         {artworkLoading ? (
           <Skeleton className="h-full w-full" />
         ) : artworkUrl ? (
           <motion.img
             initial={{ scale: 1.1, opacity: 0 }}
             animate={{ scale: 1, opacity: 1 }}
-            transition={{ duration: 0.5 }}
+            transition={{ duration: 0.7 }}
             src={artworkUrl}
             alt={`Album artwork for ${title}`}
-            className="h-full w-full object-cover"
+            className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
             data-testid="album-artwork"
           />
         ) : (
-          <div className="flex h-full w-full flex-col items-center justify-center gap-3">
+          <div className="flex h-full w-full flex-col items-center justify-center gap-3 bg-black/50">
             <motion.div
               style={{ willChange: isPlaying ? "transform" : "auto" }}
               animate={isPlaying ? { rotate: 360 } : {}}
               transition={{ duration: 3, repeat: Infinity, ease: "linear" }}
             >
-              <Disc3 className="h-32 w-32 text-theme-muted opacity-20" />
+              <Disc3 className="h-24 w-24 text-theme-muted opacity-20" />
             </motion.div>
             <p className="text-sm text-theme-muted opacity-50">No Artwork</p>
           </div>
         )}
-        <div className="absolute inset-0 flex items-center justify-center bg-black/40 opacity-0 transition-opacity group-hover:opacity-100">
-          <motion.div
-            whileHover={{ scale: 1.1 }}
-            whileTap={{ scale: 0.95 }}
-            className="flex h-24 w-24 items-center justify-center rounded-full bg-theme-primary-solid"
-          >
-            {isPlaying ? (
-              <Pause className="h-10 w-10 text-black" data-testid="pause-button" />
-            ) : (
-              <Play className="ml-1 h-10 w-10 text-black" data-testid="play-button" />
-            )}
-          </motion.div>
-        </div>
+
+        {/* Hover Overlay - Only Remove Artwork button */}
+        {artworkUrl && (
+          <div className="absolute inset-0 flex items-center justify-center bg-black/60 opacity-0 backdrop-blur-[2px] transition-opacity duration-300 group-hover:opacity-100">
+            <Button
+              variant="outline"
+              className="h-auto cursor-pointer space-x-2 rounded-full border-white/20 px-5 py-2.5 text-white transition-all hover:bg-white hover:text-black"
+              onClick={handleRemoveArtwork}
+            >
+              <ImageMinus size={18} />
+              <span className="text-sm font-medium">Remove Artwork</span>
+            </Button>
+          </div>
+        )}
+
+        {/* Smart Play Active Badge (top-left) */}
+        {smartPlayActive && (
+          <div className="absolute left-3 top-3 z-20 flex items-center gap-1.5 rounded-full px-2.5 py-1 shadow-lg bg-theme-primary-solid">
+            <Zap size={12} className="fill-black text-black" />
+            <span className="text-[9px] font-bold uppercase tracking-widest text-black">
+              Smart Play Active
+            </span>
+          </div>
+        )}
+
+        {/* Now Playing Badge (top-right) */}
         {isPlaying && (
           <motion.div
-            className="absolute bottom-4 left-4 flex items-center gap-2 rounded-full bg-black/85 px-4 py-2 backdrop-blur-md"
-            initial={{ opacity: 0, y: 10 }}
+            className="absolute right-3 top-3 z-20 flex items-center gap-1.5 rounded-full border border-white/10 bg-black/60 px-2.5 py-1 shadow-lg backdrop-blur-md"
+            initial={{ opacity: 0, y: -10 }}
             animate={{ opacity: 1, y: 0 }}
           >
-            <motion.div className="flex h-5 items-end gap-1">
-              {[1, 2, 3, 4].map((i) => (
-                <motion.div
-                  key={i}
-                  className="h-5 w-1 origin-bottom rounded-full bg-theme-primary-solid"
-                  style={{ willChange: "transform" }}
-                  animate={{ scaleY: [0.3, 1, 0.3] }}
-                  transition={{ duration: 0.5, repeat: Infinity, delay: i * 0.1 }}
-                />
-              ))}
-            </motion.div>
-            <span className="text-sm font-bold text-theme">NOW PLAYING</span>
+            <BarChart3 size={12} className="animate-pulse text-theme-primary" />
+            <span className="text-[9px] font-bold uppercase tracking-widest text-white">
+              Now Playing
+            </span>
           </motion.div>
         )}
       </div>

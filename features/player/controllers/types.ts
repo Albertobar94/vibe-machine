@@ -52,6 +52,7 @@ export interface AudioActions {
   seek: (time: number) => void;
   loadTrackAssets: (trackId: string, metadata: TrackMetadata) => Promise<void>;
   reset: () => void;
+  clearArtwork: () => void;
 }
 
 export interface AudioContextValue extends AudioState, AudioActions {

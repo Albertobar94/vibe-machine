@@ -180,6 +180,11 @@ export function AudioController({ children }: AudioControllerProps) {
     }
   }, []);
 
+  // Clear artwork (used after removing artwork from file)
+  const clearArtwork = useCallback(() => {
+    setArtworkUrl(null);
+  }, []);
+
   const value: AudioContextValue = {
     // State
     isPlaying,
@@ -196,6 +201,7 @@ export function AudioController({ children }: AudioControllerProps) {
     seek,
     loadTrackAssets,
     reset,
+    clearArtwork,
     // Ref
     audioRef,
   };
