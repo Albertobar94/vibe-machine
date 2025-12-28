@@ -52,7 +52,7 @@ test.describe("File Operations", () => {
       expect(moveInvocations.length).toBe(1);
     });
 
-    test("should call mark_liked when liking without destination (keep in place)", async ({
+    test("should call db_mark_liked when liking without destination (keep in place)", async ({
       page,
     }) => {
       const tracks = ["/test/track-1.mp3"];
@@ -64,8 +64,8 @@ test.describe("File Operations", () => {
       await player.pressLike();
       await page.waitForTimeout(500);
 
-      // Should call mark_liked instead of move_file
-      const markLikedInvocations = await getInvocationsByCommand(page, "mark_liked");
+      // Should call db_mark_liked instead of move_file
+      const markLikedInvocations = await getInvocationsByCommand(page, "db_mark_liked");
       expect(markLikedInvocations.length).toBe(1);
 
       // Should NOT call move_file
@@ -91,7 +91,7 @@ test.describe("File Operations", () => {
   });
 
   test.describe("Skip Operations", () => {
-    test("should only call mark_liked with skip action when skipping", async ({ page }) => {
+    test("should only call db_mark_liked with skip action when skipping", async ({ page }) => {
       const tracks = ["/test/track-1.mp3"];
       const { player } = await setupSession(page, tracks);
 
@@ -110,7 +110,7 @@ test.describe("File Operations", () => {
   });
 
   test.describe("History Tracking", () => {
-    test("should call mark_liked for each decision", async ({ page }) => {
+    test("should call db_mark_liked for each decision", async ({ page }) => {
       const tracks = ["/test/track-1.mp3", "/test/track-2.mp3", "/test/track-3.mp3"];
       const { player } = await setupSession(page, tracks);
       const summary = new SessionSummaryPage(page);
@@ -124,8 +124,8 @@ test.describe("File Operations", () => {
 
       await summary.waitForSummary();
 
-      // Check that mark_liked was called for history tracking
-      const markLikedInvocations = await getInvocationsByCommand(page, "mark_liked");
+      // Check that db_mark_liked was called for history tracking
+      const markLikedInvocations = await getInvocationsByCommand(page, "db_mark_liked");
       expect(markLikedInvocations.length).toBeGreaterThanOrEqual(3);
     });
 
@@ -237,8 +237,8 @@ test.describe("File Operations", () => {
       // Note: get_track_metadata may not be called if asset:// protocol works (primary method)
       // The app uses asset://metadata/{trackId} fetch first, IPC is fallback only
 
-      // Should have called mark_liked (for history)
-      expect(allInvocations.some((inv) => inv.cmd === "mark_liked")).toBe(true);
+      // Should have called db_mark_liked (for history)
+      expect(allInvocations.some((inv) => inv.cmd === "db_mark_liked")).toBe(true);
 
       // Should have called move_to_trash (for dislike)
       expect(allInvocations.some((inv) => inv.cmd === "move_to_trash")).toBe(true);

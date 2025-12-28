@@ -3,7 +3,7 @@
 import { FolderEdit, X } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
-import { featureFlags } from "@/lib/feature-flags";
+import { isFeatureEnabled } from "@/lib/feature-flags";
 import { logger } from "@/lib/logger";
 import { selectFolder } from "@/lib/tauri";
 import { cn } from "@/lib/utils";
@@ -19,7 +19,7 @@ export function EditFolderSettingsPanel({ settings, onUpdate }: EditFolderSettin
   };
 
   const handleSelectFolder = async () => {
-    if (!featureFlags.editFolder) {
+    if (!isFeatureEnabled("editFolder")) {
       return;
     }
     try {

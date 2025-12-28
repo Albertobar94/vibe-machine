@@ -7,7 +7,6 @@ mod cache;
 mod database;
 mod errors;
 mod file_ops;
-mod history;
 mod prefetch;
 mod smart_play;
 mod telemetry;
@@ -23,11 +22,6 @@ use database::{
 use file_ops::{
     batch_move_files, batch_trash_files, move_file, move_to_trash, remove_artwork, scan_folder,
 };
-// Keep legacy history commands for backwards compatibility during migration
-use history::{
-    clear_history, get_history, get_history_stats, init_history, is_liked, mark_liked,
-    remove_from_history,
-};
 use prefetch::{notify_track_changed, prefetch_next_track, prefetch_tracks};
 use smart_play::{get_smart_play_timestamps, validate_smart_play_settings};
 use tracing::{info, warn};
@@ -37,9 +31,6 @@ fn main() {
     let _sentry_guard = telemetry::init();
 
     info!(target: "init", "VibeMachine starting...");
-
-    // Initialize JSON history as fallback
-    init_history();
 
     // On macOS, activate the app before building the Tauri app
     #[cfg(target_os = "macos")]
@@ -58,10 +49,12 @@ fn main() {
     info!(target: "init", "Spawning database init thread...");
     std::thread::spawn(|| {
         let start = std::time::Instant::now();
-        if let Err(e) = init_database() {
-            warn!(target: "init", error = ?e, "Failed to initialize SQLite database, falling back to JSON");
+        let init_result = init_database();
+        let duration_ms = start.elapsed().as_millis() as u64;
+        if let Err(e) = init_result {
+            warn!(target: "init", error = ?e, "Failed to initialize SQLite database");
         } else {
-            info!(target: "init", duration_ms = start.elapsed().as_millis() as u64, "Database initialized");
+            info!(target: "init", duration_ms = duration_ms, "Database initialized");
         }
     });
 
@@ -93,7 +86,7 @@ fn main() {
             // Smart Play
             get_smart_play_timestamps,
             validate_smart_play_settings,
-            // SQLite history (new, preferred)
+            // SQLite history
             db_mark_liked,
             db_is_liked,
             db_get_history,
@@ -101,17 +94,8 @@ fn main() {
             db_clear_history,
             db_remove_from_history,
             db_seed_from_json,
-            // Legacy JSON history (for backwards compatibility)
-            mark_liked,
-            is_liked,
-            get_history,
-            get_history_stats,
-            clear_history,
-            remove_from_history,
         ])
-        .register_uri_scheme_protocol("asset", move |_app, request| {
-            handle_asset_request(request)
-        })
+        .register_uri_scheme_protocol("asset", move |_app, request| handle_asset_request(request))
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
 

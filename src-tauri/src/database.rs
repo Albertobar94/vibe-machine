@@ -5,6 +5,7 @@ use serde::{Deserialize, Serialize};
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
+use tracing::{error, info, warn};
 
 /// History entry stored in SQLite database
 #[derive(Debug, Serialize, Deserialize, Clone)]
@@ -45,19 +46,28 @@ lazy_static::lazy_static! {
 
 /// Initialize the database connection and create tables
 pub fn init_database() -> Result<(), AppError> {
-    let mut db_guard = DB_CONNECTION
-        .lock()
-        .map_err(|_| AppError::DbConnectionFailed {
+    let mut db_guard = DB_CONNECTION.lock().map_err(|e| {
+        error!(target: "database", error = ?e, "Failed to acquire database lock");
+        AppError::DbConnectionFailed {
             reason: "Failed to acquire database lock".to_string(),
-        })?;
+        }
+    })?;
 
     if db_guard.is_some() {
+        info!(target: "database", "Database already initialized");
         return Ok(()); // Already initialized
     }
 
-    let conn = Connection::open(DB_PATH.as_path()).map_err(|e| AppError::DbConnectionFailed {
-        reason: e.to_string(),
+    info!(target: "database", db_path = %DB_PATH.to_string_lossy(), "Opening database connection");
+
+    let conn = Connection::open(DB_PATH.as_path()).map_err(|e| {
+        error!(target: "database", error = %e, db_path = %DB_PATH.to_string_lossy(), "Failed to open database connection");
+        AppError::DbConnectionFailed {
+            reason: e.to_string(),
+        }
     })?;
+
+    info!(target: "database", "Database connection opened successfully");
 
     // Create tables if they don't exist
     conn.execute(
@@ -73,8 +83,11 @@ pub fn init_database() -> Result<(), AppError> {
         )",
         [],
     )
-    .map_err(|e| AppError::DbMigrationFailed {
-        reason: e.to_string(),
+    .map_err(|e| {
+        error!(target: "database", error = %e, "Failed to create history table");
+        AppError::DbMigrationFailed {
+            reason: e.to_string(),
+        }
     })?;
 
     // Create indices for faster queries
@@ -82,36 +95,55 @@ pub fn init_database() -> Result<(), AppError> {
         "CREATE INDEX IF NOT EXISTS idx_history_folder ON history(folder)",
         [],
     )
-    .map_err(|e| AppError::DbMigrationFailed {
-        reason: e.to_string(),
+    .map_err(|e| {
+        error!(target: "database", error = %e, "Failed to create folder index");
+        AppError::DbMigrationFailed {
+            reason: e.to_string(),
+        }
     })?;
 
     conn.execute(
         "CREATE INDEX IF NOT EXISTS idx_history_action ON history(action)",
         [],
     )
-    .map_err(|e| AppError::DbMigrationFailed {
-        reason: e.to_string(),
+    .map_err(|e| {
+        error!(target: "database", error = %e, "Failed to create action index");
+        AppError::DbMigrationFailed {
+            reason: e.to_string(),
+        }
     })?;
 
     conn.execute(
         "CREATE INDEX IF NOT EXISTS idx_history_timestamp ON history(timestamp DESC)",
         [],
     )
-    .map_err(|e| AppError::DbMigrationFailed {
-        reason: e.to_string(),
+    .map_err(|e| {
+        error!(target: "database", error = %e, "Failed to create timestamp index");
+        AppError::DbMigrationFailed {
+            reason: e.to_string(),
+        }
     })?;
 
-    *db_guard = Some(conn);
+    // Try to migrate from JSON if it exists BEFORE storing the connection
+    // This avoids deadlock since we're using the connection directly without re-acquiring the lock
+    let migrate_result = migrate_from_json_with_conn(&conn);
+    if let Err(e) = &migrate_result {
+        warn!(target: "database", error = ?e, "JSON migration failed");
+    } else {
+        info!(target: "database", "JSON migration completed successfully");
+    }
+    migrate_result?;
 
-    // Try to migrate from JSON if it exists
-    migrate_from_json()?;
+    // Store the connection in the mutex after migration completes
+    *db_guard = Some(conn);
+    info!(target: "database", "Database initialized successfully");
 
     Ok(())
 }
 
-/// Migrate existing JSON history to SQLite (public for manual triggering)
-pub fn migrate_from_json() -> Result<(), AppError> {
+/// Migrate existing JSON history to SQLite (internal version that takes a connection directly)
+/// This avoids deadlock when called from init_database() which already holds the lock
+fn migrate_from_json_with_conn(conn: &Connection) -> Result<(), AppError> {
     let json_path = {
         let mut path = dirs::home_dir().unwrap_or_else(|| PathBuf::from("."));
         path.push(".vibe_machine");
@@ -148,18 +180,6 @@ pub fn migrate_from_json() -> Result<(), AppError> {
         return Ok(());
     }
 
-    let db_guard = DB_CONNECTION
-        .lock()
-        .map_err(|_| AppError::DbConnectionFailed {
-            reason: "Failed to acquire database lock".to_string(),
-        })?;
-
-    let conn = db_guard
-        .as_ref()
-        .ok_or_else(|| AppError::DbConnectionFailed {
-            reason: "Database not initialized".to_string(),
-        })?;
-
     // Begin transaction for faster inserts
     conn.execute("BEGIN TRANSACTION", []).ok();
 
@@ -188,21 +208,9 @@ pub fn migrate_from_json() -> Result<(), AppError> {
     Ok(())
 }
 
-/// Mark a track as processed with the given action
-#[tauri::command]
-pub fn db_mark_liked(path: String, action: String) -> Result<(), String> {
-    let path_hash = get_file_hash(&path);
-    if path_hash.is_empty() {
-        return Err(AppError::HashFailed { path: path.clone() }.into());
-    }
-
-    let filename = get_filename_from_path(&path);
-    let folder = get_folder_from_path(&path);
-    let timestamp = std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .unwrap()
-        .as_secs() as i64;
-
+/// Migrate existing JSON history to SQLite (public for manual triggering)
+#[allow(dead_code)]
+pub fn migrate_from_json() -> Result<(), AppError> {
     let db_guard = DB_CONNECTION
         .lock()
         .map_err(|_| AppError::DbConnectionFailed {
@@ -215,14 +223,50 @@ pub fn db_mark_liked(path: String, action: String) -> Result<(), String> {
             reason: "Database not initialized".to_string(),
         })?;
 
+    migrate_from_json_with_conn(conn)
+}
+
+/// Mark a track as processed with the given action
+#[tauri::command]
+pub fn db_mark_liked(path: String, action: String) -> Result<(), String> {
+    let path_hash = get_file_hash(&path);
+    if path_hash.is_empty() {
+        error!(target: "database", path = %path, "Failed to generate hash for path");
+        return Err(AppError::HashFailed { path: path.clone() }.into());
+    }
+
+    let filename = get_filename_from_path(&path);
+    let folder = get_folder_from_path(&path);
+    let timestamp = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .unwrap()
+        .as_secs() as i64;
+
+    let db_guard = DB_CONNECTION.lock().map_err(|e| {
+        error!(target: "database", error = ?e, "Failed to acquire database lock in db_mark_liked");
+        AppError::DbConnectionFailed {
+            reason: "Failed to acquire database lock".to_string(),
+        }
+    })?;
+
+    let conn = db_guard.as_ref().ok_or_else(|| {
+        error!(target: "database", "Database not initialized when db_mark_liked called");
+        AppError::DbConnectionFailed {
+            reason: "Database not initialized".to_string(),
+        }
+    })?;
+
     conn.execute(
         "INSERT OR REPLACE INTO history (path_hash, path, filename, folder, action, timestamp)
          VALUES (?1, ?2, ?3, ?4, ?5, ?6)",
         params![path_hash, path, filename, folder, action, timestamp],
     )
-    .map_err(|e| AppError::DbQueryFailed {
-        operation: "insert".to_string(),
-        reason: e.to_string(),
+    .map_err(|e| {
+        error!(target: "database", error = %e, operation = "insert", "Database query failed in db_mark_liked");
+        AppError::DbQueryFailed {
+            operation: "insert".to_string(),
+            reason: e.to_string(),
+        }
     })?;
 
     Ok(())
@@ -236,17 +280,19 @@ pub fn db_is_liked(path: String) -> Result<bool, String> {
         return Ok(false);
     }
 
-    let db_guard = DB_CONNECTION
-        .lock()
-        .map_err(|_| AppError::DbConnectionFailed {
+    let db_guard = DB_CONNECTION.lock().map_err(|e| {
+        error!(target: "database", error = ?e, "Failed to acquire database lock in db_is_liked");
+        AppError::DbConnectionFailed {
             reason: "Failed to acquire database lock".to_string(),
-        })?;
+        }
+    })?;
 
-    let conn = db_guard
-        .as_ref()
-        .ok_or_else(|| AppError::DbConnectionFailed {
+    let conn = db_guard.as_ref().ok_or_else(|| {
+        warn!(target: "database", "Database not initialized when db_is_liked called");
+        AppError::DbConnectionFailed {
             reason: "Database not initialized".to_string(),
-        })?;
+        }
+    })?;
 
     let count: i64 = conn
         .query_row(
@@ -254,33 +300,25 @@ pub fn db_is_liked(path: String) -> Result<bool, String> {
             params![path_hash],
             |row| row.get(0),
         )
-        .map_err(|e| AppError::DbQueryFailed {
-            operation: "select".to_string(),
-            reason: e.to_string(),
+        .map_err(|e| {
+            error!(target: "database", error = %e, operation = "select", "Database query failed in db_is_liked");
+            AppError::DbQueryFailed {
+                operation: "select".to_string(),
+                reason: e.to_string(),
+            }
         })?;
 
     Ok(count > 0)
 }
 
-/// Get history entries, optionally filtered by folder
-#[tauri::command]
-pub fn db_get_history(
+/// Get history entries with an existing connection (internal helper to avoid deadlock)
+/// This avoids deadlock when called from functions that already hold the lock
+fn get_history_with_conn(
+    conn: &Connection,
     folder: Option<String>,
     limit: Option<i64>,
     offset: Option<i64>,
-) -> Result<Vec<HistoryEntry>, String> {
-    let db_guard = DB_CONNECTION
-        .lock()
-        .map_err(|_| AppError::DbConnectionFailed {
-            reason: "Failed to acquire database lock".to_string(),
-        })?;
-
-    let conn = db_guard
-        .as_ref()
-        .ok_or_else(|| AppError::DbConnectionFailed {
-            reason: "Database not initialized".to_string(),
-        })?;
-
+) -> Result<Vec<HistoryEntry>, AppError> {
     let limit = limit.unwrap_or(1000);
     let offset = offset.unwrap_or(0);
 
@@ -293,9 +331,12 @@ pub fn db_get_history(
              ORDER BY timestamp DESC
              LIMIT ?2 OFFSET ?3",
             )
-            .map_err(|e| AppError::DbQueryFailed {
-                operation: "prepare".to_string(),
-                reason: e.to_string(),
+            .map_err(|e| {
+                error!(target: "database", error = %e, operation = "prepare", "Database prepare failed in get_history_with_conn");
+                AppError::DbQueryFailed {
+                    operation: "prepare".to_string(),
+                    reason: e.to_string(),
+                }
             })?;
 
         let folder_pattern = format!("{}%", folder_path);
@@ -313,9 +354,12 @@ pub fn db_get_history(
                     file_exists: Path::new(&path).exists(),
                 })
             })
-            .map_err(|e| AppError::DbQueryFailed {
-                operation: "query".to_string(),
-                reason: e.to_string(),
+            .map_err(|e| {
+                error!(target: "database", error = %e, operation = "query", "Database query failed in get_history_with_conn");
+                AppError::DbQueryFailed {
+                    operation: "query".to_string(),
+                    reason: e.to_string(),
+                }
             })?;
         rows.filter_map(|r| r.ok()).collect()
     } else {
@@ -326,9 +370,12 @@ pub fn db_get_history(
              ORDER BY timestamp DESC
              LIMIT ?1 OFFSET ?2",
             )
-            .map_err(|e| AppError::DbQueryFailed {
-                operation: "prepare".to_string(),
-                reason: e.to_string(),
+            .map_err(|e| {
+                error!(target: "database", error = %e, operation = "prepare", "Database prepare failed in get_history_with_conn");
+                AppError::DbQueryFailed {
+                    operation: "prepare".to_string(),
+                    reason: e.to_string(),
+                }
             })?;
 
         let rows = stmt
@@ -345,14 +392,41 @@ pub fn db_get_history(
                     file_exists: Path::new(&path).exists(),
                 })
             })
-            .map_err(|e| AppError::DbQueryFailed {
-                operation: "query".to_string(),
-                reason: e.to_string(),
+            .map_err(|e| {
+                error!(target: "database", error = %e, operation = "query", "Database query failed in get_history_with_conn");
+                AppError::DbQueryFailed {
+                    operation: "query".to_string(),
+                    reason: e.to_string(),
+                }
             })?;
         rows.filter_map(|r| r.ok()).collect()
     };
 
     Ok(entries)
+}
+
+/// Get history entries, optionally filtered by folder
+#[tauri::command]
+pub fn db_get_history(
+    folder: Option<String>,
+    limit: Option<i64>,
+    offset: Option<i64>,
+) -> Result<Vec<HistoryEntry>, String> {
+    let db_guard = DB_CONNECTION.lock().map_err(|e| {
+        error!(target: "database", error = ?e, "Failed to acquire database lock in db_get_history");
+        AppError::DbConnectionFailed {
+            reason: "Failed to acquire database lock".to_string(),
+        }
+    })?;
+
+    let conn = db_guard.as_ref().ok_or_else(|| {
+        warn!(target: "database", "Database not initialized when db_get_history called");
+        AppError::DbConnectionFailed {
+            reason: "Database not initialized".to_string(),
+        }
+    })?;
+
+    get_history_with_conn(conn, folder, limit, offset).map_err(|e| e.to_string())
 }
 
 /// Get statistics for history entries
@@ -408,8 +482,19 @@ pub fn db_get_history_stats(folder: Option<String>) -> Result<HistoryStats, Stri
     };
 
     // Count missing files (this is slower, done separately)
-    let entries = db_get_history(folder, Some(10000), Some(0))?;
-    let files_missing = entries.iter().filter(|e| !e.file_exists).count();
+    // Limit to 500 entries for performance - sample-based approach
+    // Use internal helper to avoid deadlock (we already hold the lock)
+    // Sample first 500 entries to estimate missing files (much faster)
+    let sample_entries = get_history_with_conn(conn, folder.clone(), Some(500), Some(0))
+        .map_err(|e| e.to_string())?;
+    // Estimate missing files based on sample (extrapolate if sample is smaller than total)
+    let sample_missing = sample_entries.iter().filter(|e| !e.file_exists).count();
+    let files_missing = if total > 500 && !sample_entries.is_empty() {
+        // Extrapolate: (sample_missing / sample_size) * total
+        ((sample_missing as f64 / sample_entries.len() as f64) * total as f64) as usize
+    } else {
+        sample_missing
+    };
 
     Ok(HistoryStats {
         total: total as usize,

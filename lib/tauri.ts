@@ -163,10 +163,14 @@ export async function moveToTrash(sourcePath: string, trashPath: string): Promis
   return perfMeasure("file-trash", () => invoke("move_to_trash", { sourcePath, trashPath }));
 }
 
-// Mark track as liked in history
-/** @deprecated this function should be renamed markDecision */
-export async function markLiked(path: string, action: string): Promise<void> {
-  return invoke("mark_liked", { path, action });
+// Mark track as processed with decision in history (SQLite database)
+export async function markDecision(path: string, action: string): Promise<void> {
+  return invoke("db_mark_liked", { path, action });
+}
+
+// Check if track has been processed (SQLite database)
+export async function isProcessed(path: string): Promise<boolean> {
+  return invoke("db_is_liked", { path });
 }
 
 // Select folder with native dialog (using frontend API)
@@ -190,17 +194,30 @@ export async function removeArtwork(path: string): Promise<boolean> {
   return invoke("remove_artwork", { path });
 }
 
-// Get history entries
-export async function getHistory(folder?: string): Promise<HistoryEntry[]> {
-  return invoke("get_history", { folder: folder || null });
+// Get history entries (SQLite database)
+export async function getHistory(
+  folder?: string,
+  limit?: number,
+  offset?: number
+): Promise<HistoryEntry[]> {
+  return invoke("db_get_history", {
+    folder: folder || null,
+    limit: limit || null,
+    offset: offset || null,
+  });
 }
 
-// Get history statistics
+// Get history statistics (SQLite database)
 export async function getHistoryStats(folder?: string): Promise<HistoryStats> {
-  return invoke("get_history_stats", { folder: folder || null });
+  return invoke("db_get_history_stats", { folder: folder || null });
 }
 
-// Clear history
+// Clear history (SQLite database)
 export async function clearHistory(folder?: string): Promise<number> {
-  return invoke("clear_history", { folder: folder || null });
+  return invoke("db_clear_history", { folder: folder || null });
+}
+
+// Remove a specific entry from history (SQLite database)
+export async function removeFromHistory(path: string): Promise<boolean> {
+  return invoke("db_remove_from_history", { path });
 }

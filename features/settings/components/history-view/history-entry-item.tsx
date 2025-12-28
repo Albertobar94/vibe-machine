@@ -85,11 +85,13 @@ export function HistoryEntryItem({ entry, index }: HistoryEntryItemProps) {
     return null;
   };
 
+  // Only animate first 20 items to prevent performance issues
+  const shouldAnimate = index < 20;
   return (
     <motion.div
-      initial={{ opacity: 0, x: -20 }}
-      animate={{ opacity: 1, x: 0 }}
-      transition={{ delay: index * 0.02 }}
+      initial={shouldAnimate ? { opacity: 0, x: -20 } : false}
+      animate={shouldAnimate ? { opacity: 1, x: 0 } : {}}
+      transition={shouldAnimate ? { delay: index * 0.01 } : {}}
       className={cn(
         "flex items-center gap-3 rounded-xl border bg-white/[0.02] p-3 border-theme",
         !entry.fileExists && "opacity-60"

@@ -40,9 +40,10 @@ export interface SessionStats {
 // User decision types for track review
 export type Decision = "like" | "edit" | "dislike" | "skip" | "quit";
 
-// History entry for tracking processed files (legacy JSON version)
-/** @deprecated Use SQLite version from features/session/api/tauri.ts */
+// History entry for tracking processed files (SQLite database)
 export interface HistoryEntry {
+  id?: number;
+  pathHash: string;
   path: string;
   filename: string;
   folder: string;
@@ -51,12 +52,12 @@ export interface HistoryEntry {
   fileExists: boolean;
 }
 
-// History statistics (legacy JSON version)
-/** @deprecated Use SQLite version from features/session/api/tauri.ts */
+// History statistics (SQLite database)
 export interface HistoryStats {
   total: number;
   liked: number;
   disliked: number;
   skipped: number;
+  edited: number;
   filesMissing: number;
 }

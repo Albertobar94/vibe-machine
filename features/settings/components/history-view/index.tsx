@@ -35,8 +35,10 @@ export function HistoryView({ isOpen, onClose, folder }: HistoryViewProps) {
   const loadHistory = useCallback(async () => {
     setLoading(true);
     try {
+      // Load initial batch of 100 entries to prevent UI blocking
+      // Full history can be loaded on demand if needed
       const [historyEntries, historyStats] = await Promise.all([
-        getHistory(folder),
+        getHistory(folder, 100, 0),
         getHistoryStats(folder),
       ]);
       setEntries(historyEntries);
@@ -193,7 +195,7 @@ export function HistoryView({ isOpen, onClose, folder }: HistoryViewProps) {
                   </div>
                 ) : (
                   <div className="space-y-2">
-                    {filteredEntries.map((entry, index) => (
+                    {filteredEntries.slice(0, 50).map((entry, index) => (
                       <HistoryEntryItem
                         key={entry.path + entry.timestamp}
                         entry={entry}

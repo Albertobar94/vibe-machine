@@ -2,7 +2,7 @@ import { useEffect } from "react";
 
 import type { Decision } from "@/features/player/types";
 
-import { featureFlags } from "./feature-flags";
+import { isFeatureEnabled } from "./feature-flags";
 
 export function useKeyboardShortcuts(
   onDecision: (decision: Decision) => void,
@@ -46,7 +46,7 @@ export function useKeyboardShortcuts(
           break;
         case "e":
           // E for Edit (only if edit folder and feature flag is enabled)
-          if (hasEditFolder && featureFlags.editFolder) {
+          if (hasEditFolder && isFeatureEnabled("editFolder")) {
             onDecision("edit");
             handled = true;
           }

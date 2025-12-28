@@ -2,11 +2,11 @@
 
 import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
 
-import { featureFlags } from "@/lib/feature-flags";
+import { isFeatureEnabled } from "@/lib/feature-flags";
 import { useOperationQueue } from "@/lib/file-operations";
 import { logger } from "@/lib/logger";
 import { useApp } from "@/lib/store";
-import { markLiked, notifyTrackChanged } from "@/lib/tauri";
+import { markDecision, notifyTrackChanged } from "@/lib/tauri";
 
 import type { Decision } from "../components/player-interface";
 import { useAudio } from "./audio-controller";
@@ -115,38 +115,38 @@ export function DecisionController({
               enqueueMoveFile(currentTrack, destinationPath);
             }
             // Mark as liked in history (fire-and-forget)
-            markLiked(currentTrack, "like").catch((err) =>
+            markDecision(currentTrack, "like").catch((err) =>
               logger.error("decision", "Failed to mark liked", { error: err })
             );
             break;
 
           case "edit":
             if (
-              featureFlags.editFolder &&
+              isFeatureEnabled("editFolder") &&
               profile.editFolder.enabled &&
               profile.editFolder.folderPath
             ) {
               // Move to edit folder using XState queue
               enqueueMoveFile(currentTrack, profile.editFolder.folderPath);
+              // Mark as edited in history (fire-and-forget)
+              markDecision(currentTrack, "edit").catch((err) =>
+                logger.error("decision", "Failed to mark edited", { error: err })
+              );
             }
-            // Mark as edited in history (fire-and-forget)
-            markLiked(currentTrack, "edit").catch((err) =>
-              logger.error("decision", "Failed to mark edited", { error: err })
-            );
             break;
 
           case "dislike":
             // Move to trash using XState queue
             enqueueTrashFile(currentTrack);
             // Mark as disliked in history (fire-and-forget)
-            markLiked(currentTrack, "dislike").catch((err) =>
+            markDecision(currentTrack, "dislike").catch((err) =>
               logger.error("decision", "Failed to mark disliked", { error: err })
             );
             break;
 
           case "skip":
             // Skip only marks history, no file operation (fire-and-forget)
-            markLiked(currentTrack, "skip").catch((err) =>
+            markDecision(currentTrack, "skip").catch((err) =>
               logger.error("decision", "Failed to mark skipped", { error: err })
             );
             break;
