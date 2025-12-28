@@ -326,6 +326,11 @@ export function SeekableProgress({
             <span className="text-sm text-theme-muted">Loading waveform...</span>
           </div>
         )}
+
+        {/* Beta Badge */}
+        <div className="absolute right-0 top-0 z-30 rounded bg-amber-500/90 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wide text-black">
+          Beta
+        </div>
       </div>
 
       {/* Time Labels */}

@@ -3,7 +3,6 @@
 import { History, Music, Settings } from "lucide-react";
 import { lazy, Suspense, useState } from "react";
 
-import { ScanningProgress } from "@/components/scanning-progress";
 import { AnimatedBackground, PlayerInterface } from "@/features/player";
 import { FolderSelector, SessionSummary, useAppMachine } from "@/features/session";
 import { logger } from "@/lib/logger";
@@ -24,7 +23,6 @@ export default function Home() {
     isSummary,
     isError,
     isNoTracks,
-    isScanning,
     sourceFolder,
     destFolder,
     tracks,
@@ -144,11 +142,7 @@ export default function Home() {
 
       {/* Main Content */}
       <main id="main-content" className="min-h-0 flex-1 overflow-hidden">
-        {isSetup && !isError && !isNoTracks && !isScanning && (
-          <FolderSelector onStart={handleStart} />
-        )}
-
-        {isScanning && <ScanningProgress folderPath={sourceFolder || undefined} />}
+        {isSetup && !isError && !isNoTracks && <FolderSelector onStart={handleStart} />}
 
         {isError && (
           <div className="pointer-events-auto z-10 flex min-h-[calc(100vh-60px)] items-center justify-center p-4">

@@ -1,7 +1,7 @@
 "use client";
 
 import { AnimatePresence, motion } from "framer-motion";
-import { ArrowLeft, FolderOpen, Loader2, Trophy } from "lucide-react";
+import { ArrowLeft, FolderOpen, Trophy } from "lucide-react";
 import React, { useCallback, useEffect } from "react";
 
 import { OperationQueueIndicator } from "@/components/operation-queue-indicator";
@@ -79,7 +79,6 @@ function PlayerInterfaceInner({ destinationPath, onBack, sessionStats }: PlayerI
     currentMetadata,
     currentTrackId,
     currentIndex,
-    loading,
     error,
     alreadyProcessed,
     trackNumber,
@@ -151,23 +150,6 @@ function PlayerInterfaceInner({ destinationPath, onBack, sessionStats }: PlayerI
     profile.editFolder.enabled && !!profile.editFolder.folderPath,
     handleRemoveArtwork
   );
-
-  if (loading) {
-    return (
-      <div className="flex min-h-screen flex-col items-center justify-center gap-6">
-        <motion.div
-          animate={{ rotate: 360 }}
-          transition={{ duration: 2, repeat: Infinity, ease: "linear" }}
-        >
-          <Loader2 className="h-16 w-16 text-theme-primary" />
-        </motion.div>
-        <div className="text-center">
-          <p className="mb-2 text-xl font-semibold text-theme">Scanning folder...</p>
-          <p className="text-theme-muted">Finding your tracks</p>
-        </div>
-      </div>
-    );
-  }
 
   if (error === "all_processed") {
     return (
