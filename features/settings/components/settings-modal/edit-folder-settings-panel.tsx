@@ -40,7 +40,7 @@ export function EditFolderSettingsPanel({ settings, onUpdate }: EditFolderSettin
     <div className="space-y-6">
       {/* Description */}
       <div>
-        <h3 className="mb-2 text-lg font-bold text-theme-primary">Edit Folder</h3>
+        <h3 className="mb-2 text-lg font-bold text-theme">Edit Folder</h3>
         <p className="text-sm text-theme-muted">
           Enable an optional folder for tracks that need editing or improvements. Tracks sent to
           this folder will be marked for later processing.

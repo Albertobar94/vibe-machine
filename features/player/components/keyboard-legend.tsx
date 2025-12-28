@@ -109,8 +109,8 @@ export const KeyboardLegend = memo(function KeyboardLegend() {
                 {/* Header */}
                 <header className="flex flex-shrink-0 items-center justify-between border-b p-6 border-theme">
                   <div className="flex items-center gap-4">
-                    <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-theme-primary-15">
-                      <Keyboard className="h-6 w-6 text-theme-primary" />
+                    <div className="flex h-12 w-12 items-center justify-center rounded-xl border bg-white/[0.05] border-theme">
+                      <Keyboard className="h-6 w-6 text-theme-muted" />
                     </div>
                     <div>
                       <h2 id="shortcuts-title" className="text-2xl font-bold text-theme">
@@ -141,7 +141,7 @@ export const KeyboardLegend = memo(function KeyboardLegend() {
                         transition={{ delay: catIndex * 0.05 }}
                         className="space-y-3"
                       >
-                        <h3 className="text-sm font-semibold uppercase tracking-wider text-theme-primary">
+                        <h3 className="text-sm font-semibold uppercase tracking-wider text-theme-muted">
                           {category.title}
                         </h3>
                         <div className="space-y-2">

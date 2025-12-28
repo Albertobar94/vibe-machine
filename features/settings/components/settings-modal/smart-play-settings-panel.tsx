@@ -74,13 +74,13 @@ export function SmartPlaySettingsPanel({ settings, onUpdate }: SmartPlaySettings
     saveSettings(value, duration, timestamps);
   };
 
-  // Sync enabled state when presets change
+  // Sync persisted settings when presets are deleted
   useEffect(() => {
-    if (!hasPresets && enabled) {
-      setEnabled(false);
-      saveSettings(false, duration, timestamps);
+    if (!hasPresets && settings.enabled) {
+      // Presets were deleted while enabled - persist the disabled state
+      onUpdate({ enabled: false, duration, timestamps });
     }
-  }, [hasPresets, enabled, duration, timestamps, saveSettings]);
+  }, [hasPresets, settings.enabled, duration, timestamps, onUpdate]);
 
   const handleDurationChange = (value: number) => {
     setDuration(value);
@@ -312,7 +312,7 @@ export function SmartPlaySettingsPanel({ settings, onUpdate }: SmartPlaySettings
         {/* Clip Duration */}
         <div>
           <label className="mb-2 block text-xs font-medium uppercase tracking-wide text-theme-muted">
-            Duration: <span className="font-bold text-theme-primary">{duration}s</span>
+            Duration: <span className="font-bold text-theme">{duration}s</span>
           </label>
           <div className="flex h-11 items-center gap-3 rounded-lg border bg-white/5 px-3 border-theme">
             <span className="text-xs text-theme-muted">3s</span>
@@ -383,7 +383,7 @@ export function SmartPlaySettingsPanel({ settings, onUpdate }: SmartPlaySettings
         ) : (
           <button
             onClick={handleShowSavePreset}
-            className="flex w-full items-center justify-center gap-2 py-1 text-sm font-medium text-theme-primary transition-colors hover:text-theme"
+            className="flex w-full items-center justify-center gap-2 py-1 text-sm font-medium text-theme-muted transition-colors hover:text-theme"
           >
             <Save className="h-4 w-4" />
             {currentPreset ? "Save as new preset" : "Save current settings as preset"}

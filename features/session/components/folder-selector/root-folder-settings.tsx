@@ -23,7 +23,7 @@ export function RootFolderSettings({
   onClearRoot,
 }: RootFolderSettingsProps) {
   return (
-    <div className="space-y-2 border-b pb-4 border-theme">
+    <div className="space-y-2 border-b border-white/10 pb-4">
       <button
         onClick={onToggle}
         className="flex items-center gap-2 text-sm font-medium text-theme-muted transition-colors hover:text-theme"
@@ -50,7 +50,7 @@ export function RootFolderSettings({
                 onClick={onSetRootFolder}
                 variant="outline"
                 size="sm"
-                className={`flex-1 border-theme ${rootFolder ? "bg-theme-primary-10" : "bg-white/[0.03]"}`}
+                className={`flex-1 border-white/10 ${rootFolder ? "bg-theme-primary-10" : "bg-white/[0.03]"}`}
                 data-testid="set-root-folder-button"
               >
                 <Folder className="mr-2 h-4 w-4" />
@@ -61,7 +61,7 @@ export function RootFolderSettings({
                   onClick={onClearRoot}
                   variant="outline"
                   size="sm"
-                  className="bg-white/[0.03] border-theme"
+                  className="border-white/10 bg-white/[0.03]"
                   data-testid="clear-root-folder-button"
                 >
                   <X className="h-4 w-4" />

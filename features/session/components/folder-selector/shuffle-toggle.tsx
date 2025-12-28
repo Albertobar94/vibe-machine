@@ -11,7 +11,7 @@ interface ShuffleToggleProps {
 
 export function ShuffleToggle({ enabled, onToggle }: ShuffleToggleProps) {
   return (
-    <div className="flex items-center justify-between rounded-xl border bg-white/[0.03] p-4 border-theme">
+    <div className="flex items-center justify-between rounded-xl border border-white/10 bg-white/[0.03] p-4">
       <div className="flex items-center gap-3">
         <Shuffle className={`h-5 w-5 ${enabled ? "text-theme-primary" : "text-theme-muted"}`} />
         <div>

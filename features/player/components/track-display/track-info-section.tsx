@@ -36,7 +36,7 @@ export function TrackInfoSection({
   const bitrateKbps = metadata.bitrate ? Math.round(metadata.bitrate / 1000) : null;
 
   return (
-    <div className="flex h-[480px] flex-1 flex-col justify-center space-y-3 p-5 lg:p-6">
+    <div className="flex flex-1 flex-col justify-center space-y-3 p-5 lg:p-6">
       {/* Title Section */}
       <div className="space-y-1">
         <motion.h1
@@ -152,10 +152,6 @@ export function TrackInfoSection({
         <div className="flex items-center gap-1.5">
           <Tag size={12} />
           <span>{metadata.year || "Unknown Year"}</span>
-        </div>
-        <div className="flex items-center gap-1.5">
-          <span className="h-1.5 w-1.5 rounded-full bg-green-500" />
-          <span className="text-green-500">Analyzed</span>
         </div>
       </motion.div>
 

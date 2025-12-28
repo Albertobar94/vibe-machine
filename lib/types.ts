@@ -40,6 +40,11 @@ export interface SessionStats {
 // User decision types for track review
 export type Decision = "like" | "edit" | "dislike" | "skip" | "quit";
 
+// Session mode types
+// "curate" = Review library, liked tracks stay in place (no file move)
+// "dig" = Dig for gems, liked tracks move to destination folder
+export type SessionMode = "curate" | "dig";
+
 // History entry for tracking processed files (SQLite database)
 export interface HistoryEntry {
   id?: number;

@@ -120,8 +120,8 @@ export function SettingsModal({ isOpen, onClose }: SettingsModalProps) {
               {/* Header */}
               <header className="flex flex-shrink-0 items-center justify-between border-b p-5 border-theme">
                 <div className="flex items-center gap-3">
-                  <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-theme-primary-15">
-                    <Settings className="h-5 w-5 text-theme-primary" />
+                  <div className="flex h-10 w-10 items-center justify-center rounded-xl border bg-white/[0.05] border-theme">
+                    <Settings className="h-5 w-5 text-theme-muted" />
                   </div>
                   <h2 id="settings-title" className="text-xl font-bold text-theme">
                     Settings
@@ -181,7 +181,7 @@ export function SettingsModal({ isOpen, onClose }: SettingsModalProps) {
                     aria-labelledby="themes-tab"
                   >
                     <div>
-                      <h3 className="mb-2 text-lg font-bold text-theme-primary">Visual Themes</h3>
+                      <h3 className="mb-2 text-lg font-bold text-theme">Visual Themes</h3>
                       <p className="text-sm text-theme-muted">
                         Choose a theme that matches your vibe and enhances your music curation
                         experience
@@ -208,7 +208,7 @@ export function SettingsModal({ isOpen, onClose }: SettingsModalProps) {
                     aria-labelledby="profiles-tab"
                   >
                     <div>
-                      <h3 className="mb-2 text-lg font-bold text-theme-primary">User Profiles</h3>
+                      <h3 className="mb-2 text-lg font-bold text-theme">User Profiles</h3>
                       <p className="text-sm text-theme-muted">
                         Create and manage profiles with individual themes, Smart Play settings, and
                         listening histories

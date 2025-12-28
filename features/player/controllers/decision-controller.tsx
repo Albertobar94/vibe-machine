@@ -7,6 +7,7 @@ import { useOperationQueue } from "@/lib/file-operations";
 import { logger } from "@/lib/logger";
 import { useApp } from "@/lib/store";
 import { markDecision, notifyTrackChanged } from "@/lib/tauri";
+import type { SessionMode } from "@/lib/types";
 
 import type { Decision } from "../components/player-interface";
 import { useAudio } from "./audio-controller";
@@ -30,6 +31,7 @@ interface DecisionControllerProps {
     skipped: number;
   }) => void;
   sessionStats: SessionStats;
+  sessionMode: SessionMode;
   children: React.ReactNode;
 }
 
@@ -38,6 +40,7 @@ export function DecisionController({
   onTrackDecided,
   onSessionEnd,
   sessionStats,
+  sessionMode,
   children,
 }: DecisionControllerProps) {
   const { profile } = useApp();
@@ -110,8 +113,9 @@ export function DecisionController({
         // History writes are fire-and-forget (non-blocking) to enable rapid decisions
         switch (decision) {
           case "like":
-            if (destinationPath) {
-              // Move to destination folder using XState queue
+            // In "dig" mode with destination: move to destination folder
+            // In "curate" mode or no destination: just mark as liked (no file move)
+            if (sessionMode === "dig" && destinationPath) {
               enqueueMoveFile(currentTrack, destinationPath);
             }
             // Mark as liked in history (fire-and-forget)
@@ -194,6 +198,7 @@ export function DecisionController({
       currentIndex,
       tracks,
       destinationPath,
+      sessionMode,
       sessionStats,
       onSessionEnd,
       onTrackDecided,

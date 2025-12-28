@@ -1,13 +1,19 @@
 import { assign, setup } from "xstate";
 
+import type { SessionMode } from "@/lib/types";
+
 import type { ScanResult, SessionStats } from "../types";
 import { INITIAL_SESSION_STATS } from "../types";
+
+// Re-export SessionMode for backwards compatibility
+export type { SessionMode } from "@/lib/types";
 
 // Context
 export interface AppContext {
   sourceFolder: string | null;
   destFolder: string | null; // Optional: if null, LIKE = "Keep" (no move)
   editFolder: string | null; // Optional: for EDIT action
+  sessionMode: SessionMode; // "curate" = like keeps in place, "dig" = like moves to dest
   tracks: string[];
   trackIds: string[]; // SHA256 hashes of filepaths for cache lookup
   alreadyProcessed: number; // Count of already processed tracks
@@ -45,12 +51,14 @@ export type AppEvent =
         disliked: number;
         skipped: number;
       };
-    };
+    }
+  | { type: "SET_SESSION_MODE"; mode: SessionMode };
 
 const initialContext: AppContext = {
   sourceFolder: null,
   destFolder: null,
   editFolder: null,
+  sessionMode: "dig", // Default to "dig" mode (move to destination)
   tracks: [],
   trackIds: [],
   alreadyProcessed: 0,
@@ -187,6 +195,12 @@ export const appMachine = setup({
         };
       },
     }),
+    setSessionMode: assign({
+      sessionMode: ({ event }) => {
+        if (event.type === "SET_SESSION_MODE") return event.mode;
+        return "dig";
+      },
+    }),
   },
 }).createMachine({
   id: "app",
@@ -212,6 +226,9 @@ export const appMachine = setup({
             },
             CLEAR_EDIT: {
               actions: "clearEditFolder",
+            },
+            SET_SESSION_MODE: {
+              actions: "setSessionMode",
             },
             START_SESSION: {
               target: "scanning",

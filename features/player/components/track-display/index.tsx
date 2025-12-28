@@ -2,7 +2,6 @@
 
 import React from "react";
 
-import { Card, CardContent } from "@/components/ui/card";
 import type { TrackMetadata } from "@/lib/types";
 
 import { useAudio, useSmartPlay } from "../../controllers";
@@ -55,48 +54,46 @@ export function TrackDisplay({
   } = useSmartPlay();
 
   return (
-    <Card className="relative overflow-hidden rounded-2xl border border-white/5 bg-[#0a0a0a] shadow-2xl">
-      <CardContent className="relative p-0">
-        {/* Ambient Background Glow */}
-        <div className="pointer-events-none absolute right-0 top-0 h-[400px] w-[400px] rounded-full bg-[rgb(var(--theme-primary-rgb)_/_0.05)] blur-[120px]" />
-        <div className="pointer-events-none absolute bottom-0 left-0 h-[300px] w-[300px] rounded-full bg-purple-500/5 blur-[100px]" />
+    <div className="relative flex h-full min-h-[600px] flex-col overflow-hidden">
+      {/* Ambient Background Glow */}
+      <div className="pointer-events-none absolute right-0 top-0 h-[400px] w-[400px] rounded-full bg-[rgb(var(--theme-primary-rgb)_/_0.05)] blur-[120px]" />
+      <div className="pointer-events-none absolute bottom-0 left-0 h-[300px] w-[300px] rounded-full bg-purple-500/5 blur-[100px]" />
 
-        {/* Session Stats Header */}
-        <SessionStatsHeader currentTrack={currentTrack} totalTracks={totalTracks} stats={stats} />
+      {/* Session Stats Header */}
+      <SessionStatsHeader currentTrack={currentTrack} totalTracks={totalTracks} stats={stats} />
 
-        {/* Smart Play Status Bar */}
-        <SmartPlayStatusBar
-          active={smartPlayActive}
-          currentSectionIndex={currentSectionIndex}
-          settings={smartPlaySettings}
+      {/* Smart Play Status Bar */}
+      <SmartPlayStatusBar
+        active={smartPlayActive}
+        currentSectionIndex={currentSectionIndex}
+        settings={smartPlaySettings}
+      />
+
+      <div className="relative z-10 flex flex-1 flex-col lg:flex-row">
+        {/* Artwork Section */}
+        <ArtworkSection
+          artworkUrl={artworkUrl}
+          artworkLoading={artworkLoading}
+          isPlaying={isPlaying}
+          title={metadata.title || "Unknown Title"}
+          trackPath={metadata.filepath}
+          onArtworkRemoved={clearArtwork}
+          smartPlayActive={smartPlayActive}
         />
 
-        <div className="relative z-10 flex h-full flex-col lg:flex-row">
-          {/* Artwork Section */}
-          <ArtworkSection
-            artworkUrl={artworkUrl}
-            artworkLoading={artworkLoading}
-            isPlaying={isPlaying}
-            title={metadata.title || "Unknown Title"}
-            trackPath={metadata.filepath}
-            onArtworkRemoved={clearArtwork}
-            smartPlayActive={smartPlayActive}
-          />
-
-          {/* Info Section with Controls */}
-          <TrackInfoSection
-            metadata={metadata}
-            duration={duration}
-            currentTime={currentTime}
-            isPlaying={isPlaying}
-            isLoaded={isLoaded}
-            onSeek={seek}
-            onDecision={onDecision}
-            onTogglePlayPause={togglePlayPause}
-            hasDestination={hasDestination}
-          />
-        </div>
-      </CardContent>
-    </Card>
+        {/* Info Section with Controls */}
+        <TrackInfoSection
+          metadata={metadata}
+          duration={duration}
+          currentTime={currentTime}
+          isPlaying={isPlaying}
+          isLoaded={isLoaded}
+          onSeek={seek}
+          onDecision={onDecision}
+          onTogglePlayPause={togglePlayPause}
+          hasDestination={hasDestination}
+        />
+      </div>
+    </div>
   );
 }

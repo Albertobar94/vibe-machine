@@ -1,7 +1,7 @@
 import type { RefObject } from "react";
 
 import type { SmartPlaySettings } from "@/lib/store";
-import type { TrackMetadata } from "@/lib/types";
+import type { SessionMode, TrackMetadata } from "@/lib/types";
 
 import type { Decision } from "../components/player-interface";
 
@@ -125,5 +125,6 @@ export interface PlayerControllerProps {
     skipped: number;
   }) => void;
   sessionStats: SessionStats;
+  sessionMode: SessionMode;
   children: React.ReactNode;
 }

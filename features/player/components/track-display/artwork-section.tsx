@@ -66,11 +66,11 @@ export function ArtworkSection({
   };
 
   return (
-    <div className="group relative flex-shrink-0 p-5">
+    <div className="group relative flex items-center justify-center p-5 lg:p-6">
       {/* Ambient Reflection Glow */}
       <div className="pointer-events-none absolute -inset-4 -z-10 rounded-full bg-gradient-to-b from-[rgb(var(--theme-primary-rgb)_/_0.2)] to-transparent opacity-30 blur-3xl" />
 
-      <div className="relative h-[460px] w-[460px] overflow-hidden rounded-xl border border-white/5 shadow-[0_20px_50px_-12px_rgba(0,0,0,0.5)]">
+      <div className="relative aspect-square w-full max-w-[500px] overflow-hidden rounded-xl border border-white/5 shadow-[0_20px_50px_-12px_rgba(0,0,0,0.5)]">
         {artworkLoading ? (
           <Skeleton className="h-full w-full" />
         ) : artworkUrl ? (

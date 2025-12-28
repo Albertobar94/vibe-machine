@@ -33,6 +33,7 @@ export function PlayerController({
   onTrackDecided,
   onSessionEnd,
   sessionStats,
+  sessionMode,
   children,
 }: PlayerControllerProps) {
   return (
@@ -49,6 +50,7 @@ export function PlayerController({
             onTrackDecided={onTrackDecided}
             onSessionEnd={onSessionEnd}
             sessionStats={sessionStats}
+            sessionMode={sessionMode}
           >
             {children}
           </DecisionController>

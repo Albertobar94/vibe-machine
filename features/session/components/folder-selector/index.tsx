@@ -1,49 +1,56 @@
 "use client";
 
-import { motion } from "framer-motion";
-import { Music, Sparkles } from "lucide-react";
+import { AnimatePresence, motion } from "framer-motion";
+import { Sparkles } from "lucide-react";
 import { useEffect, useState } from "react";
 
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   addDestinationFolder,
   addSourceFolder,
+  getAllRecentFolders,
   getLastDestination,
   getLastSource,
-  getRecentDestinations,
-  getRecentSources,
   getRootFolder,
-  removeFromDestinations,
-  removeFromSources,
+  type RecentFolder,
+  removeFolder,
   setRootFolder,
 } from "@/lib/folder-history";
 import { logger } from "@/lib/logger";
-import { useApp } from "@/lib/store";
 import { selectFolder } from "@/lib/tauri";
 
+import type { SessionMode } from "../../machines/appMachine";
 import { FolderInput } from "./folder-input";
+import { ModeSelector } from "./mode-selector";
+import { RecentLocationsPanel } from "./recent-locations-panel";
 import { RootFolderSettings } from "./root-folder-settings";
 import { ShuffleToggle } from "./shuffle-toggle";
 
 interface FolderSelectorProps {
-  onStart: (source: string, destination: string, shuffle: boolean) => void;
+  onStart: (source: string, destination: string, shuffle: boolean, mode: SessionMode) => void;
+  sessionMode: SessionMode;
+  onSessionModeChange: (mode: SessionMode) => void;
 }
 
-export function FolderSelector({ onStart }: FolderSelectorProps) {
-  const { profile } = useApp();
+function StepLabel({ number, label }: { number: number; label: string }) {
+  return (
+    <div className="mb-3 flex items-center gap-2">
+      <div className="flex h-6 w-6 items-center justify-center rounded-full border border-white/10 bg-white/[0.08]">
+        <span className="text-xs font-bold text-theme">{number}</span>
+      </div>
+      <label className="text-sm font-semibold text-theme">{label}</label>
+    </div>
+  );
+}
 
+export function FolderSelector({ onStart, sessionMode, onSessionModeChange }: FolderSelectorProps) {
   // Initialize with empty values for SSR compatibility
   const [sourcePath, setSourcePath] = useState<string>("");
   const [destinationPath, setDestinationPath] = useState<string>("");
   const [shuffleMode, setShuffleMode] = useState(false);
-  const [showSourceDropdown, setShowSourceDropdown] = useState(false);
-  const [showDestDropdown, setShowDestDropdown] = useState(false);
   const [showRootSettings, setShowRootSettings] = useState(false);
   const [rootFolder, setRootFolderState] = useState<string>("");
-  const [recentSources, setRecentSources] = useState<string[]>([]);
-  const [recentDestinations, setRecentDestinations] = useState<string[]>([]);
+  const [recentFolders, setRecentFolders] = useState<RecentFolder[]>([]);
 
   // Hydrate from localStorage after mount (client-side only)
   useEffect(() => {
@@ -51,8 +58,7 @@ export function FolderSelector({ onStart }: FolderSelectorProps) {
       setSourcePath(getLastSource() || "");
       setDestinationPath(getLastDestination() || "");
       setRootFolderState(getRootFolder() || "");
-      setRecentSources(getRecentSources());
-      setRecentDestinations(getRecentDestinations());
+      setRecentFolders(getAllRecentFolders());
     }, 0);
     return () => clearTimeout(timer);
   }, []);
@@ -64,7 +70,7 @@ export function FolderSelector({ onStart }: FolderSelectorProps) {
       if (selected) {
         setSourcePath(selected);
         addSourceFolder(selected);
-        setRecentSources(getRecentSources());
+        setRecentFolders(getAllRecentFolders());
       }
     } catch (error) {
       logger.error("session", "Error selecting folder", { error });
@@ -81,7 +87,7 @@ export function FolderSelector({ onStart }: FolderSelectorProps) {
       if (selected) {
         setDestinationPath(selected);
         addDestinationFolder(selected);
-        setRecentDestinations(getRecentDestinations());
+        setRecentFolders(getAllRecentFolders());
       }
     } catch (error) {
       logger.error("session", "Error selecting folder", { error });
@@ -105,30 +111,6 @@ export function FolderSelector({ onStart }: FolderSelectorProps) {
     setRootFolder(undefined);
   };
 
-  const handleSelectRecentSource = (path: string) => {
-    setSourcePath(path);
-    setShowSourceDropdown(false);
-  };
-
-  const handleSelectRecentDestination = (path: string) => {
-    setDestinationPath(path);
-    setShowDestDropdown(false);
-  };
-
-  const handleRemoveSource = (e: React.MouseEvent, path: string) => {
-    e.stopPropagation();
-    removeFromSources(path);
-    setRecentSources(getRecentSources());
-    if (sourcePath === path) setSourcePath("");
-  };
-
-  const handleRemoveDestination = (e: React.MouseEvent, path: string) => {
-    e.stopPropagation();
-    removeFromDestinations(path);
-    setRecentDestinations(getRecentDestinations());
-    if (destinationPath === path) setDestinationPath("");
-  };
-
   const handleClearSource = (e: React.MouseEvent) => {
     e.stopPropagation();
     setSourcePath("");
@@ -139,112 +121,134 @@ export function FolderSelector({ onStart }: FolderSelectorProps) {
     setDestinationPath("");
   };
 
+  // Recent locations panel handlers
+  const handleSetSourceFromRecent = (path: string) => {
+    setSourcePath(path);
+    addSourceFolder(path);
+    setRecentFolders(getAllRecentFolders());
+  };
+
+  const handleSetDestinationFromRecent = (path: string) => {
+    setDestinationPath(path);
+    addDestinationFolder(path);
+    setRecentFolders(getAllRecentFolders());
+  };
+
+  const handleSetRootFromRecent = (path: string) => {
+    setRootFolderState(path);
+    setRootFolder(path);
+  };
+
+  const handleRemoveFromRecent = (path: string) => {
+    removeFolder(path);
+    setRecentFolders(getAllRecentFolders());
+    // Clear if currently selected
+    if (sourcePath === path) setSourcePath("");
+    if (destinationPath === path) setDestinationPath("");
+  };
+
   const handleStart = () => {
     if (sourcePath) {
-      onStart(sourcePath, destinationPath, shuffleMode);
+      onStart(sourcePath, destinationPath, shuffleMode, sessionMode);
     }
   };
 
   return (
-    <div className="flex min-h-[calc(100vh-60px)] items-center justify-center p-4 sm:p-8">
-      <motion.div
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.5 }}
-        className="w-full max-w-lg"
-      >
-        <Card className="border bg-theme-card backdrop-blur-xl border-theme">
-          <CardHeader className="space-y-6 pb-2 text-center">
-            {/* Logo */}
-            <motion.div
-              initial={{ scale: 0 }}
-              animate={{ scale: 1 }}
-              transition={{ delay: 0.2, type: "spring", stiffness: 200 }}
-              className="flex justify-center"
-            >
-              <div className="flex h-20 w-20 items-center justify-center rounded-2xl bg-theme-primary-solid">
-                <Music className="h-10 w-10 text-black" />
-              </div>
-            </motion.div>
+    <div className="grid min-h-[720px] grid-cols-1 gap-6 p-6 lg:grid-cols-12 lg:gap-8 lg:p-8">
+      {/* Left Column: Setup Steps */}
+      <div className="flex flex-col justify-between space-y-6 lg:col-span-7">
+        {/* Step 1: Session Mode */}
+        <div className="space-y-6">
+          <section>
+            <StepLabel number={1} label="Choose Session Mode" />
+            <ModeSelector mode={sessionMode} onModeChange={onSessionModeChange} />
+          </section>
 
-            <div>
-              <CardTitle className="text-3xl font-bold text-theme-primary sm:text-4xl">
-                VIBE MACHINE
-              </CardTitle>
-              <CardDescription className="mt-2 text-base text-theme-muted">
-                Clean your library like a pro
-              </CardDescription>
+          {/* Step 2: Folders */}
+          <section>
+            <StepLabel number={2} label="Select Folders" />
+            <div className="space-y-4">
+              {/* Root Folder Settings */}
+              <RootFolderSettings
+                isOpen={showRootSettings}
+                onToggle={() => setShowRootSettings(!showRootSettings)}
+                rootFolder={rootFolder}
+                onSetRootFolder={handleSetRootFolder}
+                onClearRoot={handleClearRoot}
+              />
+
+              {/* Source Folder */}
+              <FolderInput
+                id="source-folder"
+                label="Source Folder"
+                path={sourcePath}
+                placeholder="Select folder with audio files..."
+                icon="source"
+                onSelect={handleSelectSource}
+                onClear={handleClearSource}
+                testIdPrefix="source-folder"
+              />
+
+              {/* Destination Folder - Only in Dig mode */}
+              <AnimatePresence>
+                {sessionMode === "dig" && (
+                  <motion.div
+                    initial={{ opacity: 0, height: 0 }}
+                    animate={{ opacity: 1, height: "auto" }}
+                    exit={{ opacity: 0, height: 0 }}
+                    transition={{ duration: 0.15, ease: "easeOut" }}
+                  >
+                    <FolderInput
+                      id="dest-folder"
+                      label="Destination Folder"
+                      path={destinationPath}
+                      placeholder="Leave empty to mark tracks without moving them"
+                      icon="destination"
+                      onSelect={handleSelectDestination}
+                      onClear={handleClearDestination}
+                      testIdPrefix="destination-folder"
+                      optional
+                    />
+                  </motion.div>
+                )}
+              </AnimatePresence>
             </div>
+          </section>
+        </div>
 
-            {/* Profile Badge */}
-            <Badge variant="outline" className="mx-auto bg-white/5 text-theme-muted border-theme">
-              Profile: {profile.name}
-            </Badge>
-          </CardHeader>
-
-          <CardContent className="space-y-5 pt-4">
-            {/* Root Folder Settings */}
-            <RootFolderSettings
-              isOpen={showRootSettings}
-              onToggle={() => setShowRootSettings(!showRootSettings)}
-              rootFolder={rootFolder}
-              onSetRootFolder={handleSetRootFolder}
-              onClearRoot={handleClearRoot}
-            />
-
-            {/* Source Folder */}
-            <FolderInput
-              id="source-folder"
-              label="Source Folder"
-              path={sourcePath}
-              placeholder="Select folder with audio files..."
-              icon="source"
-              onSelect={handleSelectSource}
-              onClear={handleClearSource}
-              recentFolders={recentSources}
-              showRecentDropdown={showSourceDropdown}
-              onToggleRecent={() => setShowSourceDropdown(!showSourceDropdown)}
-              onSelectRecent={handleSelectRecentSource}
-              onRemoveRecent={handleRemoveSource}
-              recentLabel="Recent folders"
-              testIdPrefix="source-folder"
-            />
-
-            {/* Destination Folder */}
-            <FolderInput
-              id="dest-folder"
-              label="Destination Folder"
-              path={destinationPath}
-              placeholder="Leave empty to mark tracks without moving them"
-              icon="destination"
-              onSelect={handleSelectDestination}
-              onClear={handleClearDestination}
-              recentFolders={recentDestinations}
-              showRecentDropdown={showDestDropdown}
-              onToggleRecent={() => setShowDestDropdown(!showDestDropdown)}
-              onSelectRecent={handleSelectRecentDestination}
-              onRemoveRecent={handleRemoveDestination}
-              recentLabel="Recent destinations"
-              testIdPrefix="destination-folder"
-              optional
-            />
-
-            {/* Shuffle Toggle */}
+        {/* Step 3: Playback Options */}
+        <div className="space-y-6">
+          <section>
+            <StepLabel number={3} label="Playback Options" />
             <ShuffleToggle enabled={shuffleMode} onToggle={() => setShuffleMode(!shuffleMode)} />
+          </section>
 
-            {/* Start Button */}
-            <Button
-              onClick={handleStart}
-              disabled={!sourcePath}
-              className="h-14 w-full text-lg font-bold text-black transition-all bg-theme-primary-solid disabled:opacity-40"
-              data-testid="start-session-button"
-            >
-              <Sparkles className="mr-2 h-5 w-5" />
-              Start Session
-            </Button>
-          </CardContent>
-        </Card>
-      </motion.div>
+          {/* Start Button */}
+          <Button
+            onClick={handleStart}
+            disabled={!sourcePath}
+            className="h-14 w-full text-lg font-bold text-black transition-all bg-theme-primary-solid disabled:opacity-40"
+            data-testid="start-session-button"
+          >
+            <Sparkles className="mr-2 h-5 w-5" />
+            Start Session
+          </Button>
+        </div>
+      </div>
+
+      {/* Right Column: Recent Locations */}
+      <div className="lg:col-span-5">
+        <RecentLocationsPanel
+          folders={recentFolders}
+          currentSource={sourcePath}
+          currentDestination={destinationPath}
+          currentRoot={rootFolder}
+          onSetSource={handleSetSourceFromRecent}
+          onSetDestination={handleSetDestinationFromRecent}
+          onSetRoot={handleSetRootFromRecent}
+          onRemove={handleRemoveFromRecent}
+        />
+      </div>
     </div>
   );
 }

@@ -4,7 +4,7 @@ import { logger } from "@/lib/logger";
 import { clearCache, scanFolder } from "@/lib/tauri";
 import { showToast } from "@/lib/toast";
 
-import { appMachine } from "../machines/appMachine";
+import { appMachine, type SessionMode } from "../machines/appMachine";
 
 export function useAppMachine() {
   const [state, send] = useMachine(appMachine);
@@ -36,6 +36,10 @@ export function useAppMachine() {
 
   const clearEdit = () => {
     send({ type: "CLEAR_EDIT" });
+  };
+
+  const setSessionMode = (mode: SessionMode) => {
+    send({ type: "SET_SESSION_MODE", mode });
   };
 
   const startSession = async (sourceFolderPath?: string | null, shuffle: boolean = false) => {
@@ -164,6 +168,7 @@ export function useAppMachine() {
     sourceFolder: state.context.sourceFolder,
     destFolder: state.context.destFolder,
     editFolder: state.context.editFolder,
+    sessionMode: state.context.sessionMode,
     tracks: state.context.tracks,
     trackIds: state.context.trackIds,
     alreadyProcessed: state.context.alreadyProcessed,
@@ -178,6 +183,7 @@ export function useAppMachine() {
     clearDest,
     selectEdit,
     clearEdit,
+    setSessionMode,
     startSession,
     trackDecided,
     quitSession,

@@ -11,9 +11,9 @@ import { useKeyboardShortcuts } from "@/lib/keyboard";
 import { logger } from "@/lib/logger";
 import { useApp } from "@/lib/store";
 import { prefetchTracks, removeArtwork } from "@/lib/tauri";
+import type { SessionMode } from "@/lib/types";
 
 import { PlayerController, useAudio, useDecision, useSmartPlay, useTrack } from "../controllers";
-import { AnimatedBackground } from "./animated-background";
 import { KeyboardLegend } from "./keyboard-legend";
 import { TrackDisplay } from "./track-display";
 
@@ -50,6 +50,8 @@ interface PlayerInterfaceProps {
     skipped: number;
     edited: number;
   };
+  onArtworkChange?: (url: string | null) => void;
+  sessionMode: SessionMode;
 }
 
 export function PlayerInterface(props: PlayerInterfaceProps) {
@@ -63,13 +65,19 @@ export function PlayerInterface(props: PlayerInterfaceProps) {
       onTrackDecided={props.onTrackDecided}
       onSessionEnd={props.onSessionEnd}
       sessionStats={props.sessionStats}
+      sessionMode={props.sessionMode}
     >
       <PlayerInterfaceInner {...props} />
     </PlayerController>
   );
 }
 
-function PlayerInterfaceInner({ destinationPath, onBack, sessionStats }: PlayerInterfaceProps) {
+function PlayerInterfaceInner({
+  destinationPath,
+  onBack,
+  sessionStats,
+  onArtworkChange,
+}: PlayerInterfaceProps) {
   const { profile } = useApp();
 
   // Use controller hooks
@@ -137,6 +145,11 @@ function PlayerInterfaceInner({ destinationPath, onBack, sessionStats }: PlayerI
     }
     // #endregion
   }, [currentMetadata, currentTrackId, loadTrackAssets]);
+
+  // Notify parent of artwork changes for global AnimatedBackground
+  useEffect(() => {
+    onArtworkChange?.(artworkUrl);
+  }, [artworkUrl, onArtworkChange]);
 
   // Enable keyboard shortcuts
   useKeyboardShortcuts(
@@ -210,43 +223,38 @@ function PlayerInterfaceInner({ destinationPath, onBack, sessionStats }: PlayerI
       className="relative flex h-full w-full flex-col overflow-hidden"
       data-testid="player-container"
     >
-      {/* Animated Background */}
-      <AnimatedBackground artworkUrl={artworkUrl} />
-
       {/* Keyboard Legend */}
       <KeyboardLegend />
 
-      <div className="flex flex-1 flex-col overflow-hidden">
-        {/* Main Content - Centered card */}
-        <main
-          className="flex flex-1 items-center justify-center overflow-hidden p-4 sm:p-6 lg:p-8"
-          role="main"
-          aria-label="Track review interface"
-        >
-          <AnimatePresence mode="wait">
-            {currentMetadata && currentMetadata.filepath === currentTrack && (
-              <motion.div
-                key={`track-${currentIndex}`}
-                initial={{ opacity: 0, x: 100, scale: 0.95 }}
-                animate={{ opacity: 1, x: 0, scale: 1 }}
-                exit={{ opacity: 0, x: -100, scale: 0.95 }}
-                transition={{ duration: 0.15, ease: "easeOut" }}
-                className="w-full max-w-5xl"
-              >
-                <TrackDisplay
-                  metadata={currentMetadata}
-                  audioRef={audioRef}
-                  onDecision={handleDecision}
-                  hasDestination={!!destinationPath}
-                  currentTrack={trackNumber}
-                  totalTracks={totalTracks}
-                  stats={sessionStats}
-                />
-              </motion.div>
-            )}
-          </AnimatePresence>
-        </main>
-      </div>
+      {/* Main Content - Track Display fills the card */}
+      <main
+        className="flex flex-1 flex-col overflow-hidden"
+        role="main"
+        aria-label="Track review interface"
+      >
+        <AnimatePresence mode="wait">
+          {currentMetadata && currentMetadata.filepath === currentTrack && (
+            <motion.div
+              key={`track-${currentIndex}`}
+              initial={{ opacity: 0, x: 100, scale: 0.95 }}
+              animate={{ opacity: 1, x: 0, scale: 1 }}
+              exit={{ opacity: 0, x: -100, scale: 0.95 }}
+              transition={{ duration: 0.15, ease: "easeOut" }}
+              className="flex-1"
+            >
+              <TrackDisplay
+                metadata={currentMetadata}
+                audioRef={audioRef}
+                onDecision={handleDecision}
+                hasDestination={!!destinationPath}
+                currentTrack={trackNumber}
+                totalTracks={totalTracks}
+                stats={sessionStats}
+              />
+            </motion.div>
+          )}
+        </AnimatePresence>
+      </main>
 
       {/* Operation Queue Indicator */}
       <OperationQueueIndicator

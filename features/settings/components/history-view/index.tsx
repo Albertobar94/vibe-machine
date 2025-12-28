@@ -148,8 +148,8 @@ export function HistoryView({ isOpen, onClose, folder }: HistoryViewProps) {
               {/* Header */}
               <header className="flex flex-shrink-0 items-center justify-between border-b p-5 border-theme">
                 <div className="flex items-center gap-3">
-                  <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-theme-primary-15">
-                    <Clock className="h-5 w-5 text-theme-primary" />
+                  <div className="flex h-10 w-10 items-center justify-center rounded-xl border bg-white/[0.05] border-theme">
+                    <Clock className="h-5 w-5 text-theme-muted" />
                   </div>
                   <div>
                     <h2 id="history-title" className="text-xl font-bold text-theme">
