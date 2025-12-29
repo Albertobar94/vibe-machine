@@ -24,6 +24,12 @@ interface TrackDisplayProps {
     disliked: number;
     skipped: number;
   };
+  // Genre editing props
+  pendingGenre: string | null;
+  onGenreChange: (genre: string | null) => void;
+  genreEditorOpen: boolean;
+  onOpenGenreEditor: () => void;
+  onCloseGenreEditor: () => void;
 }
 
 export function TrackDisplay({
@@ -33,6 +39,11 @@ export function TrackDisplay({
   currentTrack = 1,
   totalTracks = 1,
   stats = { total: 0, liked: 0, disliked: 0, skipped: 0 },
+  pendingGenre,
+  onGenreChange,
+  genreEditorOpen,
+  onOpenGenreEditor,
+  onCloseGenreEditor,
 }: TrackDisplayProps) {
   // Use controller hooks
   const {
@@ -92,6 +103,11 @@ export function TrackDisplay({
           onDecision={onDecision}
           onTogglePlayPause={togglePlayPause}
           hasDestination={hasDestination}
+          pendingGenre={pendingGenre}
+          onGenreChange={(genre) => onGenreChange(genre)}
+          genreEditorOpen={genreEditorOpen}
+          onOpenGenreEditor={onOpenGenreEditor}
+          onCloseGenreEditor={onCloseGenreEditor}
         />
       </div>
     </div>

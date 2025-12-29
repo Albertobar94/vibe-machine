@@ -12,8 +12,8 @@ use std::sync::atomic::{AtomicU32, Ordering};
 use std::thread;
 use std::time::Instant;
 use tauri::Window;
-use trash;
 use tracing::{debug, error, info, instrument, warn};
+use trash;
 use walkdir::WalkDir;
 
 /// Global scan counter for unique scan IDs
@@ -51,7 +51,7 @@ pub async fn scan_folder(
     // #region agent log
     let perf_span = TimedSpan::new("scan_folder");
     // #endregion
-    
+
     let scan_id = SCAN_COUNTER.fetch_add(1, Ordering::SeqCst);
     let scan_start = Instant::now();
 
@@ -62,7 +62,9 @@ pub async fn scan_folder(
     if !root.exists() {
         error!(target: "scan", scan_id, "Folder not found");
         // #region agent log
-        perf_span.finish(Some(serde_json::json!({"scan_id": scan_id, "error": "folder_not_found", "path": path})));
+        perf_span.finish(Some(
+            serde_json::json!({"scan_id": scan_id, "error": "folder_not_found", "path": path}),
+        ));
         // #endregion
         return Err(AppError::FolderNotFound { path: path.clone() }.into());
     }
@@ -242,7 +244,7 @@ pub async fn scan_folder(
             let thread_span = TimedSpan::new("auto_cache_thread");
             let thread_id = crate::telemetry::get_thread_id();
             // #endregion
-            
+
             let cache_start = Instant::now();
             info!(target: "autocache", scan_id = scan_id_for_thread, thread_id = %thread_id, count = cache_count, "Starting auto-cache");
 
@@ -302,7 +304,7 @@ pub async fn scan_folder(
                 duration_ms = cache_start.elapsed().as_millis() as u64,
                 "Auto-cache complete"
             );
-            
+
             // #region agent log
             thread_span.finish(Some(serde_json::json!({
                 "scan_id": scan_id_for_thread,

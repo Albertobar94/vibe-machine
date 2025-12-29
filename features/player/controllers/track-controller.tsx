@@ -29,6 +29,7 @@ export function TrackController({
   const [currentIndex, setCurrentIndex] = useState(0);
   const [currentMetadata, setCurrentMetadata] = useState<TrackMetadata | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [pendingGenre, setPendingGenre] = useState<string | null>(null);
 
   // Ref to track the latest requested index for metadata loading
   // This prevents stale async metadata from overwriting current track during rapid skipping
@@ -149,6 +150,7 @@ export function TrackController({
 
     if (currentIndex < tracks.length - 1) {
       setCurrentIndex((prev) => prev + 1);
+      setPendingGenre(null); // Reset pending genre on track change
     }
 
     // #region agent log
@@ -169,6 +171,7 @@ export function TrackController({
   const goToPrevious = useCallback(() => {
     if (currentIndex > 0) {
       setCurrentIndex((prev) => prev - 1);
+      setPendingGenre(null); // Reset pending genre on track change
     }
   }, [currentIndex]);
 
@@ -188,6 +191,9 @@ export function TrackController({
     hasPreviousTrack: currentIndex > 0,
     totalTracks: tracks.length,
     trackNumber: currentIndex + 1,
+    // Genre editing
+    pendingGenre,
+    setPendingGenre,
     // Actions
     goToNext,
     goToPrevious,

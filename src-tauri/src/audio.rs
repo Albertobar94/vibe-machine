@@ -154,6 +154,29 @@ pub fn get_artwork(path: String) -> Result<Option<String>, String> {
 // MP3 metadata is now read once in get_track_metadata to avoid multiple file reads
 // (This was a major performance bottleneck - reading 13MB files 3 times!)
 
+#[tauri::command]
+pub fn set_track_genre(path: String, genre: String) -> Result<bool, String> {
+    let file_path = Path::new(&path);
+
+    if !file_path.exists() {
+        return Err("File does not exist".to_string());
+    }
+
+    // Read existing tag
+    let mut tag = Tag::new()
+        .read_from_path(&file_path)
+        .map_err(|e| format!("Failed to read audio tags: {}", e))?;
+
+    // Set genre
+    tag.set_genre(&genre);
+
+    // Write back to file
+    tag.write_to_path(&path)
+        .map_err(|e| format!("Failed to write genre: {}", e))?;
+
+    Ok(true)
+}
+
 // Round bitrate to nearest standard value
 fn round_to_standard_bitrate(bitrate: u32) -> u32 {
     // Standard MP3 bitrates in bps

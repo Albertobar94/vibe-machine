@@ -6,7 +6,7 @@ import { isFeatureEnabled } from "@/lib/feature-flags";
 import { useOperationQueue } from "@/lib/file-operations";
 import { logger } from "@/lib/logger";
 import { useApp } from "@/lib/store";
-import { markDecision, notifyTrackChanged } from "@/lib/tauri";
+import { markDecision, notifyTrackChanged, setTrackGenre } from "@/lib/tauri";
 import type { SessionMode } from "@/lib/types";
 
 import type { Decision } from "../components/player-interface";
@@ -44,7 +44,8 @@ export function DecisionController({
   children,
 }: DecisionControllerProps) {
   const { profile } = useApp();
-  const { tracks, currentIndex, currentMetadata, goToNext } = useTrack();
+  const { tracks, currentIndex, currentMetadata, goToNext, pendingGenre, setPendingGenre } =
+    useTrack();
   const { audioRef } = useAudio();
   const { active: smartPlayActive, replay } = useSmartPlay();
   const { enqueueMoveFile, enqueueTrashFile } = useOperationQueue();
@@ -104,6 +105,22 @@ export function DecisionController({
         if (decision === "quit") {
           onSessionEnd(sessionStats);
           return;
+        }
+
+        // Write pending genre to file if it exists (fire-and-forget)
+        if (pendingGenre && currentMetadata.filepath) {
+          setTrackGenre(currentMetadata.filepath, pendingGenre)
+            .then(() => {
+              logger.info("decision", "Genre written to file", {
+                genre: pendingGenre,
+                filename: currentMetadata.filepath.split("/").pop(),
+              });
+            })
+            .catch((err) => {
+              logger.error("decision", "Failed to write genre", { error: err });
+            });
+          // Clear pending genre after queueing write
+          setPendingGenre(null);
         }
 
         // Notify parent to update stats in appMachine
@@ -206,6 +223,8 @@ export function DecisionController({
       enqueueMoveFile,
       enqueueTrashFile,
       goToNext,
+      pendingGenre,
+      setPendingGenre,
     ]
   );
 

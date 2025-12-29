@@ -194,6 +194,11 @@ export async function removeArtwork(path: string): Promise<boolean> {
   return invoke("remove_artwork", { path });
 }
 
+// Set track genre (writes to audio file)
+export async function setTrackGenre(path: string, genre: string): Promise<boolean> {
+  return loggedInvoke("set_track_genre", { path, genre });
+}
+
 // Get history entries (SQLite database)
 export async function getHistory(
   folder?: string,

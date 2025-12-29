@@ -31,6 +31,9 @@ export interface TrackContextValue extends TrackState, TrackActions {
   hasPreviousTrack: boolean;
   totalTracks: number;
   trackNumber: number; // 1-indexed for display
+  // Genre editing
+  pendingGenre: string | null;
+  setPendingGenre: (genre: string | null) => void;
 }
 
 // ========== AudioController Types ==========

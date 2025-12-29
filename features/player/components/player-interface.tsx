@@ -2,7 +2,7 @@
 
 import { AnimatePresence, motion } from "framer-motion";
 import { ArrowLeft, FolderOpen, Trophy } from "lucide-react";
-import React, { useCallback, useEffect } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 
 import { OperationQueueIndicator } from "@/components/operation-queue-indicator";
 import { Button } from "@/components/ui/button";
@@ -91,7 +91,12 @@ function PlayerInterfaceInner({
     alreadyProcessed,
     trackNumber,
     totalTracks,
+    pendingGenre,
+    setPendingGenre,
   } = useTrack();
+
+  // Genre editor state
+  const [genreEditorOpen, setGenreEditorOpen] = useState(false);
 
   const { audioRef, artworkUrl, loadTrackAssets, clearArtwork } = useAudio();
   const { active: smartPlayActive, nextSection, previousSection } = useSmartPlay();
@@ -151,6 +156,11 @@ function PlayerInterfaceInner({
     onArtworkChange?.(artworkUrl);
   }, [artworkUrl, onArtworkChange]);
 
+  // Handler to open genre editor
+  const handleOpenGenreEditor = useCallback(() => {
+    setGenreEditorOpen(true);
+  }, []);
+
   // Enable keyboard shortcuts
   useKeyboardShortcuts(
     handleDecision,
@@ -161,7 +171,8 @@ function PlayerInterfaceInner({
     () => nextSection(),
     () => previousSection(),
     profile.editFolder.enabled && !!profile.editFolder.folderPath,
-    handleRemoveArtwork
+    handleRemoveArtwork,
+    handleOpenGenreEditor
   );
 
   if (error === "all_processed") {
@@ -250,6 +261,11 @@ function PlayerInterfaceInner({
                 currentTrack={trackNumber}
                 totalTracks={totalTracks}
                 stats={sessionStats}
+                pendingGenre={pendingGenre}
+                onGenreChange={setPendingGenre}
+                genreEditorOpen={genreEditorOpen}
+                onOpenGenreEditor={handleOpenGenreEditor}
+                onCloseGenreEditor={() => setGenreEditorOpen(false)}
               />
             </motion.div>
           )}

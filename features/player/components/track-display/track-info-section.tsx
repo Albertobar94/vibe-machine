@@ -1,12 +1,13 @@
 "use client";
 
 import { motion } from "framer-motion";
-import { Clock, HardDrive, Pause, Play, Tag, Zap } from "lucide-react";
+import { Clock, Edit2, HardDrive, Pause, Play, Tag, Zap } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
 import type { TrackMetadata } from "@/lib/types";
-import { formatFileSize, formatTime } from "@/lib/utils";
+import { cn, formatFileSize, formatTime } from "@/lib/utils";
 
+import { GenreEditor } from "../genre-editor";
 import type { Decision } from "../player-interface";
 import { SeekableProgress } from "../seekable-progress";
 
@@ -20,6 +21,11 @@ interface TrackInfoSectionProps {
   onDecision: (decision: Decision) => void;
   onTogglePlayPause: () => void;
   hasDestination: boolean;
+  pendingGenre: string | null;
+  onGenreChange: (genre: string) => void;
+  genreEditorOpen: boolean;
+  onOpenGenreEditor: () => void;
+  onCloseGenreEditor: () => void;
 }
 
 export function TrackInfoSection({
@@ -32,8 +38,15 @@ export function TrackInfoSection({
   onDecision,
   onTogglePlayPause,
   hasDestination,
+  pendingGenre,
+  onGenreChange,
+  genreEditorOpen,
+  onOpenGenreEditor,
+  onCloseGenreEditor,
 }: TrackInfoSectionProps) {
   const bitrateKbps = metadata.bitrate ? Math.round(metadata.bitrate / 1000) : null;
+  const displayGenre = pendingGenre || metadata.genre;
+  const hasNoGenre = !displayGenre;
 
   return (
     <div className="flex flex-1 flex-col justify-center space-y-3 p-5 lg:p-6">
@@ -74,23 +87,44 @@ export function TrackInfoSection({
         </motion.div>
       </div>
 
-      {/* Genre Pills */}
-      {metadata.genre && (
-        <motion.div
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ delay: 0.15 }}
-          className="flex flex-wrap gap-1.5"
+      {/* Genre Pills - Always show, editable */}
+      <motion.div
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+        transition={{ delay: 0.15 }}
+        className="relative flex flex-wrap items-center gap-1.5"
+      >
+        <Badge
+          variant="outline"
+          className={cn(
+            "inline-flex items-center gap-1 px-2 py-0.5 text-[10px] font-medium uppercase tracking-wide",
+            hasNoGenre
+              ? "border-red-500/30 bg-red-500/10 text-red-400"
+              : "border-theme-primary/30 bg-theme-primary/10 text-theme-primary"
+          )}
         >
-          <Badge
-            variant="outline"
-            className="border-theme-primary/30 inline-flex items-center gap-1 bg-theme-primary/10 px-2 py-0.5 text-[10px] font-medium uppercase tracking-wide text-theme-primary"
-          >
-            <Zap size={10} />
-            <span>{metadata.genre}</span>
-          </Badge>
-        </motion.div>
-      )}
+          <Zap size={10} />
+          <span>{displayGenre || "No Genre"}</span>
+          {pendingGenre && <span className="ml-1 text-green-400">*</span>}
+        </Badge>
+
+        {/* Edit Button */}
+        <button
+          onClick={onOpenGenreEditor}
+          className="rounded-sm p-1 text-gray-500 transition-colors hover:bg-white/5 hover:text-white"
+          title="Edit genre (G)"
+        >
+          <Edit2 size={12} />
+        </button>
+
+        {/* Genre Editor Popover */}
+        <GenreEditor
+          currentGenre={displayGenre}
+          onGenreChange={onGenreChange}
+          isOpen={genreEditorOpen}
+          onClose={onCloseGenreEditor}
+        />
+      </motion.div>
 
       {/* Stats Grid */}
       <motion.div

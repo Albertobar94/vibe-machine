@@ -13,7 +13,8 @@ export function useKeyboardShortcuts(
   onSmartPlayNext?: () => void,
   onSmartPlayPrev?: () => void,
   hasEditFolder?: boolean,
-  onRemoveArtwork?: () => void
+  onRemoveArtwork?: () => void,
+  onOpenGenreEditor?: () => void
 ) {
   useEffect(() => {
     const handleKeyPress = (event: KeyboardEvent) => {
@@ -65,6 +66,13 @@ export function useKeyboardShortcuts(
         case "d":
           onDecision("dislike");
           handled = true;
+          break;
+        case "g":
+          // G for Genre editing
+          if (onOpenGenreEditor) {
+            onOpenGenreEditor();
+            handled = true;
+          }
           break;
         case "r":
           // Only replay if Smart Play is active
@@ -123,5 +131,6 @@ export function useKeyboardShortcuts(
     onSmartPlayPrev,
     hasEditFolder,
     onRemoveArtwork,
+    onOpenGenreEditor,
   ]);
 }
