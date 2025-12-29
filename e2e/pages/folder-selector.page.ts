@@ -37,7 +37,8 @@ export class FolderSelectorPage {
     this.recentDestinationsToggle = page.getByTestId("recent-destinations-toggle");
     this.recentDestinationsDropdown = page.getByTestId("recent-destinations-dropdown");
     this.profileBadge = page.locator("text=Profile:");
-    this.appTitle = page.getByRole("heading", { name: "VIBE MACHINE" });
+    // "VIBE MACHINE" is in a span, not a heading - use text selector instead
+    this.appTitle = page.locator("text=VIBE MACHINE");
   }
 
   async goto() {
@@ -116,6 +117,7 @@ export class FolderSelectorPage {
   }
 
   async waitForPageLoad() {
-    await this.appTitle.waitFor({ state: "visible" });
+    // Wait for the start session button which is always visible on setup page
+    await this.startSessionButton.waitFor({ state: "visible", timeout: 15000 });
   }
 }

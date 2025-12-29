@@ -129,11 +129,29 @@ export async function setupTauriMocks(page: Page, config: TauriMockConfig = {}) 
           case "move_to_trash":
             return trashResult ?? true;
 
-          case "mark_liked":
+          case "db_mark_liked":
             return undefined;
 
-          case "is_liked":
+          case "db_is_liked":
             return isLiked ?? false;
+
+          case "ensure_track_cached":
+            return undefined;
+
+          case "db_get_history":
+            return [];
+
+          case "db_get_history_stats":
+            return { liked: 0, disliked: 0, skipped: 0 };
+
+          case "db_clear_history":
+            return 0;
+
+          case "db_remove_from_history":
+            return true;
+
+          case "remove_artwork":
+            return true;
 
           case "batch_move_files":
             return { successful: [], failed: [] };
