@@ -109,8 +109,8 @@ First time setting up Rust/Tauri? See [`docs/QUICKSTART.md`](docs/QUICKSTART.md)
 ### Install & run
 
 ```bash
-git clone https://github.com/Albertobar94/crate-digger.git
-cd crate-digger
+git clone https://github.com/Albertobar94/vibe-machine.git
+cd vibe-machine
 pnpm install
 pnpm tauri:dev
 ```
@@ -155,7 +155,7 @@ pnpm dev   # http://127.0.0.1:3001 — UI only, no backend commands
 ## Project Structure
 
 ```
-crate-digger/
+vibe-machine/
 ├── app/                     # Next.js App Router pages
 ├── components/              # Shared/top-level React components
 ├── features/
