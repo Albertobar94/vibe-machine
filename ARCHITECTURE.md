@@ -704,4 +704,3 @@ import { SomeFeatureComponent } from "@/lib/workaround"; // ❌ Wrong!
 - **CLAUDE.md** - Development philosophies and commands
 - **AUDIO_ENGINEERING_STANDARDS.md** - Industry best practices
 - **prompts/INSTANT_TRACK_SWITCH_PROMPT.md** - 6-17ms performance implementation
-- **Plan:** `/Users/albertobarboza/.claude/plans/memoized-bubbling-castle.md`
